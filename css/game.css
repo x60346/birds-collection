@@ -362,11 +362,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lab-fx { position: absolute; left: 0; top: 0; width: 390px; height: 420px; pointer-events: none; fill: none; stroke-linecap: round; }
 .lab-fx .trk { stroke: rgba(127,240,220,.14); stroke-width: 1.5; }
 .lab-fx .flow { stroke: var(--glow); stroke-width: 2.2; stroke-dasharray: 26 60 6 40; filter: drop-shadow(0 0 3px var(--glow)); animation: orbit 4s linear infinite; }
-.lab-fx .r2 .flow { stroke-dasharray: 14 46 30 70; animation-duration: 5.5s; animation-direction: reverse; }
+.lab-fx .r2 .flow { stroke-dasharray: 14 40 26 52; animation-duration: 5.5s; animation-direction: reverse; }
 .lab-fx.back .flow { opacity: .35; }
 .lab-fx .ghost { stroke: none; }
 .lab-fx .pkt { fill: #e9fffa; filter: drop-shadow(0 0 4px var(--glow)); }
-@keyframes orbit { to { stroke-dashoffset: -264; } }
+@keyframes orbit { to { stroke-dashoffset: -264; } }   /* 264＝兩個環的光段花樣長度（132）的整數倍，不然每圈結束會跳一下 */
 .circ { opacity: 0; animation: circ 7s ease-in-out infinite; }
 .circ.c2 { animation-duration: 9s; animation-delay: -4s; }   /* 兩邊週期不同：有時只亮一邊、有時兩邊一起 */
 .circ .wire { stroke: rgba(201,184,255,.5); stroke-width: 1.6; stroke-linejoin: round; }

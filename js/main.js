@@ -188,6 +188,7 @@ async function addBird(v, fresh) {
     walkI: p.walk ? Math.max(0, p.walk.findIndex(q => Math.abs(q[0] - p.x) < 1 && Math.abs(q[1] - p.y) < 1)) : 0,
     nextBlink: performance.now() + 1000 + Math.random() * 3000, nextAct: performance.now() + 3000 + Math.random() * 4000 };
   birdEls.set(v.uid, b);
+  if (fresh) dipShelf(b, 550);
   $('birds').append(wrap);
   try {
     const bird = state.birds.find(x => x.uid === v.birdUid);
@@ -326,7 +327,7 @@ setInterval(() => {
       const r = Math.random();
       if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
       else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
-      else flash(b.el, 'hop', 640);
+      else { flash(b.el, 'hop', 640); dipShelf(b, 480); }
       b.nextAct = t + 5000 + Math.random() * 6000;
     }
   }
@@ -970,13 +971,9 @@ function shelfLanded(fe) {
   const c = document.getElementById('circuit'); c.classList.remove('on'); void c.getBoundingClientRect(); c.classList.add('on');
   setTimeout(() => c.classList.remove('on'), 1500);
 }
-setInterval(() => {
-  const onShelf = [...birdEls.values()].filter(b => b.p && b.p.fuid && state.room.furniture.some(f => f.uid === b.p.fuid && f.id === 'perch'));
-  if (!onShelf.length || Math.random() < .4) return;
-  const b = onShelf[Math.floor(Math.random() * onShelf.length)];
-  flash(b.el, 'arrive', 600);
-  const fe = document.querySelector(`#furniture [data-uid="${b.p.fuid}"]`); if (fe) shelfLanded(fe);
-}, 6000);
+// 鳥在浮光棲架上跳、或剛飛來：落下那一刻棲架輕沉（12-11 使用者：原本每 6 秒讓鳥「重新降落」會閃一下不見 → 拿掉）
+function shelfOf(b) { return b.p && b.p.fuid && state.room.furniture.some(f => f.uid === b.p.fuid && f.id === 'perch') && document.querySelector(`#furniture [data-uid="${b.p.fuid}"]`); }
+function dipShelf(b, ms) { const fe = shelfOf(b); if (fe) setTimeout(() => shelfLanded(fe), ms); }
 document.getElementById('furniture').addEventListener('click', e => { const fe = e.target.closest('.shelf'); if (fe && !arranging) shelfLanded(fe); });
 const phoneEl = document.getElementById('phone'), aiSide = document.getElementById('aiSide');
 // 電路的光：隨機挑一條線，一小段光從頭流到尾；關燈時比較常流

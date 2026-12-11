@@ -104,10 +104,10 @@
       <div class="base"><div class="meter"><b id="meterFill"></b></div><span id="eggLeft"></span></div>
     </div>
     <svg class="lab-fx front" viewBox="0 0 390 420" aria-hidden="true"><g class="ring r1" transform="rotate(-7 195 176)"><path class="trk" d="M347 176A152 30 0 0 1 43 176"/><path class="flow" d="M347 176A152 30 0 0 1 43 176"/><path id="pr1" class="ghost" d="M347 176A152 30 0 0 1 43 176"/>
-   <circle r="2.6" class="pkt"><animateMotion dur="3.2s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle>
-   <circle r="1.8" class="pkt"><animateMotion dur="3.2s" begin="-1.4s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle></g><g class="ring r2" transform="rotate(5 195 300)"><path class="trk" d="M329 300A134 22 0 0 1 61 300"/><path class="flow" d="M329 300A134 22 0 0 1 61 300"/><path id="pr2" class="ghost" d="M329 300A134 22 0 0 1 61 300"/>
-   <circle r="2.6" class="pkt"><animateMotion dur="4.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle>
-   <circle r="1.8" class="pkt"><animateMotion dur="4.4s" begin="-1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle></g></svg>
+   <circle r="2.6" class="pkt"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="3.2s" repeatCount="indefinite"/><animateMotion dur="3.2s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle>
+   <circle r="1.8" class="pkt"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="3.2s" begin="-1.4s" repeatCount="indefinite"/><animateMotion dur="3.2s" begin="-1.4s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle></g><g class="ring r2" transform="rotate(5 195 300)"><path class="trk" d="M329 300A134 22 0 0 1 61 300"/><path class="flow" d="M329 300A134 22 0 0 1 61 300"/><path id="pr2" class="ghost" d="M329 300A134 22 0 0 1 61 300"/>
+   <circle r="2.6" class="pkt"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="4.4s" repeatCount="indefinite"/><animateMotion dur="4.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle>
+   <circle r="1.8" class="pkt"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="4.4s" begin="-1.4s" repeatCount="indefinite"/><animateMotion dur="4.4s" begin="-1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle></g></svg>
     <svg class="pipes" id="pipes" viewBox="0 0 390 28"><path d="M147 28V18Q147 10 155 10H180V0"/><path d="M243 28V18Q243 10 235 10H210V0"/></svg>
     <div class="mix">
       <button class="gslot" id="slotA" aria-label="基因 1"></button><span class="op">+</span>
