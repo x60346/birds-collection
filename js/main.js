@@ -615,23 +615,113 @@ function renderMonitor() {   // 房間溫度螢幕：船上有幾隻鳥（點了
   $('monitor').classList.toggle('new', state.birds.length > Number(localStorage.getItem('birds-roster-seen') || 0));
 }
 $('monitor').onclick = () => { if (!arranging) openRoster(); };
-async function openRoster() {
-  $('rosterVeil').classList.add('show'); $('pickway').classList.remove('show');
-  $('rosterN').textContent = state.birds.length + ' / ' + state.cabin;
-  localStorage.setItem('birds-roster-seen', state.birds.length); renderMonitor();
-  const grid = $('rgrid'); grid.innerHTML = '';
-  const busy = new Set(state.visitors.map(v => v.birdUid));
-  for (const b of [...state.birds].reverse()) {          // 新孵的在前面
-    const card = document.createElement('div'); card.className = 'rcard';
-    card.innerHTML = `${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}<button class="pic" aria-label="看詳細"></button><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>`;
-    const send = document.createElement('button'); send.className = 'send'; send.textContent = '送走';
-    send.disabled = busy.has(b.uid);
-    send.onclick = () => openPickway(b);
-    card.querySelector('.pic').onclick = () => openMyBird(b);
-    card.append(send); grid.append(card);
-    birdFrames(b.species, 92, b.colors).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
-  }
+const crew = $('crew'), DESK = { x: 175, y: 480 };   // 鳥站的地方＝桌上投影機的圓盤（面板座標）
+let crewList = [], crewIdx = 0, crewBird = null, crewBusy = false;
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+// 投影光線：從投影機圓盤兩側連到現在打開的視窗下緣
+function drawRays() {
+  const win = crew.classList.contains('list') ? crew.querySelector('.crew-list') : crew.classList.contains('detail') ? $('crewInfo') : null;
+  const sheet = crew.querySelector('.ray-fill'), edge = crew.querySelector('.ray-line');
+  if (!win) return;
+  const l = win.offsetLeft + 8, rr = win.offsetLeft + win.offsetWidth - 8, b = win.offsetTop + win.offsetHeight, y = DESK.y - 4;
+  sheet.setAttribute('d', `M${DESK.x - 30} ${y} L${l} ${b} H${rr} L${DESK.x + 30} ${y} Z`);
+  edge.setAttribute('d', `M${DESK.x - 30} ${y} L${l} ${b} M${DESK.x + 30} ${y} L${rr} ${b}`);
 }
+function openRoster() {
+  $('rosterVeil').classList.add('show'); $('pickway').classList.remove('show');
+  localStorage.setItem('birds-roster-seen', state.birds.length); renderMonitor();
+  if (crewBird) { crewBird.el.remove(); crewBird = null; }
+  crewBusy = false; crew.className = 'panel crew list';
+  renderCrewList(); drawRays();
+}
+function renderCrewList() {
+  $('rosterN').textContent = state.birds.length + ' / ' + state.cabin;
+  crewList = [...state.birds].reverse();          // 新孵的在前面
+  const grid = $('rgrid'); grid.innerHTML = '';
+  if (!crewList.length) { grid.innerHTML = '<div class="dempty">去培育室孵第一隻鳥鳥吧</div>'; return; }
+  const busy = new Set(state.visitors.map(v => v.birdUid));
+  crewList.forEach((b, i) => {
+    const card = document.createElement('button'); card.className = 'rcard';
+    card.innerHTML = `${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>`;
+    card.onclick = () => pickCrew(i);
+    grid.append(card);
+    birdFrames(b.species, 92, b.colors).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
+  });
+}
+// 鳥站到桌面上（腳對齊桌面線）
+async function placeCrewBird(b) {
+  const sc = await makeShowcase(b.species, b.colors, Math.round(150 * (G.SPECIES[b.species].size || 1)));
+  sc.el.classList.add('crew-bird');
+  sc.el.style.left = DESK.x - sc.el.style.width.replace('px', '') * sc.foot.x + 'px';
+  sc.el.style.top = DESK.y - sc.h * sc.foot.y + 'px';
+  crew.append(sc.el);
+  return sc;
+}
+const FLY_IN = [
+  { transform: 'translate(230px, -400px) scale(.4) rotate(14deg)', opacity: 0 },
+  { opacity: 1, offset: .15 },
+  { transform: 'translate(110px, -230px) scale(.7) rotate(6deg)', offset: .5 },
+  { transform: 'translate(0, -40px) scale(1) rotate(-3deg)', offset: .82 },
+  { transform: 'none', opacity: 1 }];
+async function pickCrew(i) {
+  if (crewBusy) return; crewBusy = true; crewIdx = i;
+  crew.classList.replace('list', 'fold');            // 名單收進投影機
+  const sc = await placeCrewBird(crewList[i]).catch(() => null);
+  if (!sc) { crewBusy = false; return; }
+  crewBird = sc;
+  await wait(150);
+  await sc.el.animate(FLY_IN, { duration: 950, easing: 'cubic-bezier(.3,.6,.4,1)' }).finished;
+  sc.hop(); renderCrewInfo();
+  crew.classList.replace('fold', 'detail');          // 上方投影牠的資料
+  drawRays();
+  crewBusy = false;
+}
+function renderCrewInfo() {
+  const b = crewList[crewIdx], sp = G.SPECIES[b.species], here = state.visitors.some(v => v.birdUid === b.uid);
+  const box = $('crewInfo');
+  box.innerHTML = `<div class="hw-head"><span>CREW No.${String(state.birds.length - crewIdx).padStart(3, '0')}</span><i></i><i></i><i></i></div>
+    <b>${G.colorName(b.species, b.colors)} ${sp.short}</b>
+    <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}</div>
+    <div class="facts">孵出來 ${fmtDate(b.bornAt)}・${here ? '正在房間玩' : '在艙房休息'}</div>
+    <div class="chips"><i>喜歡</i><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div>
+    <button class="send">送走</button>`;
+  const send = box.querySelector('.send');
+  send.disabled = here;
+  send.onclick = () => openPickway(b);
+  box.classList.remove('flick'); void box.offsetWidth; box.classList.add('flick');
+  crew.classList.toggle('solo', crewList.length < 2);
+  drawRays();
+}
+// 左右換鳥：不飛進飛出，直接換一隻站在桌上
+async function switchCrew(d) {
+  if (crewBusy || !crewBird) return; crewBusy = true;
+  crewIdx = (crewIdx + d + crewList.length) % crewList.length;
+  const sc = await placeCrewBird(crewList[crewIdx]).catch(() => null);
+  if (sc) { crewBird.el.remove(); crewBird = sc; renderCrewInfo(); sc.hop(); }
+  crewBusy = false;
+}
+// 鳥飛走（上一步、離開、送走）
+async function crewFlyAway() {
+  if (!crewBird) return;
+  const el = crewBird.el; crewBird = null;
+  crew.classList.replace('detail', 'fold');
+  el.classList.remove('hop');
+  await el.animate([
+    { transform: 'none' },
+    { transform: 'translate(0, 10px) scale(1.06, .9)', offset: .15 },
+    { transform: 'translate(90px, -200px) scale(.75) rotate(8deg)', offset: .55 },
+    { transform: 'translate(240px, -420px) scale(.4) rotate(14deg)', opacity: 0 }], { duration: 750, easing: 'ease-in' }).finished;
+  el.remove();
+}
+async function crewBack() {
+  if (crewBusy) return; crewBusy = true;
+  await crewFlyAway();
+  renderCrewList(); crew.className = 'panel crew list'; drawRays();
+  crewBusy = false;
+}
+$('crewBack').onclick = crewBack;
+$('crewPrev').onclick = () => switchCrew(-1);
+$('crewNext').onclick = () => switchCrew(1);
 function openPickway(b) {
   pickBird = b;
   const box = $('pwBird'); box.innerHTML = `<span>${G.colorName(b.species, b.colors)} ${G.SPECIES[b.species].short}</span>`;
@@ -643,12 +733,18 @@ for (const w of document.querySelectorAll('.way')) w.onclick = () => {
   const r = G.sendAway(state, pickBird.uid, w.dataset.way, now());
   if (!r.ok) { toast(r.reason); return; }
   const name = G.SPECIES[pickBird.species].short;
-  save(); pickBird = null; openRoster(); renderLab();
+  save(); pickBird = null; renderLab(); renderMonitor();
+  $('pickway').classList.remove('show');
   toast(w.dataset.way === 'home' ? name + '跟著郵差去新家了' : name + '到鳥鳥樂園了');
+  crewBack();                                        // 鳥飛走，回到名單
 };
 $('pwCancel').onclick = () => { pickBird = null; $('pickway').classList.remove('show'); };
 $('cabinBtn').onclick = openRoster;
-$('rosterClose').onclick = () => $('rosterVeil').classList.remove('show');
+$('rosterClose').onclick = async () => {
+  if (crewBusy) return; crewBusy = true;
+  await crewFlyAway();                               // 在看某一隻：先飛走再關
+  $('rosterVeil').classList.remove('show'); crewBusy = false;
+};
 
 $('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); toast(state.room.foods.length ? '牠會來房間玩' : '放食物，鳥鳥就會來玩'); };
 
@@ -688,34 +784,27 @@ function renderDex() {
   }
 }
 // 詳細頁的大鳥：呼吸、偶爾眨眼、每隔幾秒跳一下；點牠也會跳
-function showBigBird(species, colors) {
-  const w = Math.round(170 * (G.SPECIES[species].size || 1)), box = $('dd').querySelector('.big');
-  birdFrames(species, w, colors).then(fr => {
-    const el = document.createElement('div'); el.className = 'bird showcase'; el.style.width = w + 'px';
-    const A = BIRD_ART[species] || BIRD_ART.tiel;
-    el.style.setProperty('--foot', (A.foot.x * 100) + '% ' + (A.foot.y * 100) + '%');
-    const body = document.createElement('div'); body.className = 'body';
-    body.append(cloneCanvas(fr.open, 'open'), cloneCanvas(fr.closed, 'closed'));
-    el.append(body); box.append(el);
-    const hop = () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
-    box.onclick = hop;
-    let n = 0;
-    const timer = setInterval(() => {
-      if (!el.isConnected) { clearInterval(timer); return; }
-      n++;
-      if (n % 2) { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 160); }
-      if (n % 3 === 0) { el.classList.toggle('face-r', Math.random() < .3); hop(); }
-    }, 1300);
-    setTimeout(hop, 350);
-  }).catch(() => {});
+// 會動的展示鳥（圖鑑詳細、船員名單共用）：呼吸、偶爾眨眼、每隔幾秒跳一下
+async function makeShowcase(species, colors, w) {
+  const fr = await birdFrames(species, w, colors), A = BIRD_ART[species] || BIRD_ART.tiel;
+  const el = document.createElement('div'); el.className = 'bird showcase'; el.style.width = w + 'px';
+  el.style.setProperty('--foot', (A.foot.x * 100) + '% ' + (A.foot.y * 100) + '%');
+  const body = document.createElement('div'); body.className = 'body';
+  body.append(cloneCanvas(fr.open, 'open'), cloneCanvas(fr.closed, 'closed'));
+  el.append(body);
+  const hop = () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
+  let n = 0;
+  const timer = setInterval(() => {
+    if (!el.isConnected) { if (n++ > 3) clearInterval(timer); return; }
+    n++;
+    if (n % 2) { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 160); }
+    if (n % 3 === 0) { el.classList.toggle('face-r', Math.random() < .3); hop(); }
+  }, 1300);
+  return { el, hop, h: w * fr.ratio, foot: A.foot };
 }
-function openMyBird(b) {
-  const sp = G.SPECIES[b.species];
-  openDex('MY BIRD', G.colorName(b.species, b.colors) + ' ' + sp.short, `<div class="big"></div>
-    <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}・孵出來 ${fmtDate(b.bornAt)}</div>
-    <p>${sp.intro}</p>
-    <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>`);
-  showBigBird(b.species, b.colors);
+function showBigBird(species, colors) {
+  const box = $('dd').querySelector('.big');
+  makeShowcase(species, colors, Math.round(170 * (G.SPECIES[species].size || 1))).then(sc => { box.append(sc.el); box.onclick = sc.hop; setTimeout(sc.hop, 350); }).catch(() => {});
 }
 function openDex(kind, name, html) { $('ddKind').textContent = kind; $('ddName').textContent = name; $('dd').innerHTML = html; $('dexVeil').classList.add('show'); }
 $('dexClose').onclick = () => $('dexVeil').classList.remove('show');
