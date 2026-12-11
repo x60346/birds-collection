@@ -23,6 +23,23 @@ export const BIRD_ART = {
     zones: { beak: [205, 268, 285, 352], headBars: { y1: 345, x0: 370 }, wing: { x0: 480, y0: 330 }, back: { x: 690, y: 700, rx: 115, ry: 72 },
       piedArea: [230, 900, 380, 760] } },
 };
+// 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
+// box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
+// eyeScale＝站姿圖眼睛直徑 ÷ 飛行圖眼睛直徑（41÷26），用來讓飛的鳥跟站著的一樣大；line＝原圖線寬。
+// 以下位置都是裁切後的座標（眼睛在 -box[0], -box[1]）。
+export const FLY_ART = {
+  tiel: { src: 'art/fly-cockatiel.png', line: 10, box: [-152, -372, 679, 477], eyes: [[178, 398], [1041, 398]], eyeScale: 41 / 26,
+    eye: { x: 152, y: 372, r: 13 },
+    pied: { x0: .11, x1: .4, y0: .51, y1: .67, r0: .041, r1: .082, wing: { x: .3, y: .58, rx: .187, ry: .069 } }, pearl: { x0: .15, x1: .45, y0: .5, y1: .68, step: .041 } },
+  // 虎皮兩格翅膀位置不同，換色的區域各一份：翅膀往上＝頭後面整片是翅膀；往下＝身體下半是翅膀
+  budgie: { src: 'art/fly-budgie.png', line: 13, box: [-140, -367, 672, 529], eyes: [[199, 364], [1024, 366]], eyeScale: 40.5 / 26, outer: true,
+    eye: { x: 140, y: 367, r: 13 },
+    frames: [
+      { zones: { beak: [0, 80, 382, 437], headBars: { y1: 422, x0: 146, x1: 240, fy: 280, minN: 120 }, isWing: (x, y) => x > 240,
+        back: { x: 330, y: 547, rx: 80, ry: 50 }, piedArea: [60, 440, 437, 667], piedBand: { x: 267, y: 533, rx: 190, ry: 44 }, piedR: 35 } },
+      { zones: { beak: [0, 80, 382, 437], headBars: { y1: 422, x0: 146, x1: 380, fy: 280, minN: 120 }, isWing: (x, y) => (y > 427 && x > 140) || y > 497,
+        back: { x: 370, y: 457, rx: 60, ry: 45 }, piedArea: [60, 440, 437, 667], piedBand: { x: 267, y: 533, rx: 190, ry: 44 }, piedR: 35 } }] },
+};
 // 原圖區域顏色（v5 量過）
 const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], cheek: [248,152,104] };
 
@@ -165,11 +182,12 @@ function recolorBudgie(c, raw, art) {
   if (b.pied && !b.ino) { const st = R(), A = Z.piedArea;
     const blob = (cx, cy, rx, ry) => { const ph = R() * 7, amp = .1 + R() * .12;
       return (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, a = Math.atan2(dy, dx); return dx * dx + dy * dy < (1 + amp * Math.sin(3 * a + ph)) ** 2; }; };
-    if (st < .4) { const bl = Array.from({ length: 2 + Math.floor(R() * 3) }, () => { const r = 55 + R() * 55; return blob(A[0] + R() * (A[1] - A[0]), A[2] + R() * (A[3] - A[2]), r, r * (.7 + R() * .5)); });
+    if (st < .4) { const bl = Array.from({ length: 2 + Math.floor(R() * 3) }, () => { const r0 = Z.piedR || 55, r = r0 + R() * r0; return blob(A[0] + R() * (A[1] - A[0]), A[2] + R() * (A[3] - A[2]), r, r * (.7 + R() * .5)); });
       piedClear = (x, y) => bl.some(f => f(x, y)); }
-    else if (st < .65) { const f = blob(560 + R() * 80, 520 + R() * 80, 300, 70 + R() * 40); piedClear = f; }
+    else if (st < .65) { const B = Z.piedBand || { x: 560, y: 520, rx: 300, ry: 70 }, k = B.ry / 70;   // 一條帶
+      piedClear = blob(B.x + R() * 80 * k, B.y + R() * 80 * k, B.rx, B.ry + R() * 40 * k); }
     else { const k = .8 + R() * .5, keep = blob(Z.back.x, Z.back.y, Z.back.rx * k, Z.back.ry * k);
-      piedClear = (x, y) => y > Z.headBars.y1 - 20 && !keep(x, y); }
+      piedClear = (x, y) => (y > Z.headBars.y1 - 20 || (Z.isWing && Z.isWing(x, y))) && !keep(x, y); }   // 飛行圖：舉高的翅膀也算
   }
   const inBack = (x, y) => ((x - Z.back.x) / Z.back.rx) ** 2 + ((y - Z.back.y) / Z.back.ry) ** 2 < 1;
   const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, W, H), d = im.data, e = art.eye, er = (e.r + 4) ** 2;
@@ -190,7 +208,7 @@ function recolorBudgie(c, raw, art) {
       const off = near(p, mix(BG.M, BG.Y, Math.max(0, Math.min(1, t))));
       const pc = piedClear && piedClear(x, y);
       if (off < 900 && t > -.15 && t < 1.15) {                              // 黃底和深灰紋之間（含反鋸齒）
-        const isHead = y < Z.headBars.y1 && x > Z.headBars.x0, isWing = x > Z.wing.x0 && y > Z.wing.y0;
+        const isHead = y < Z.headBars.y1 && x > Z.headBars.x0 && !(x > Z.headBars.x1), isWing = Z.isWing ? Z.isWing(x, y) : x > Z.wing.x0 && y > Z.wing.y0;
         let gr = isWing || isHead ? wingGround : faceY;
         if (b.opaline && isWing) gr = mix(gr, body, .35);
         if (b.ino || b.spangle === 2) gr = b.ino ? body : ground;
@@ -222,15 +240,15 @@ function headBars(c, art) {
   const sY = [BG.Y[0] - BG.M[0], BG.Y[1] - BG.M[1], BG.Y[2] - BG.M[2]], sYY = sY[0] ** 2 + sY[1] ** 2 + sY[2] ** 2;
   const tOf = i => { const v = [d[i * 4] - BG.M[0], d[i * 4 + 1] - BG.M[1], d[i * 4 + 2] - BG.M[2]], t = (v[0] * sY[0] + v[1] * sY[1] + v[2] * sY[2]) / sYY;
     const q = [BG.M[0] + sY[0] * t, BG.M[1] + sY[1] * t, BG.M[2] + sY[2] * t]; return d[i * 4 + 3] > 128 && d[i * 4] - d[i * 4 + 1] < 18 && (d[i * 4] - q[0]) ** 2 + (d[i * 4 + 1] - q[1]) ** 2 + (d[i * 4 + 2] - q[2]) ** 2 < 900 ? t : 9; };
-  const inZ = (x, y) => y < Z.y1 && x > Z.x0;
+  const inZ = (x, y) => y < Z.y1 && x > Z.x0 && !(x > Z.x1);
   const comps = []; let id = 0;
-  for (let y = 0; y < Z.y1; y++) for (let x = Z.x0 + 1; x < W; x++) { const i = y * W + x; if (lab[i] || tOf(i) > .45) continue;
+  for (let y = 0; y < Z.y1; y++) for (let x = Z.x0 + 1; x < Math.min(W, (Z.x1 || W) + 1); x++) { const i = y * W + x; if (lab[i] || tOf(i) > .45) continue;
     id++; const q = [i]; lab[i] = id; let n = 0, sx = 0, sy = 0;
     while (q.length) { const j = q.pop(), jx = j % W, jy = (j / W) | 0; n++; sx += jx; sy += jy;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = jx + dx, ny = jy + dy, k = ny * W + nx;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || !inZ(nx, ny) || lab[k]) continue; if (tOf(k) < .95) { lab[k] = id; q.push(k); } } }
     comps.push({ id, n, x: sx / n, y: sy / n }); }
-  const big = comps.filter(o => o.n > 300), fx = Z.x0 - 40, fy = 120;   // 額頭位置
+  const big = comps.filter(o => o.n > (Z.minN || 300)), fx = Z.x0 - 40, fy = Z.fy || 120;   // 額頭位置
   big.sort((a, b) => ((b.x - fx) ** 2 + (b.y - fy) ** 2) - ((a.x - fx) ** 2 + (a.y - fy) ** 2));
   const rank = new Int32Array(id + 1).fill(-1); big.forEach((o, r) => { rank[o.id] = r; });
   for (let k = 1; k <= id; k++) if (rank[k] < 0) rank[k] = -1;
@@ -319,6 +337,29 @@ export async function birdFrames(species, w, g) {
     closeEye(c, art.eye, face, need * .8);
     const closed = shrink(c, w, dpr);
     return { open, closed, ratio: c.height / c.width };
+  })();
+  cache.set(key, job);
+  return job;
+}
+
+// 飛行兩格：{ up, down, w, h, left, top }。w＝站姿圖的畫面寬（跟 birdFrames 同一個 w），飛的鳥會一樣大；
+// left、top＝飛行圖要放在站姿圖的哪裡，兩張圖的眼睛才會重疊
+export async function flyFrames(species, w, g) {
+  const key = 'fly@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const F = FLY_ART[species] || FLY_ART.tiel, A = BIRD_ART[species] || BIRD_ART.tiel, colors = colorsOf(species, g);
+    const [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
+    const [bx0, by0, bx1, by1] = F.box, k0 = w / st.width, s = k0 * F.eyeScale;   // s＝飛行圖 1 像素在畫面上多大
+    const need = SCREEN_LINE / s, dpr = Math.min(3, window.devicePixelRatio || 1), sw = (bx1 - bx0) * s;
+    const frames = F.eyes.map(([ex, ey], i) => {
+      const c = document.createElement('canvas'); c.width = bx1 - bx0; c.height = by1 - by0;
+      c.getContext('2d').drawImage(img, -(ex + bx0), -(ey + by0));
+      if (species === 'budgie') { if (g) recolorBudgie(c, g, Object.assign(F.frames[i], { eye: F.eye })); } else recolor(c, colors, g, F);   // 頭紋位置算一次就記在那格
+      thicken(c, F.outer ? need - F.line : (need - F.line) / 2, F.eye, F.outer);
+      return shrink(c, sw, dpr);
+    });
+    return { up: frames[0], down: frames[1], w: sw, h: (by1 - by0) * s, left: A.eye.x * k0 - F.eye.x * s, top: A.eye.y * k0 - F.eye.y * s };
   })();
   cache.set(key, job);
   return job;

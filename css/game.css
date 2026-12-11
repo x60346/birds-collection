@@ -221,6 +221,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird canvas.closed { position: absolute; left: 0; top: 0; visibility: hidden; }
 .bird.blink canvas.closed, .bird.sleep canvas.closed { visibility: visible; }
 .bird.blink canvas.open, .bird.sleep canvas.open { visibility: hidden; }
+/* 飛行（船員名單飛進飛出）：站姿圖藏起來，兩格飛行圖輪流出現＝拍翅膀 */
+.bird .fly { position: absolute; display: none; pointer-events: none; }
+.bird .fly canvas { position: absolute; left: 0; top: 0; }
+.bird.flying .fly { display: block; }
+.bird.flying .body { visibility: hidden; }
+.bird.flying .fly .up { animation: flapUp .2s step-end infinite; }
+.bird.flying .fly .down { animation: flapDown .2s step-end infinite; }
+@keyframes flapUp { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes flapDown { 0% { visibility: hidden; } 50% { visibility: visible; } }
 /* 窩裡（main.js layoutBird 用門洞框住）：冒出頭、縮下去再探出來、縮回去 */
 .bird.gone-out { transition: opacity .3s; opacity: 0; }
 .bird.nest-in .body { animation: nestIn .7s ease-out; }
@@ -231,6 +240,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes nestOut { to { transform: translateY(35%); } }
 .bird.face-r .body { transform: scaleX(-1); }
 .bird.hop .body { animation: hop .62s ease-out; }
+.bird.walking { transition: left .42s ease-in-out, top .42s ease-in-out; }   /* 沿家具上的路走（main.js walkAlong） */
+.bird.walking.leaping { transition-duration: .62s; }
+.bird.step .body { animation: step .42s ease-in-out; }
+.bird.face-r.step .body { animation: stepR .42s ease-in-out; }
+@keyframes step { 50% { transform: translateY(-5px) rotate(-4deg); } }
+@keyframes stepR { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-5px) rotate(-4deg); } }
 .bird.face-r.hop .body { animation: hopR .62s ease-out; }
 @keyframes hop { 0% { transform: none; } 18% { transform: scale(1.06, .9); } 50% { transform: translateY(-26px) scale(.95, 1.06); } 82% { transform: scale(1.06, .92); } 100% { transform: none; } }
 @keyframes hopR { 0% { transform: scaleX(-1); } 18% { transform: scale(-1.06, .9); } 50% { transform: translateY(-26px) scale(-.95, 1.06); } 82% { transform: scale(-1.06, .92); } 100% { transform: scaleX(-1); } }

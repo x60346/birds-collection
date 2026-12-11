@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
 import * as G from './core.js';
-import { birdFrames, BIRD_ART } from './art.js';
+import { birdFrames, flyFrames, BIRD_ART } from './art.js';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -23,9 +23,11 @@ const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻
 //   eat 低頭吃（seeds 種子殼飛出來的地方）、bath 泡在水裡（腳點＝水面）。量法寫在 家具規劃.md
 // solid＝圖不透明部分的外框（原圖像素，量好的），碰撞用長方形算（使用者 12-11 指定）
 const ART = {
-  perch:   { box: { w: 140, h: 16 }, birds: [{ dx: -34, dy: 1, w: 64, faceR: true }, { dx: 34, dy: 1, w: 64, faceR: false }] },
+  perch:   { box: { w: 140, h: 16 }, birds: [{ dx: -34, dy: 1, w: 64, faceR: true, walk: [[-56, 1], [-45, 1], [-34, 1], [-23, 1], [-12, 1]] },   // 各走自己那半邊，不會撞在一起
+                                            { dx: 34, dy: 1, w: 64, faceR: false, walk: [[12, 1], [23, 1], [34, 1], [45, 1], [56, 1]] }] },
   cupcake: { src: 'art/02-cupcake-house.png', img: { w: 1312, h: 1199 }, size: 230, solid: [227, 66, 1063, 1137],
-    birds: [{ ix: 932, iy: 394, w: 72, faceR: false },                                              // 屋頂奶油上
+    birds: [{ ix: 932, iy: 394, w: 72, faceR: false,                                                // 屋頂奶油上；walk＝可以走的路（奶油上緣往下約 28px，量過）
+              walk: [[340, 430], [400, 384], [460, 318], [520, 290], [800, 290], [860, 330], [932, 394], [970, 450]], leap: [3, 4] },   // 3↔4 中間是櫻桃：跳過去
             { ix: 498, iy: 1043, w: 64, faceR: false, play: 'nest', // 門洞裡面深色的部分（量過，不含門框線和左邊木頭側面），底下切在前面的墊料，鳥看起來坐在墊料裡
               nest: [[480, 925], [480, 880], [486, 850], [495, 822], [505, 802], [522, 786], [546, 776], [570, 773], [598, 776], [622, 786], [638, 802], [652, 822], [664, 850], [673, 878], [677, 925]] }] },   // 門口站棍 ↔ 窩裡
   swing:   { src: 'art/03-donut-swing.png', img: { w: 1312, h: 1199 }, size: 130, anchor: [640, 900], solid: [158, 12, 1132, 1182], mount: [658, 50], pivot: [660, 30], bell: [1060, 1010],
@@ -37,7 +39,8 @@ const ART = {
     birds: [{ ix: 441, iy: 1088, w: 58, faceR: false, play: 'climb', rungs: [[572, 372], [525, 612], [478, 856], [441, 1090]] }] },
   rack:    { box: { w: 120, h: 92 }, html: '<span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span>', birds: [] },
   bath:    { src: 'art/06-jelly-bath.png', img: { w: 1536, h: 1024 }, size: 240, anchor: [760, 867], solid: [216, 118, 1316, 878],
-    birds: [{ ix: 370, iy: 440, w: 62, faceR: true },                                               // 盆邊
+    birds: [{ ix: 370, iy: 440, w: 62, faceR: true,                                                 // 盆邊；walk＝沿前面的盆緣走（盆緣中線，量過）
+              walk: [[345, 445], [360, 530], [460, 605], [610, 642], [780, 652], [950, 642], [1095, 608], [1215, 550], [1250, 470]] },
             { ix: 720, iy: 540, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
 };
 const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
@@ -154,10 +157,10 @@ function perchPoint(furnitureUid, spot) {
   const f = state.room.furniture.find(x => x.uid === furnitureUid); if (!f) return null;
   const g = geo(f); if (!g) return null;
   const { A, m } = g, p = A.birds[spot] || A.birds[0], faceR = m < 0 ? !p.faceR : p.faceR;
-  if (!A.img) return { x: f.x + p.dx * m, y: f.y + p.dy, w: p.w, faceR, fuid: f.uid };
+  if (!A.img) return { x: f.x + p.dx * m, y: f.y + p.dy, w: p.w, faceR, fuid: f.uid, walk: p.walk && p.walk.map(([dx, dy]) => [f.x + dx * m, f.y + dy]) };
   const P = q => q && [g.X(q[0]), g.Y(q[1])];
   return { x: g.X(p.ix), y: g.Y(p.iy), w: p.w, faceR, flip: m < 0, play: p.play, fuid: f.uid,
-    nest: p.nest && p.nest.map(P), rungs: p.rungs && p.rungs.map(P), seeds: P(p.seeds), hangY: p.hang && g.Y(p.hang), bell: P(A.bell), pivot: P(A.pivot) };
+    walk: p.walk && p.walk.map(P), leap: p.leap, nest: p.nest && p.nest.map(P), rungs: p.rungs && p.rungs.map(P), seeds: P(p.seeds), hangY: p.hang && g.Y(p.hang), bell: P(A.bell), pivot: P(A.pivot) };
 }
 // 羽毛掉的地方：家具左下（同一件家具的羽毛合成一堆）
 const dropSpotOf = furnitureUid => {
@@ -182,6 +185,7 @@ async function addBird(v, fresh) {
   el.innerHTML = '<div class="body"></div>';
   wrap.append(el);
   const b = { wrap, el, p, A, w, ratio: 0, mode: p.play === 'bath' ? 'bath' : 'stand', rung: p.rungs ? p.rungs.length - 1 : 0, faceR: null,
+    walkI: p.walk ? Math.max(0, p.walk.findIndex(q => Math.abs(q[0] - p.x) < 1 && Math.abs(q[1] - p.y) < 1)) : 0,
     nextBlink: performance.now() + 1000 + Math.random() * 3000, nextAct: performance.now() + 3000 + Math.random() * 4000 };
   birdEls.set(v.uid, b);
   $('birds').append(wrap);
@@ -210,7 +214,7 @@ function layoutBird(b) {
     el.style.clipPath = 'polygon(' + p.nest.map(([x, y]) => (x - left).toFixed(1) + 'px ' + (y - top).toFixed(1) + 'px').join(',') + ')';   // 只露在門洞裡
     return;
   }
-  const [x, y] = b.mode === 'hang' ? [p.x, p.hangY] : p.rungs ? p.rungs[b.rung] : [p.x, p.y];
+  const [x, y] = b.mode === 'hang' ? [p.x, p.hangY] : p.rungs ? p.rungs[b.rung] : p.walk ? p.walk[b.walkI] : [p.x, p.y];
   const sink = b.mode === 'bath' ? h * .12 : 0;   // 泡在水裡：往下沉一點
   const top = y + sink - h * A.foot.y;
   el.style.left = (x - w * A.foot.x) + 'px'; el.style.top = top + 'px';
@@ -282,6 +286,22 @@ const PLAY = {
   eat(b, r) { if (r < .6) peck(b); else return false; },
   bath(b, r) { if (r < .55) splash(b); else if (r < .8) peck(b); else return false; },
 };
+// 沿著家具上的路走幾步（一步一步、面向走的方向；leap 那段用跳的）
+function walkAlong(b) {
+  const n = b.p.walk.length, to = Math.floor(Math.random() * n);
+  if (to === b.walkI) return false;
+  b.walking = true;
+  const step = () => {
+    if (!b.el.isConnected || b.walkI === to) { b.walking = false; b.el.classList.remove('walking', 'leaping'); return; }
+    const next = b.walkI + Math.sign(to - b.walkI), leap = b.p.leap && b.p.leap.includes(b.walkI) && b.p.leap.includes(next);
+    b.faceR = b.p.walk[next][0] > b.p.walk[b.walkI][0];
+    b.el.classList.toggle('leaping', leap); b.el.classList.add('walking');
+    b.walkI = next; layoutBird(b);
+    if (leap) flash(b.el, 'hop', 640); else flash(b.el, 'step', 420);
+    setTimeout(step, leap ? 700 : 460);
+  };
+  step();
+}
 function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = cls; return c; }
 
 function syncBirds(fresh) {
@@ -295,17 +315,19 @@ setInterval(() => {
   const t = performance.now();
   for (const b of birdEls.values()) {
     if (!b.ratio) continue;   // 圖還沒好
-    if (b.p.play && t > b.nextAct && PLAY[b.p.play](b, Math.random()) !== false) b.nextAct = t + 3000 + Math.random() * 4000;
+    if (b.p.play && t > b.nextAct && PLAY[b.p.play](b, Math.random()) !== false) b.nextAct = t + 4000 + Math.random() * 5000;
     if (b.el.classList.contains('sleep')) continue;
     if (t > b.nextBlink) {
       b.el.classList.add('blink'); setTimeout(() => b.el.classList.remove('blink'), 160);
       if (Math.random() < .25) setTimeout(() => { b.el.classList.add('blink'); setTimeout(() => b.el.classList.remove('blink'), 160); }, 320);
       b.nextBlink = t + 2500 + Math.random() * 3500;
     }
-    if (t > b.nextAct) {
-      if (Math.random() < .6) flash(b.el, 'hop', 640);
-      else { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
-      b.nextAct = t + 3000 + Math.random() * 4000;
+    if (t > b.nextAct && !b.walking) {
+      const r = Math.random();
+      if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
+      else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
+      else flash(b.el, 'hop', 640);
+      b.nextAct = t + 5000 + Math.random() * 6000;
     }
   }
 }, 100);
@@ -650,8 +672,15 @@ function renderCrewList() {
 }
 // 鳥站到桌面上（腳對齊桌面線）
 async function placeCrewBird(b, hidden) {
-  const sc = await makeShowcase(b.species, b.colors, Math.round(150 * (G.SPECIES[b.species].size || 1)));
+  const w = Math.round(150 * (G.SPECIES[b.species].size || 1));
+  const [sc, f] = await Promise.all([makeShowcase(b.species, b.colors, w), flyFrames(b.species, w, b.colors).catch(() => null)]);
   sc.el.classList.add('crew-bird');
+  if (f) {                                           // 飛行兩格（翅膀上、下），眼睛對齊站姿圖
+    const fly = document.createElement('div'); fly.className = 'fly';
+    Object.assign(fly.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px' });
+    fly.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down'));
+    sc.el.append(fly);
+  }
   if (hidden) sc.el.style.opacity = 0;               // 要飛進來的：先藏著，動畫開始才出現
   sc.el.style.left = DESK.x - sc.el.style.width.replace('px', '') * sc.foot.x + 'px';
   sc.el.style.top = DESK.y - sc.h * sc.foot.y + 'px';
@@ -670,9 +699,11 @@ async function pickCrew(i) {
   const sc = await placeCrewBird(crewList[i], true).catch(() => null);
   if (!sc) { crewBusy = false; return; }
   crewBird = sc;
+  sc.el.classList.add('flying');                     // 拍著翅膀飛進來
   const fly = sc.el.animate(FLY_IN, { duration: 950, delay: 150, fill: 'backwards', easing: 'cubic-bezier(.3,.6,.4,1)' });
   sc.el.style.opacity = '';
   await fly.finished;
+  sc.el.classList.remove('flying');
   sc.hop(); renderCrewInfo();
   crew.classList.replace('fold', 'detail');          // 上方投影牠的資料
   drawRays();
@@ -709,6 +740,7 @@ async function crewFlyAway() {
   el.classList.remove('face-r');
   crew.classList.replace('detail', 'fold');
   el.classList.remove('hop');
+  setTimeout(() => el.classList.add('flying'), 110);  // 蹲一下再拍翅膀起飛
   await el.animate([
     { transform: 'none' },
     { transform: 'translate(0, 10px) scale(1.06, .9)', offset: .15 },
