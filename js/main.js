@@ -345,7 +345,7 @@ function collect(el) {
 // ---------- 上方羽毛數、食物剩多久 ----------
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + 'h' : m + 'm'; }
 function renderHud() {
-  $('feathers').textContent = state.feathers.toLocaleString();
+  $('feathers').textContent = state.feathers.toLocaleString(); renderMonitor();
   const t = now(), foods = G.activeFoods(state, t);
   let best = null;
   for (const f of foods) { const left = f.placedAt + G.FOODS[f.id].lasts - t; if (!best || left > best.left) best = { left, total: G.FOODS[f.id].lasts }; }
@@ -405,7 +405,7 @@ function renderArrange() {
   Object.assign(sb.style, { left: r.l + 155 - 6 + 'px', top: r.t - 6 + 'px', width: r.r - r.l + 12 + 'px', height: r.b - r.t + 12 + 'px' });
   world.append(sb);
   const t = $('arrTools'), right = r.r + 14 + 72 < ROOM.r;   // 右邊放不下就放左邊
-  t.style.left = (right ? r.r + 14 : r.l - 86) + 155 + 'px'; t.style.top = Math.max(WALL.top - 40, r.t - 10) + 'px'; t.classList.add('show');
+  t.style.left = (right ? r.r + 14 : r.l - 86) + 155 + 'px'; t.style.top = Math.max(WALL.top - 10, r.t - 10) + 'px'; t.classList.add('show');
   world.append(t);
 }
 function renderTray() {
@@ -453,6 +453,7 @@ function dragMove(e) {
   phone.classList.add('arr-dragging');
   const [wx, wy] = toRoom(e), f = adrag.f;
   f.x = snap(wx + adrag.dx); f.y = snap(wy + adrag.dy);
+  if (G.FURNITURE[f.id].place === 'floor') f.y = Math.min(f.y, FLOOR.bottom);   // 地上的往下拖：停在地板最前面，不會整片變紅
   const bad = blocked(f, adrag.uid), g = geo(f), ot = overTray(e);
   const old = elOf(adrag.uid ?? 'new'), el = furnitureEl(f); el.dataset.uid = adrag.uid ?? 'new';
   el.classList.add('lift'); el.classList.toggle('bad', bad); el.style.visibility = ot ? 'hidden' : '';
@@ -575,7 +576,7 @@ function renderLab() {
   go.classList.toggle('ready', ready);
   go.textContent = inc ? (ready ? '孵化' : '孵化中') : '融合';
   go.disabled = inc ? !ready : !(a && b);
-  $('cabinN').textContent = state.birds.length + '/' + state.cabin;
+  $('cabinN').textContent = state.birds.length + '/' + state.cabin; renderMonitor();
   $('cabinBtn').classList.toggle('full', state.birds.length >= state.cabin);
   renderGenes();
 }
@@ -590,9 +591,12 @@ $('labGo').onclick = async () => {
     $('hatchName').textContent = sp.name;
     $('hatchColor').textContent = G.colorName(bird.species, bird.colors);
     $('hatchTags').innerHTML = `<span class="tag${rar !== '常見' || sp.rare ? ' rare' : ''}">★ ${sp.rare ? '稀有品種' : rar}</span><span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>`;
+    // 鳥的圖先畫好再一起打開，不會先看到空的卡片（手機上換色要一兩秒）
     const stage = $('hatchStage'); stage.innerHTML = '';
-    $('veil').classList.add('show');
+    $('labGo').disabled = true; $('labGo').textContent = '破殼中⋯';
     try { const fr = await birdFrames(bird.species, 150, bird.colors); stage.append(cloneCanvas(fr.open, 'open')); } catch (e) { toast(e.message); }
+    renderLab();
+    $('veil').classList.add('show');
     return;
   }
   const r = G.startIncubation(state, mix[0], mix[1], t);
@@ -606,17 +610,24 @@ $('labGo').onclick = async () => {
 };
 // 艙房名單：每隻鳥一張卡；「送走」→ 選找新家或鳥鳥樂園（需求 C4）。送去星球要等居住地（需求 C2，做星球時再加）
 let pickBird = null;
+function renderMonitor() {   // 房間溫度螢幕：船上有幾隻鳥（點了打開我的鳥）
+  $('monN').textContent = state.birds.length + '/' + state.cabin;
+  $('monitor').classList.toggle('new', state.birds.length > Number(localStorage.getItem('birds-roster-seen') || 0));
+}
+$('monitor').onclick = () => { if (!arranging) openRoster(); };
 async function openRoster() {
   $('rosterVeil').classList.add('show'); $('pickway').classList.remove('show');
   $('rosterN').textContent = state.birds.length + ' / ' + state.cabin;
+  localStorage.setItem('birds-roster-seen', state.birds.length); renderMonitor();
   const grid = $('rgrid'); grid.innerHTML = '';
   const busy = new Set(state.visitors.map(v => v.birdUid));
   for (const b of [...state.birds].reverse()) {          // 新孵的在前面
     const card = document.createElement('div'); card.className = 'rcard';
-    card.innerHTML = `${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>`;
+    card.innerHTML = `${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}<button class="pic" aria-label="看詳細"></button><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>`;
     const send = document.createElement('button'); send.className = 'send'; send.textContent = '送走';
     send.disabled = busy.has(b.uid);
     send.onclick = () => openPickway(b);
+    card.querySelector('.pic').onclick = () => openMyBird(b);
     card.append(send); grid.append(card);
     birdFrames(b.species, 92, b.colors).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
   }
@@ -676,6 +687,36 @@ function renderDex() {
     birdFrames(id, Math.round(96 * (G.SPECIES[id].size || 1)), undefined).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
   }
 }
+// 詳細頁的大鳥：呼吸、偶爾眨眼、每隔幾秒跳一下；點牠也會跳
+function showBigBird(species, colors) {
+  const w = Math.round(170 * (G.SPECIES[species].size || 1)), box = $('dd').querySelector('.big');
+  birdFrames(species, w, colors).then(fr => {
+    const el = document.createElement('div'); el.className = 'bird showcase'; el.style.width = w + 'px';
+    const A = BIRD_ART[species] || BIRD_ART.tiel;
+    el.style.setProperty('--foot', (A.foot.x * 100) + '% ' + (A.foot.y * 100) + '%');
+    const body = document.createElement('div'); body.className = 'body';
+    body.append(cloneCanvas(fr.open, 'open'), cloneCanvas(fr.closed, 'closed'));
+    el.append(body); box.append(el);
+    const hop = () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
+    box.onclick = hop;
+    let n = 0;
+    const timer = setInterval(() => {
+      if (!el.isConnected) { clearInterval(timer); return; }
+      n++;
+      if (n % 2) { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 160); }
+      if (n % 3 === 0) { el.classList.toggle('face-r', Math.random() < .3); hop(); }
+    }, 1300);
+    setTimeout(hop, 350);
+  }).catch(() => {});
+}
+function openMyBird(b) {
+  const sp = G.SPECIES[b.species];
+  openDex('MY BIRD', G.colorName(b.species, b.colors) + ' ' + sp.short, `<div class="big"></div>
+    <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}・孵出來 ${fmtDate(b.bornAt)}</div>
+    <p>${sp.intro}</p>
+    <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>`);
+  showBigBird(b.species, b.colors);
+}
 function openDex(kind, name, html) { $('ddKind').textContent = kind; $('ddName').textContent = name; $('dd').innerHTML = html; $('dexVeil').classList.add('show'); }
 $('dexClose').onclick = () => $('dexVeil').classList.remove('show');
 function openDexBird(id) {
@@ -687,7 +728,7 @@ function openDexBird(id) {
     <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>
     <div class="row"><h4>配方</h4><div class="chips">${recs.length ? recs.map(([a, b]) => `<span class="rec">${geneChip(a)}＋${geneChip(b)}</span>`).join('') : '<span class="none">還沒試出來</span>'}</div></div>
     <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>`);
-  birdFrames(id, Math.round(170 * (sp.size || 1)), undefined).then(fr => { const c = cloneCanvas(fr.open, 'open'); c.style.width = Math.round(170 * (sp.size || 1)) + 'px'; $('dd').querySelector('.big').append(c); }).catch(() => {});
+  showBigBird(id, undefined);
 }
 function openDexFurn(id) {
   const f = G.FURNITURE[id];

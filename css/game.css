@@ -50,7 +50,6 @@
   /* 舷窗：金屬雙圈＋螺絲＋星空＋星球（慢慢飄） */
   .port { position: absolute; left: 22px; top: 152px; width: 150px; height: 150px; border-radius: 50%;
     background: #f4f0ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
-  .port::before { content: ''; position: absolute; left: 16px; top: 10px; width: 34px; height: 14px; border-radius: 50%; border-top: 4px solid #fff; transform: rotate(-38deg); }   /* 外框白亮光 */
   .port .glass { position: absolute; inset: 11px; border-radius: 50%; overflow: hidden; border: var(--line-w) solid var(--line); box-shadow: inset 0 6px 0 rgba(0,0,0,.18);
     background: radial-gradient(circle at 30% 30%, #6f6ab8, #3b3a6b 70%); }
   .stars { position: absolute; inset: -40px; animation: drift 40s linear infinite;
@@ -73,7 +72,10 @@
     border: 2px solid var(--line); box-shadow: inset 0 -4px 0 #34335f; text-shadow: 0 0 6px rgba(127,240,220,.6); position: relative; overflow: hidden; }
   .monitor .scr b { color: #fff; font-size: 13px; margin-right: 6px; } .monitor .row { display: flex; align-items: center; gap: 4px; height: 22px; }
   .monitor .scr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.05) 3px 4px); }
-  .monitor svg { display: block; margin-top: 3px; }
+  .monitor svg { display: block; flex: none; margin-top: 3px; }
+  .monitor { cursor: pointer; } .monitor:active { transform: translateY(2px); }   /* 點了打開我的鳥 */
+  .monitor.new::after { content: '!'; position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff;
+    font-size: 13px; font-weight: 900; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }   /* 有新孵的鳥還沒看（跟下方選單的驚嘆號同一種） */
   .monitor .led { position: absolute; left: 14px; bottom: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 2s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
 
@@ -158,6 +160,7 @@
   /* ================= 投影小鳥的全息泡泡（飼料、擺設、燈、造型；12-11 取代右側兩顆按鈕） ================= */
   /* .side 跟著投影小鳥走（程式設 left/top）；點小鳥才浮出來，位置由程式排（--bx、--by） */
   .side { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; }
+  #phone:has(.veil.show) .side { visibility: hidden; }   /* 打開名單、圖鑑、孵化卡片時，投影小鳥先收起來（不然會浮在視窗上面） */
   .tool { position: absolute; left: 4px; top: -4px; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center;
     opacity: 0; transform: scale(.4); pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.3,1.5,.6,1); }
   .side.open .tool { opacity: 1; transform: translate(var(--bx), var(--by)); pointer-events: auto; }
@@ -396,7 +399,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rgrid { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 4px 4px 8px; }
 .rcard { position: relative; border-radius: 16px; padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l), 0 3px 0 var(--lav-d); }
 .rgrid::-webkit-scrollbar { display: none; }
-.rcard .pic { width: 100%; height: 62px; display: grid; place-items: center; padding: 0 4px; }
+.rcard .pic { width: 100%; height: 62px; display: grid; place-items: center; padding: 0 4px; border: 0; background: none; cursor: pointer; }
 .rcard canvas { width: 100%; }
 .rcard .nm { font-size: 12px; font-weight: 800; color: var(--ink); text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
 .rcard .here { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 8px; background: var(--mint-l); color: var(--mint-dd); }
@@ -419,7 +422,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dex { --tint-a: #fdeef3; --tick: var(--lav-d); }
 .dex > .tagplate { background: linear-gradient(var(--lav), var(--lav-d)); filter: drop-shadow(0 3px 0 #8a7bc8); }
 .dtabs { position: absolute; left: 14px; right: 14px; top: 118px; display: flex; gap: 6px; padding: 5px; border-radius: 22px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
-.dtabs button { flex: 1; height: 40px; border: 0; border-radius: 18px; background: none; font-weight: 800; font-size: 15px; color: var(--navy); }
+.dtabs button { flex: 1; min-width: 0; height: 40px; padding: 0 2px; border: 0; border-radius: 18px; background: none; font-weight: 800; font-size: 14px; color: var(--navy); white-space: nowrap; }
 .dtabs button i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
 .dtabs .on { color: #fff; background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: 0 3px 0 var(--pink-dd); }
 .dtabs .on i { color: #fff; }
@@ -439,6 +442,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dd::-webkit-scrollbar { display: none; }
 .dd .big { height: 150px; display: flex; align-items: flex-end; justify-content: center; }
 .dd .big canvas { display: block; }
+.dd .big .showcase { position: relative; cursor: pointer; }   /* 會跳的大鳥（.bird 的呼吸、眨眼、跳） */
 .dd .facts { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
 .dd p { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 700; text-align: center; }
 .dd .row { width: 100%; border-radius: 16px; padding: 10px 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l); }
@@ -481,8 +485,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 
 /* ================= 擺設（自由擺放，房間擺放.md）================= */
 /* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
-.arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: 470px; touch-action: none; }
-.arranging .world { transform: scale(calc(390 / 700)); transform-origin: 0 0; }
+/* 擺設：整間縮小到一個畫面寬；只顯示能擺的範圍（房間 y 96～770，上面天花板、下面地板前緣都不能放），省下來的高度給家具盒 */
+.arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(674px * 390 / 700); touch-action: none; }
+.arranging .world { transform: scale(calc(390 / 700)) translateY(-96px); transform-origin: 0 0; }
 .arranging .side, .arranging > .tagplate, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
 .arranging #birds { opacity: .45; pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
 .arranging #drops { opacity: 0; pointer-events: none; }
@@ -494,7 +499,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .arr-head .cap { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 99px; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--lav-d); }
 .arr-head .cap.full { color: var(--pink-dd); }
 .arr-done { border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 800; font-size: 15px; color: #fff; background: var(--navy); box-shadow: 0 3px 0 #23224a; }
-.arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: 534px; padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
+.arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: calc(64px + 674px * 390 / 700); padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
 .tray h3 { margin: 2px 4px 10px; font-size: 15px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
 .tray h3 small { font-size: 12px; font-weight: 600; color: var(--sub, #7a789f); }
 .tray.drop { background: #fff4f7; box-shadow: 0 -4px 0 var(--pink-d), inset 0 0 0 3px var(--pink-d); }
@@ -569,12 +574,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .holo-bird.flying .breath { animation: none; }
   @keyframes hbreath { 50% { transform: scale(1.035, 1.07); } }
   .holo-bird svg#holoSvg { display: block; width: 56px; height: 52px; overflow: visible;
-    filter: drop-shadow(0 0 2.5px var(--hc)); opacity: .93; animation: holo 5s steps(1) infinite; }
+    filter: drop-shadow(0 0 2.5px var(--hc)); opacity: .93; }
   .holo-bird.faceL svg#holoSvg { transform: scaleX(-1); }
   .holo-bird.flying .emit { opacity: 0; }
   .holo-bird::after { content: ''; position: absolute; left: 4px; top: 0; width: 56px; height: 52px; pointer-events: none;   /* 掃描線 */
     background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.22) 3px 4px); mix-blend-mode: soft-light; animation: scan 2.4s linear infinite; }
-  @keyframes holo { 0%, 96%, 100% { opacity: .93; } 97% { opacity: .4; } 98% { opacity: .93; } }
   @keyframes scan { to { background-position: 0 8px; } }
   .holo-bird .emit { transition: opacity .3s; position: absolute; left: 50%; top: 40px; width: 40px; height: 10px; margin-left: -20px; border-radius: 50%;
     background: radial-gradient(ellipse, var(--hc), transparent 70%); opacity: .7; }
