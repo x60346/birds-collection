@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261211g';
-import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211g';
+import * as G from './core.js?v=20261211h';
+import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211h';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -961,12 +961,14 @@ function buyBtn(key, price, onBuy) {
 // 設計室（12-11 改版，原本的商店）：主角一個人在船上，沒有交易對象 → 用 3D 列印機，羽毛倒進漏斗當原料。
 // 家具的設計稿來自船上的「地球生活資料庫」；還沒有的設計稿之後到星球、廢棄太空站找（小樣先用「準備中」的家具示意）。
 // 點下面的設計稿 → 列印機上出現立體光線投影；按列印 → 照著投影一層一層印出實物（使用者 12-11）
-const shopSel = { furn: 'perch', cabin: 'cabin' };
+const shopSel = { furn: 'perch', cabin: 'cabin', part: 'stand' };
 const CABIN_ICON = w => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.2"/></svg>`;
 const ready = id => G.FURNITURE[id].price && ART[id];
-const svgUrl = s => 'url("data:image/svg+xml;utf8,' + encodeURIComponent(s.includes('xmlns') ? s : s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')) + '")';
+// 用單引號：這個網址會放進 style="…" 裡，雙引號會把屬性截斷（12-11 修：船艙改造、未取得家具、零件的投影原本都變成方塊）
+const svgUrl = s => "url('data:image/svg+xml;utf8," + encodeURIComponent(s.includes('xmlns') ? s : s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')).replace(/'/g, '%27') + "')";
 // 立體投影：用東西本身的形狀當遮罩，裡面是縱橫交錯的光線；棚架、試管架不是圖片，用同樣光線畫外形
 function holoOf(key) {
+  if (shopTab === 'part') return `<div class="holo" style="width:110px;height:110px;--src:${svgUrl(PART_ICON[key].replace('<svg', '<svg width="110" height="110"'))}"></div>`;
   if (key === 'cabin') return `<div class="holo" style="width:104px;height:104px;--src:${svgUrl(CABIN_ICON(104))}"></div>`;
   const f = G.FURNITURE[key];
   if (!ready(key)) return `<div class="holo dim" style="width:100px;height:88px;--src:${svgUrl(f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR)}"></div>`;
@@ -975,6 +977,7 @@ function holoOf(key) {
   return `<div class="holo" style="width:120px;height:138px;--src:url('${new URL(ART[key].src, location.href).href}')"><img class="trace" src="${ART[key].src}" alt=""></div>`;   // trace＝原圖染成單色，看得到細節
 }
 function renderShop() {
+  $('partTab').hidden = !G.repairState(state).scanned;
   for (const b of document.querySelectorAll('.stabs button')) b.classList.toggle('on', b.dataset.stab === shopTab);
   const grid = $('sgrid'); grid.innerHTML = '';
   const card = (key, cls, html) => { const c = document.createElement('button'); c.className = 'scard ' + cls + (shopSel[shopTab] === key ? ' on' : ''); c.innerHTML = html;
@@ -984,6 +987,7 @@ function renderShop() {
     const f = G.FURNITURE[id];
     card(id, ready(id) ? '' : 'soon', fileNo(n + 1) + (ready(id) ? `<div class="pic">${thumbOf(id, 54)}</div>${price(f.price)}` : `<div class="pic">${f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR}</div><span class="price">未取得</span>`));
   }
+  if (shopTab === 'part') for (const [n, id] of Object.keys(G.PARTS).entries()) { const p = G.PARTS[id], got = rp().parts[id] || rp().fixed[p.fix]; card(id, '', fileNo(n + 1) + `<div class="pic">${PART_ICON[id].replace('<svg', '<svg width="46" height="46"')}</div>${got ? '<span class="price">有了</span>' : price(p.price)}`); }
   if (shopTab === 'cabin') { const p = G.cabinPrice(state); card('cabin', '', fileNo(1) + `<div class="pic">${CABIN_ICON(46)}</div>${p !== null ? price(p) : '<span class="price">最大了</span>'}`); }
   renderPad();
 }
@@ -1004,6 +1008,12 @@ function renderPad() {
     $('padOwn').textContent = ready(key) ? f.intro : '到星球或廢棄太空站找找看';
     $('padDwg').textContent = 'DWG-' + String(Object.keys(G.FURNITURE).indexOf(key) + 1).padStart(3, '0') + ' · SCALE 1:1';
     if (ready(key)) buy.append(buyBtn('f:' + key, f.price, print(() => { const r = G.buyFurniture(state, key, now()); if (r.ok) toast('印好了' + f.name + '，到房間按「擺設」放'); return r; })));
+  } else if (shopTab === 'part') {
+    const p = G.PARTS[key], got = rp().parts[key] || rp().fixed[p.fix];
+    real = PART_ICON[key].replace('<svg', '<svg width="104" height="104"');
+    $('padName').textContent = p.name; $('padOwn').textContent = got ? (rp().fixed[p.fix] ? '已經裝上了' : '印好了，到叢林星的太空站裝上') : p.intro;
+    $('padDwg').textContent = 'PART-' + String(Object.keys(G.PARTS).indexOf(key) + 1).padStart(3, '0') + ' · 太空站零件';
+    if (!got) buy.append(buyBtn('p:' + key, p.price, print(() => { const r = G.buyPart(state, key); if (r.ok) toast('印好了' + p.name + '，到叢林星的太空站裝上'); return r; })));
   } else {
     const p = G.cabinPrice(state);
     real = CABIN_ICON(104);
@@ -1278,17 +1288,106 @@ function goOut() {
   $('pinfo').classList.remove('show');
   $('pscroll').scrollLeft = 0;
 }
-// 叢林星畫面：點東西浮出小卡；玩法（放食物、外星動物來玩、留基因、太空站通電）下一步做
-const PINFO = {
-  station: ['廢棄太空站', '很久沒人來了，燈是暗的。修好電源，也許能讓鳥鳥住在這裡。'],
-  alien: ['湯圓芽', '泡得軟軟的，頭頂著從太空站撿來的小毛巾，好像在等誰回來。混熟了，芽上會結出新的基因。'],
-  slot: ['空位', '可以放食物或家具，吸引外星動物和鳥鳥過來玩。'],
+// 叢林星畫面：修理太空站流程（需求 C2a）
+// ?fast＝時間縮成 1/30（湯圓芽第一次 4 分鐘 → 8 秒），測試時方便看完整流程
+if (new URLSearchParams(location.search).has('fast')) for (const k of ['first', 'again', 'play', 'charge']) G.REPAIR_T[k] /= 30;   // 唱歌不縮，才看得到
+const SVGNS = 'http://www.w3.org/2000/svg';
+const pworld = document.querySelector('.pworld');
+const SLOT_XY = [...document.querySelectorAll('.pslot ellipse')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy')]);
+const rp = () => G.repairState(state);
+const PART_ICON = {
+  stand: '<svg viewBox="0 0 40 40"><path d="M8 34L20 8 32 34M12 26h16" fill="none" stroke="#7a68b0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 34L20 8 32 34M12 26h16" fill="none" stroke="#efeaff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  glass: '<svg viewBox="0 0 40 40"><path d="M6 30a14 14 0 0 1 28 0z" fill="#d7ecff" stroke="#7a68b0" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 24a9 9 0 0 1 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="29" r="1.4" fill="#7a68b0"/><circle cx="30" cy="29" r="1.4" fill="#7a68b0"/></svg>',
+  battery: '<svg viewBox="0 0 40 40"><rect x="9" y="8" width="22" height="28" rx="5" fill="#fff6d6" stroke="#a27f86" stroke-width="2.4"/><rect x="15" y="4" width="10" height="5" rx="2" fill="#a27f86"/><path d="M21 13l-5 9h5l-2 8 6-10h-5z" fill="#ffe59a" stroke="#b4874e" stroke-width="1.4" stroke-linejoin="round"/></svg>',
 };
-function pinfo(key) { const [t, s] = PINFO[key]; $('pinfo').innerHTML = '<b>' + t + '</b><small>' + s + '</small>'; $('pinfo').classList.add('show'); }
-$('station').onclick = e => { e.stopPropagation(); pinfo('station'); };
-$('alien').onclick = e => { e.stopPropagation(); pinfo('alien'); };
-for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); pinfo('slot'); };
-$('planet').addEventListener('click', () => $('pinfo').classList.remove('show'));
+const FIXES = [
+  { fix: 'panel', part: 'stand', name: '太陽能板', bad: '倒在地上', how: () => '設計室列印「' + G.PARTS.stand.name + '」' },
+  { fix: 'dome', part: 'glass', name: '圓頂', bad: '破了一個洞', how: () => '設計室列印「' + G.PARTS.glass.name + '」' },
+  { fix: 'battery', part: 'battery', name: '主電池', bad: '不見了', how: () => '湯圓芽好像知道在哪⋯' },
+];
+const fixCount = () => FIXES.filter(f => rp().fixed[f.fix]).length;
+let pcard = null;   // 小卡現在顯示什麼：'station'、'alien'、'slot:0' …；時間到會自己更新
+function showCard(html, key) { pcard = key; $('pinfo').innerHTML = html; $('pinfo').classList.add('show'); }
+function hideCard() { pcard = null; $('pinfo').classList.remove('show'); }
+function stationCard() {
+  const r = rp(), lv = G.chargeLevel(state, now());
+  if (lv === 1) return showCard('<b>太空站通電了！</b><small>燈亮起來了。在裡面擺好鳥用的家具，就能讓鳥鳥搬來住（下一步做）。</small>', 'station');
+  if (lv != null) return showCard(`<b>充電中 ${Math.floor(lv * 5)}/5</b><small>太陽能板正在幫電池充電，燈會一格一格亮起來。</small>`, 'station');
+  const rows = FIXES.map(f => {
+    const done = r.fixed[f.fix], have = r.parts[f.part];
+    const act = done ? '<span class="fx-ok">修好了</span>' : have ? `<button class="fx-btn" data-fix="${f.fix}">裝上</button>` : f.part !== 'battery' ? '<button class="fx-btn ghost" data-go="shop">去列印</button>' : '';
+    return `<div class="fx-row${done ? ' done' : ''}"><i class="fx-ic">${PART_ICON[f.part]}</i><span><b>${f.name}</b><small>${done ? '' : have ? '零件有了' : f.bad + '：' + f.how()}</small></span>${act}</div>`;
+  }).join('');
+  showCard(`<b>廢棄太空站 · 修理 ${fixCount()}/3</b>${rows}`, 'station');
+}
+$('pinfo').addEventListener('click', e => {
+  e.stopPropagation();
+  const fx = e.target.closest('[data-fix]'), go = e.target.closest('[data-go]'), put = e.target.closest('[data-put]'), take = e.target.closest('[data-take]');
+  if (fx) { const r = G.installPart(state, fx.dataset.fix, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); toast(r.allDone ? '三樣都修好了！開始充電' : '裝好了！'); stationCard(); }
+  if (go) { hideCard(); shopTab = 'part'; shopSel.part = rp().parts.stand || rp().fixed.panel ? 'glass' : 'stand'; showView('shop'); }
+  if (put) { const r = G.placeOnSlot(state, +put.dataset.put, 'teacup', now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); hideCard(); toast('放好了，溫溫的茶香飄出去了⋯'); }
+  if (take) { const r = G.clearSlot(state, +take.dataset.take); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); }
+});
+$('station').onclick = e => {
+  e.stopPropagation();
+  if (G.scanStation(state).ok) {   // 第一次：掃描 → 修理清單
+    save(); const st = $('station'); st.classList.add('scanning'); hideCard(); toast('掃描太空站⋯');
+    setTimeout(() => { st.classList.remove('scanning'); renderPlanet(); stationCard(); }, 2000); return;
+  }
+  stationCard();
+};
+$('alien').onclick = e => { e.stopPropagation(); showCard('<b>湯圓芽</b><small>泡得軟軟的，頭頂著從太空站撿來的小毛巾，好像在等誰回來。喜歡溫溫的東西。</small>', 'alien'); };
+for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); slotCard(+s.dataset.slot); };
+function slotCard(i) {
+  const it = rp().slots[i];
+  if (it) return showCard(`<b>${G.FURNITURE[it.id].name}</b><small>放在這裡，溫溫的茶香會把湯圓芽引過來。</small><div class="fx-acts"><button class="fx-btn ghost" data-take="${i}">收回</button></div>`, 'slot:' + i);
+  const n = G.planetSpare(state, 'teacup');
+  showCard(`<b>空位</b><small>放溫溫的東西，湯圓芽就會過來玩。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}">放茶杯食盆（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">沒有茶杯食盆，去設計室列印</button>'}</div>`, 'slot:' + i);
+}
+// 畫面：空位上的家具、來玩的湯圓芽、掉的東西、太空站修好的部分
+const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.append(pLayer);
+function svgEl(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function renderPlanet() {
+  const r = rp(), st = $('station'), lv = G.chargeLevel(state, now());
+  for (const f of ['panel', 'dome', 'battery']) st.classList.toggle('fix-' + f, !!r.fixed[f]);
+  st.classList.toggle('charging', lv != null && lv < 1); st.classList.toggle('powered', lv === 1);
+  st.dataset.charge = lv == null ? 0 : Math.floor(lv * 5);
+  const sing = G.singing(state, now());
+  $('planet').classList.toggle('singing', sing);
+  $('alien').classList.toggle('away', !!r.visit || sing);
+  $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/3';
+  const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
+  if (sig === pLayer.dataset.sig) return; pLayer.dataset.sig = sig;
+  pLayer.innerHTML = '';
+  r.slots.forEach((it, i) => {
+    if (!it) return; const [x, y] = SLOT_XY[i], w = 112, h = w * 1024 / 1536;
+    pLayer.append(svgEl('image', { href: ART.teacup.src, x: x - w / 2, y: y + 8 - h * .83, width: w, height: h, class: 'p-furn' }));
+  });
+  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.png', x: x - 96, y: y - 52, width: 50, height: 57, class: 'p-alien' })); }
+  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const x = bb && bb.width ? bb.x : 706, y = bb && bb.height ? bb.y + bb.height : 470; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.png', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
+  r.drops.forEach((d, k) => {
+    const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
+    g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
+    g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
+      toast(res.kind === 'gene' ? '得到稀有基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+    pLayer.append(g);
+  });
+}
+function planetTick() {
+  const before = G.chargeLevel(state, now()), ev = G.simulatePlanet(state, now());
+  for (const e of ev) {
+    if (view !== 'planet') continue;
+    if (e.type === 'came') toast('湯圓芽跳過來喝茶了！');
+    if (e.type === 'left') toast(e.drop === 'gene' ? '湯圓芽玩得很開心，芽上結了一顆小種子⋯' : e.drop === 'battery' ? '湯圓芽叼來一個東西⋯是主電池！' : '湯圓芽玩完回去泡湯了');
+  }
+  const lv = G.chargeLevel(state, now());
+  if (ev.length || lv != null) { if (ev.length) save(); renderPlanet(); if (pcard === 'station' && lv != null) stationCard(); }
+  if (before != null && before < 1 && lv === 1) { save(); if (view === 'planet') toast('充飽了！太空站的燈亮起來了'); }
+}
+setInterval(planetTick, 500);
+$('fixPill').onclick = e => { e.stopPropagation(); stationCard(); };
+$('planet').addEventListener('click', hideCard);
+renderPlanet();
 $('backShip').onclick = e => { e.stopPropagation(); showView('room'); };
 $('outBtn').onclick = goOut;
 renderDock();

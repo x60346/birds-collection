@@ -87,6 +87,7 @@ export const GENES = {
   green: { name: '翠羽', look: { c: '#a6dc86', pattern: 'dots', emblem: 'leaf' } },
   crest: { name: '冠羽', look: { c: '#ffe08a', pattern: 'swirl', emblem: 'crest' } },
   peach: { name: '蜜桃', look: { c: '#ffb39a', pattern: 'stripes', emblem: 'heart' } },
+  warm:  { name: '暖芽', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' }, rare: true },   // 叢林星的湯圓芽第一次來玩必給（需求 C2a）
 };
 // 基本基因無限用（-1）；稀有基因（之後從星球拿）用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
@@ -253,6 +254,78 @@ export function dockAt(s, id) {
   s.docked = id;
   return { ok: true };
 }
+
+// ---------- 修理廢棄太空站（需求 C2a，12-11）----------
+// 三項：太陽能板（列印支架）、圓頂（列印玻璃片）、主電池（湯圓芽混熟後送的）→ 充電 → 通電。
+// 每段等待都不超過 20 分鐘，等的時候有別的事做。時間都寫在 REPAIR_T，小樣用 ?fast 縮短
+export const PARTS = {
+  stand: { name: '太陽能板支架', intro: '把倒下的太陽能板撐起來。', price: 40, fix: 'panel' },
+  glass: { name: '圓頂玻璃片', intro: '補上圓頂裂開的洞，雨就不會漏進去。', price: 100, fix: 'dome' },
+};
+export const REPAIR_T = { first: 4 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 12 * MIN, song: 1 * MIN, giftAt: 3 };   // song＝通電後湯圓芽在門口唱歌多久（唱歌時不會去喝茶）
+export const PLANET_SLOTS = 3;
+const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null });
+export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
+export function scanStation(s) { const r = repairOf(s); if (r.scanned) return { ok: false }; r.scanned = true; return { ok: true }; }
+export function buyPart(s, id) {
+  const p = PARTS[id], r = repairOf(s);
+  if (!p) return { ok: false, reason: '沒有這個零件' };
+  if (r.fixed[p.fix] || r.parts[id]) return { ok: false, reason: '已經有了' };
+  if (s.feathers < p.price) return { ok: false, reason: '羽毛不夠' };
+  s.feathers -= p.price; r.parts[id] = 1; return { ok: true };
+}
+const FIX_PART = { panel: 'stand', dome: 'glass', battery: 'battery' };
+export function installPart(s, fix, now) {
+  const r = repairOf(s), part = FIX_PART[fix];
+  if (r.fixed[fix]) return { ok: false, reason: '已經修好了' };
+  if (!r.parts[part]) return { ok: false, reason: '還沒有零件' };
+  r.parts[part] = 0; r.fixed[fix] = true;
+  if (r.fixed.panel && r.fixed.dome && r.fixed.battery) r.chargeAt = now;
+  return { ok: true, allDone: !!r.chargeAt };
+}
+// 空位放東西：目前只有茶杯食盆會吸引湯圓芽（溫暖的東西）
+export function placeOnSlot(s, i, id, now) {
+  const r = repairOf(s);
+  if (r.slots[i]) return { ok: false, reason: '這裡已經有東西了' };
+  if (planetSpare(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name };
+  r.slots[i] = { id };
+  if (id === 'teacup' && r.nextAt == null && !r.visit) r.nextAt = now + (r.visits ? REPAIR_T.again : REPAIR_T.first);
+  return { ok: true };
+}
+export function clearSlot(s, i) {
+  const r = repairOf(s); if (!r.slots[i]) return { ok: false };
+  if (r.visit && r.visit.slot === i) return { ok: false, reason: '湯圓芽正在玩，等牠玩完' };
+  r.slots[i] = null;
+  if (!r.slots.some(x => x && x.id === 'teacup')) r.nextAt = null;
+  return { ok: true };
+}
+// 時間往前走：湯圓芽來玩 → 玩完留下東西（第 1 次暖芽、第 giftAt 次主電池、其他次羽毛）
+export function simulatePlanet(s, now) {
+  const r = repairOf(s), ev = [];
+  if (r.visit && now >= r.visit.until) {
+    const n = ++r.visits, slot = r.visit.slot; r.visit = null;
+    const drop = n === 1 ? 'gene' : n === REPAIR_T.giftAt && !r.fixed.battery ? 'battery' : 'feathers';
+    if (drop !== 'feathers' || r.drops.filter(d => d.kind === 'feathers').length < 3) r.drops.push({ kind: drop, slot });   // 羽毛最多疊 3 個，離開太久不會堆滿地
+    ev.push({ type: 'left', drop });
+    r.nextAt = r.slots.some(x => x && x.id === 'teacup') ? now + REPAIR_T.again : null;
+  }
+  if (!r.visit && r.nextAt != null && now >= r.nextAt && !singing(s, now)) {
+    const slot = r.slots.findIndex(x => x && x.id === 'teacup');
+    if (slot >= 0) { r.visit = { slot, until: now + REPAIR_T.play }; r.nextAt = null; ev.push({ type: 'came', slot }); } else r.nextAt = null;
+  }
+  return ev;
+}
+export function collectPlanetDrop(s, k) {
+  const r = repairOf(s), d = r.drops[k]; if (!d) return { ok: false };
+  r.drops.splice(k, 1);
+  if (d.kind === 'gene') s.genes.warm = (s.genes.warm > 0 ? s.genes.warm : 0) + 1;
+  if (d.kind === 'battery') r.parts.battery = 1;
+  if (d.kind === 'feathers') s.feathers += 5;
+  return { ok: true, kind: d.kind };
+}
+export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
+export const repairState = s => repairOf(s);
+export const singing = (s, now) => { const r = repairOf(s); if (r.chargeAt == null) return false; const t = now - r.chargeAt - REPAIR_T.charge; return t >= 0 && t < REPAIR_T.song; };
 
 export function serialize(state) { return JSON.stringify(state); }
 

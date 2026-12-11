@@ -1039,3 +1039,54 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pinfo.show { display: flex; animation: up .25s; }
 .pinfo b { font-size: 15px; font-weight: 900; color: var(--navy); }
 .pinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
+/* 太空站修理的各階段：JS 在 g#station 上加 class（fix-panel／fix-dome／charging／powered／scanning）和 data-charge="0".."5" */
+.station .st-panel-new, .station .st-patch, .station .st-light, .station .st-rings, .station .st-meter, .station .st-scan { display: none; }
+.station.fix-panel .st-panel-old { display: none; }
+.station.fix-panel .st-panel-new { display: inline; }
+.station.fix-dome .st-crack { display: none; }
+.station.fix-dome .st-patch { display: inline; }
+.station.charging .st-meter, .station.powered .st-meter { display: inline; }
+#station[data-charge="1"] .seg:nth-child(-n+1), #station[data-charge="2"] .seg:nth-child(-n+2), #station[data-charge="3"] .seg:nth-child(-n+3),
+#station[data-charge="4"] .seg:nth-child(-n+4), #station[data-charge="5"] .seg, .station.powered .seg { fill: #7ff0dc; }
+.station.powered .st-light, .station.powered .st-rings { display: inline; }
+.station.powered .st-light { filter: drop-shadow(0 0 3px #ffe59a); }
+.station.powered .dead { fill: #ffd9a8; stroke: #c06a86; animation: stBeacon 1.4s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffe59a); }
+@keyframes stBeacon { 50% { fill: #ffd0dc; opacity: .55; } }
+.station .st-rings circle { transform-box: fill-box; transform-origin: center; animation: stRing 2s ease-out infinite; opacity: 0; }
+.station .st-rings circle + circle { animation-delay: -1s; }
+@keyframes stRing { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
+.station.scanning .st-scan { display: inline; }
+.st-scan .beam { animation: stScan 1.6s ease-in-out infinite; }
+@keyframes stScan { 0% { transform: translateY(330px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(458px); opacity: 0; } }
+#notes { display: none; pointer-events: none; }
+#planet.singing #notes { display: inline; }
+#notes .note { transform-box: fill-box; transform-origin: center; animation: noteFloat 2.4s ease-out infinite; opacity: 0; }
+#notes .n1 { animation-delay: -.8s; }
+#notes .n2 { animation-delay: -1.6s; }
+@keyframes noteFloat { 0% { transform: translate(0, 4px) rotate(-8deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(6px, -20px) rotate(8deg); opacity: 0; } }
+/* 修理太空站的介面（需求 C2a）：左上修理進度、清單、空位上的家具、來玩的湯圓芽、掉下來的東西 */
+/* 左上的修理進度（掃描過才出現），點了打開清單 */
+.fixpill { position: absolute; left: 16px; top: 112px; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px;
+  background: rgba(246,243,255,.95); box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 13px/1 inherit; cursor: pointer; }
+.fixpill[hidden] { display: none; }
+.fixpill .fx-wr { width: 18px; height: 18px; border-radius: 50%; background: var(--glow); box-shadow: inset 0 0 0 2px var(--navy); }
+/* 清單裡的每一項：圖示、名字和說明、右邊的按鈕 */
+.fx-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed rgba(74,74,122,.18); }
+.fx-row:first-of-type { margin-top: 4px; }
+.fx-row > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.fx-row > span b { font-size: 13px; }
+.fx-row > span small { font-size: 11px; line-height: 1.4; }
+.fx-row.done { opacity: .55; }
+.fx-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 2px rgba(122,104,176,.35); display: grid; place-items: center; }
+.fx-ic svg { width: 28px; height: 28px; }
+.fx-ok { font-size: 12px; font-weight: 900; color: #4a8a6e; }
+.fx-acts { display: flex; justify-content: flex-end; margin-top: 4px; }
+.fx-btn { flex: none; padding: 7px 12px; border: 0; border-radius: 99px; background: var(--navy); color: #fff; font: 900 12px/1.2 inherit; box-shadow: 0 3px 0 #2f2e57; cursor: pointer; }
+.fx-btn.ghost { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy), 0 3px 0 rgba(74,74,122,.3); }
+/* 空位上的家具、來玩的湯圓芽、掉下來的東西 */
+.p-alien { animation: alienHop .9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.p-alien.sing { animation-duration: 1.4s; }
+@keyframes alienHop { 50% { transform: translateY(-5px) scale(1.03, .97); } }
+.alien.away { display: none; }
+.p-drop { cursor: pointer; animation: dropBob 1.6s ease-in-out infinite; transform-box: fill-box; }
+@keyframes dropBob { 50% { translate: 0 -5px; } }
