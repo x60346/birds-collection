@@ -341,11 +341,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     repeating-linear-gradient(0deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     repeating-linear-gradient(90deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     linear-gradient(var(--tint-a), var(--tint-b) 55%, var(--tint-c)); }
-.in-lab .lab, .in-dex .dex, .in-shop .shop, .in-bridge .bridge { display: block; }
+.in-lab .lab, .in-dex .dex, .in-shop .shop, .in-bridge .bridge, .in-planet .onplanet { display: block; }
 .in-lab .side, .in-lab > .tagplate, .in-lab .brk, .in-lab .edge, .in-dex .side, .in-dex > .tagplate, .in-dex .brk, .in-dex .edge,
 .in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop .edge,
-.in-bridge .side, .in-bridge > .tagplate, .in-bridge .brk, .in-bridge .edge { display: none; }
-.in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
+.in-bridge .side, .in-bridge > .tagplate, .in-bridge .brk, .in-bridge .edge,
+.in-planet .side, .in-planet > .tagplate, .in-planet .brk, .in-planet .edge { display: none; }
+.in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller, .in-planet .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud .rail { position: absolute; top: 96px; bottom: 100px; width: 10px; border-radius: 0 6px 6px 0; left: 0;
   background: radial-gradient(circle, #fff 1.6px, #8a7bc8 2.2px, transparent 2.8px) 50% 0 / 10px 64px, linear-gradient(90deg, #cfc6ef, #e4def8); box-shadow: 1px 0 0 #fff; }
@@ -988,5 +989,53 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .out-btn b { position: relative; z-index: 1; margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
 .out-btn.off .hatch { filter: grayscale(.8); opacity: .6; box-shadow: var(--candy); }
 .out-btn.off b { background: #b8b3d6; box-shadow: 0 2px 0 #9b95bd; }
-.phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .arranging) .out-btn { display: none; }
+.phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .in-planet, .arranging) .out-btn:not(.back) { display: none; }
 #phone:has(.veil.show, .look.show) .out-btn { display: none; }   /* 打開名單、圖鑑、孵化卡片、造型時先收起來，免得誤觸 */
+
+/* ================= 叢林星（12-11 小樣 v17）：外出後的星球畫面（class 用 .onplanet，.planet 是舷窗裡的星球） =================
+   一張 780 寬的場景，左右滑動；粉橘黃昏的天空、帶環月亮、極光；溫泉、發光蘑菇樹、螢火 */
+.onplanet { background: #dff7ec; }
+.pscroll { position: absolute; left: 0; right: 0; top: 0; bottom: 96px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.pscroll::-webkit-scrollbar { display: none; }
+.pworld { display: block; }
+.onplanet .hud .readout { top: 64px; }
+.onplanet > .tagplate { top: 60px; background: linear-gradient(#8fdccb, var(--mint-d)); filter: drop-shadow(0 3px 0 var(--mint-dd)); }
+.j-aurora { opacity: .35; filter: blur(6px); }
+.j-aurora.b { opacity: .22; }
+.cloud { animation: cloudDrift 18s ease-in-out infinite alternate; }
+@keyframes cloudDrift { to { transform: translateX(14px); } }
+.j-sparks path { animation: blink 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.j-sparks path + path { animation-delay: -1.2s; }
+.j-stars circle { animation: blink 3s infinite; }
+.j-stars circle:nth-child(2n) { animation-delay: -1.4s; }
+.onplanet .sway { animation: sway 5s ease-in-out infinite; }
+.glowdots circle { animation: glowPulse 2.6s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff6b0); }
+@keyframes glowPulse { 50% { opacity: .7; } }
+.glowdots circle:nth-child(2n) { animation-delay: -1.3s; }
+.station { cursor: pointer; }
+.station .dead { animation: blink 3.5s steps(1) infinite; }
+.tag-st text { font: 800 12px sans-serif; fill: #fff; }
+.steam .wisp { opacity: 0; animation: steamUp 4s ease-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.steam > g:nth-child(1) .wisp { animation-delay: -1s; }
+.steam > g:nth-child(2) .wisp { animation-delay: -2s; }
+.steam > g:nth-child(3) .wisp { animation-delay: -3s; }
+.steam > g:nth-child(4) .wisp { animation-delay: -1.6s; }
+@keyframes steamUp { 0% { opacity: 0; transform: translateY(4px) scale(.8); } 35% { opacity: .95; } 100% { opacity: 0; transform: translateY(-26px) scale(1.12); } }
+.alien { cursor: pointer; }
+.alien .bob { animation: alienBob 3s ease-in-out infinite; }
+@keyframes alienBob { 50% { transform: translateY(3px); } }
+.flowers .fglow { animation: blink 2.8s ease-in-out infinite; }
+.pslot { cursor: pointer; }
+.pslot ellipse { fill: rgba(255,255,255,.45); stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; animation: slotpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.fireflies circle { animation: firefly 6s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff6b0); }
+.fireflies circle:nth-child(2) { animation-delay: -2s; } .fireflies circle:nth-child(3) { animation-delay: -4s; } .fireflies circle:nth-child(4) { animation-delay: -1s; } .fireflies circle:nth-child(5) { animation-delay: -3s; }
+@keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: .3; } 50% { transform: translate(14px, -18px); opacity: 1; } }
+.out-btn.back { bottom: 110px; }
+.out-btn.back b { background: linear-gradient(#b3a6e0, #8a7bc8); box-shadow: 0 2px 0 #6f62ad; }
+/* 點太空站、外星動物、空位時，下方浮出一張小卡 */
+.pinfo { position: absolute; left: 14px; right: 86px; bottom: 112px; min-height: 64px; padding: 10px 14px; border-radius: 16px; display: none; flex-direction: column; gap: 4px;
+  background: rgba(246,243,255,.96); box-shadow: 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.5); }
+.pinfo.show { display: flex; animation: up .25s; }
+.pinfo b { font-size: 15px; font-weight: 900; color: var(--navy); }
+.pinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }

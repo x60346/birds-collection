@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261211f';
-import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211f';
+import * as G from './core.js?v=20261211g';
+import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211g';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -561,7 +561,7 @@ function showView(v) {
   view = v;
   setArranging(false);
   openSheet(false);
-  phone.classList.toggle('in-lab', v === 'lab'); phone.classList.toggle('in-dex', v === 'dex'); phone.classList.toggle('in-shop', v === 'shop'); phone.classList.toggle('in-bridge', v === 'bridge');
+  phone.classList.toggle('in-lab', v === 'lab'); phone.classList.toggle('in-dex', v === 'dex'); phone.classList.toggle('in-shop', v === 'shop'); phone.classList.toggle('in-bridge', v === 'bridge'); phone.classList.toggle('in-planet', v === 'planet');
   $('navLab').classList.toggle('on', v === 'lab'); $('navRoom').classList.toggle('on', v === 'room'); $('navDex').classList.toggle('on', v === 'dex'); $('navShop').classList.toggle('on', v === 'shop'); $('navBridge').classList.toggle('on', v === 'bridge');
   if (v === 'lab') renderLab();
   if (v === 'dex') renderDex();
@@ -1273,7 +1273,22 @@ function jumpTo(p) {
 }
 function goOut() {
   const p = PLANETS.find(q => q.id === docked);
-  toast(p ? '外出到' + p.name + '（星球上的畫面下一步做）' : '還沒停靠星球，先到控制台選一顆');
+  if (!p) { toast('還沒停靠星球，先到控制台選一顆'); return; }
+  showView('planet');
+  $('pinfo').classList.remove('show');
+  $('pscroll').scrollLeft = 0;
 }
+// 叢林星畫面：點東西浮出小卡；玩法（放食物、外星動物來玩、留基因、太空站通電）下一步做
+const PINFO = {
+  station: ['廢棄太空站', '很久沒人來了，燈是暗的。修好電源，也許能讓鳥鳥住在這裡。'],
+  alien: ['湯圓芽', '泡得軟軟的，頭頂著從太空站撿來的小毛巾，好像在等誰回來。混熟了，芽上會結出新的基因。'],
+  slot: ['空位', '可以放食物或家具，吸引外星動物和鳥鳥過來玩。'],
+};
+function pinfo(key) { const [t, s] = PINFO[key]; $('pinfo').innerHTML = '<b>' + t + '</b><small>' + s + '</small>'; $('pinfo').classList.add('show'); }
+$('station').onclick = e => { e.stopPropagation(); pinfo('station'); };
+$('alien').onclick = e => { e.stopPropagation(); pinfo('alien'); };
+for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); pinfo('slot'); };
+$('planet').addEventListener('click', () => $('pinfo').classList.remove('show'));
+$('backShip').onclick = e => { e.stopPropagation(); showView('room'); };
 $('outBtn').onclick = goOut;
 renderDock();
