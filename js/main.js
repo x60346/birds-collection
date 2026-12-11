@@ -790,33 +790,55 @@ $('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('roo
 let dexTab = 'bird';
 const fmtDate = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
 for (const b of document.querySelectorAll('.dtabs button')) b.onclick = () => { dexTab = b.dataset.tab; renderDex(); };
+// 圖鑑＝資料庫電腦（12-11）：沒見過的鳥一律同一款黑影＋UNKNOWN（使用者：不要從黑影猜出是哪種）；家具留自己的黑影＋UNKNOWN
+const UNKNOWN_PIC = '<svg class="unk-bird" viewBox="0 0 80 70"><path d="M14 22l-7 3 7 3z"/><circle cx="25" cy="23" r="13"/><ellipse cx="40" cy="41" rx="22" ry="18"/><path d="M54 46l22 17-5 4-23-13z"/></svg><b class="unk">UNKNOWN</b>';
+const fileNo = n => '<span class="no">No.' + String(n).padStart(3, '0') + '</span>';
+// 代碼流（12-11 使用者：背景太花）→ 只在螢幕左邊一條窄欄往下流，狀態列有一行往左跑；內容是基因序列和十六進位，只是裝飾
+(function codeRain() {
+  const pick = s => s[Math.floor(Math.random() * s.length)];
+  const word = () => Math.random() < .5 ? Array.from({ length: 4 }, () => pick('ATCG')).join('') : Math.floor(Math.random() * 65535).toString(16).toUpperCase().padStart(4, '0');
+  const col = Array.from({ length: 30 }, word).join('\n'); const sp = document.createElement('span'); sp.textContent = col + '\n' + col; $('codeRain').append(sp);   // 兩份接起來，捲一半剛好接回開頭
+  const run = Array.from({ length: 18 }, word).join(' '); $('ticker').textContent = run + ' ' + run + ' ';
+})();
+// 詳細頁：資料一行一行打字出來，像電腦在讀檔
+function typeIn(box) {
+  let at = 200;
+  for (const el of box.querySelectorAll('.facts, p, h4')) {
+    const full = el.textContent; el.textContent = ''; el.classList.add('typing');
+    const start = at; at += full.length * 16 + 120;
+    setTimeout(() => { let i = 0; const iv = setInterval(() => { el.textContent = full.slice(0, ++i); if (i >= full.length) { clearInterval(iv); el.classList.remove('typing'); } }, 16); }, start);
+  }
+  box.querySelectorAll('.row').forEach((r, i) => r.style.animationDelay = (.25 + i * .25) + 's');
+}
 function renderDex() {
   for (const b of document.querySelectorAll('.dtabs button')) b.classList.toggle('on', b.dataset.tab === dexTab);
   const sp = Object.keys(G.SPECIES), fu = Object.keys(G.FURNITURE);
   $('dnBird').textContent = sp.filter(id => id in state.seen).length + '/' + sp.length;
   $('dnFurn').textContent = fu.filter(id => id in state.seenFurniture).length + '/' + fu.length;
   const grid = $('dgrid'); grid.innerHTML = '';
+  $('dexStatus').textContent = '> ' + (dexTab === 'bird' ? $('dnBird').textContent : dexTab === 'furn' ? $('dnFurn').textContent : '0/?') + ' FOUND';
   if (dexTab === 'alien') {
-    grid.innerHTML = '<div class="dempty">停靠星球後會遇到</div>' + '<div class="dcard unseen"><div class="pic"><span class="q">?</span></div>？？？</div>'.repeat(6);
+    grid.innerHTML = '<div class="dempty">&gt; 停靠星球後會遇到_</div>' + Array.from({ length: 6 }, (_, i) => `<div class="dcard unseen">${fileNo(i + 1)}<div class="pic">${UNKNOWN_PIC}</div>？？？</div>`).join('');
     return;
   }
   if (dexTab === 'furn') {
-    for (const id of fu) {
+    for (const [n, id] of fu.entries()) {
       const seen = id in state.seenFurniture, card = document.createElement('button');
       card.className = 'dcard' + (seen ? '' : ' unseen');
-      card.innerHTML = `<div class="pic">${thumbOf(id) || '<span class="q">?</span>'}</div>${seen ? G.FURNITURE[id].name : '？？？'}`;
+      card.innerHTML = `${fileNo(n + 1)}<div class="pic">${thumbOf(id)}${seen ? '' : '<b class="unk">UNKNOWN</b>'}</div>${seen ? G.FURNITURE[id].name : '？？？'}`;
       if (seen) card.onclick = () => openDexFurn(id);
       grid.append(card);
     }
     return;
   }
-  for (const id of sp) {
+  for (const [n, id] of sp.entries()) {
     const seen = id in state.seen, card = document.createElement('button');
     card.className = 'dcard' + (seen ? '' : ' unseen');
     const got = Object.keys(state.seenColors[id] || {}).length;
-    card.innerHTML = `<div class="pic"></div>${seen ? G.SPECIES[id].short : '？？？'}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
-    if (seen) card.onclick = () => openDexBird(id);
+    card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? '' : UNKNOWN_PIC}</div>${seen ? G.SPECIES[id].short : '？？？'}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
     grid.append(card);
+    if (!seen) continue;
+    card.onclick = () => openDexBird(id);
     // 大小照真實體型（虎皮比玄鳳小）
     birdFrames(id, Math.round(96 * (G.SPECIES[id].size || 1)), undefined).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
   }
@@ -844,23 +866,58 @@ function showBigBird(species, colors) {
   const box = $('dd').querySelector('.big');
   makeShowcase(species, colors, Math.round(170 * (G.SPECIES[species].size || 1))).then(sc => { box.append(sc.el); box.onclick = sc.hop; setTimeout(sc.hop, 350); }).catch(() => {});
 }
-function openDex(kind, name, html) { $('ddKind').textContent = kind; $('ddName').textContent = name; $('dd').innerHTML = html; $('dexVeil').classList.add('show'); }
+function openDex(kind, name, html) { $('ddKind').textContent = kind; $('ddName').textContent = name; $('dd').innerHTML = html; $('dexVeil').classList.add('show'); typeIn($('dd')); }
 $('dexClose').onclick = () => $('dexVeil').classList.remove('show');
+// 詳細頁角落的小圖示（12-11 使用者：體型、擺放位置用圖示就好，點一下才顯示意思）
+const ICO = {
+  size: n => `<svg class="tall" viewBox="0 0 28 30"><path d="M3 9l-2.5 1.2L3 11.4z" class="f"/><circle cx="7" cy="9" r="4.5" class="f"/><ellipse cx="12" cy="15" rx="7.5" ry="6" class="f"/><path d="M18 17l8 5-2 1.5-8-4z" class="f"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${1 + i * 5.4}" y="25" width="4" height="4" rx="1" class="${i <= n ? 'f' : 'o'}"/>`).join('')}</svg>`,
+  date: d => `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" class="s"/><path d="M3 10h18M8 3v4M16 3v4" class="s"/></svg><span>${d}</span>`,
+  wall: () => '<svg viewBox="0 0 24 24"><path d="M3 2v20" class="s"/><path d="M10 12H5M7.5 9.5 5 12l2.5 2.5" class="s"/><rect x="12" y="7" width="9" height="10" rx="2" class="f"/></svg>',
+  floor: () => '<svg viewBox="0 0 24 24"><path d="M2 21h20" class="s"/><path d="M12 2v6M9 5.5l3 3 3-3" class="s"/><rect x="7" y="11" width="10" height="8" rx="2" class="f"/></svg>',
+  spots: n => `<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" class="f"/><ellipse cx="12" cy="15" rx="7" ry="5.5" class="f"/><path d="M3.5 9l-2.5 1 2.5 1z" class="f"/></svg><span>×${n}</span>`,
+  holo: () => '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" class="s"/><ellipse cx="12" cy="15" rx="7" ry="5.5" class="s"/><path d="M2 22h20" class="s" stroke-dasharray="2 2"/></svg>',
+  small: () => '<svg viewBox="0 0 24 24"><path d="M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 15.7 6.7 18.6l1.1-6L3.4 8.4l6-.8z" class="f"/></svg><span>小</span>',
+};
+const ico = (svg, tip, cls = '') => `<button class="ico ${cls}" data-tip="${tip}">${svg}</button>`;
+const corners = (left, right) => `<div class="corner l">${left.join('')}</div><div class="corner r">${right.join('')}</div>`;
+const fmtFull = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+// 點圖示：在旁邊冒出說明；點別的地方收起來
+$('dd').addEventListener('click', e => {
+  const b = e.target.closest('.ico'), was = b && b.classList.contains('show');
+  for (const x of $('dd').querySelectorAll('.ico.show')) x.classList.remove('show');
+  if (b) { e.stopPropagation(); if (!was) b.classList.add('show'); }
+}, true);
+const BOOK = '<svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z" class="s"/></svg>';
 function openDexBird(id) {
   const sp = G.SPECIES[id], colors = state.seenColors[id] || {};
   const recs = Object.entries(state.recipes).filter(([, v]) => v === id).map(([k]) => k.split('+'));
-  openDex('PARROT', sp.name, `<div class="big"></div>
-    <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}・第一次見到 ${fmtDate(state.seen[id])}</div>
+  openDex('PARROT', sp.name, `<div class="big">${corners([ico(ICO.size(G.SIZE_CLASSES.indexOf(sp.sizeClass)), '體型：' + sp.sizeClass)], [ico(ICO.date(fmtDate(state.seen[id])), '第一次見到：' + fmtFull(state.seen[id]), 'date')])}</div>
     <p>${sp.intro}</p>
+    <button class="wiki-btn" id="wikiBtn">${BOOK}詳細資料</button>
     <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>
     <div class="row"><h4>配方</h4><div class="chips">${recs.length ? recs.map(([a, b]) => `<span class="rec">${geneChip(a)}＋${geneChip(b)}</span>`).join('') : '<span class="none">還沒試出來</span>'}</div></div>
     <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>`);
+  $('wikiBtn').onclick = () => openDexWiki(id);
   showBigBird(id, undefined);
 }
+// 詳細資料：像百科一樣的正經介紹
+function openDexWiki(id) {
+  const sp = G.SPECIES[id], w = sp.wiki;
+  const line = (k, v) => `<div class="kv"><b>${k}</b><span>${v}</span></div>`;
+  $('dd').innerHTML = `<button class="back" id="wikiBack">‹ 返回</button>
+    <div class="wiki"><h4>ENCYCLOPEDIA</h4>
+      ${line('學名', '<i>' + w.sci + '</i>')}${line('分類', w.family)}${line('原產地', w.home)}${line('全長', sp.len)}${line('體重', sp.g)}${line('體型', sp.sizeClass)}${line('壽命', w.life)}${line('食物', w.food)}</div>
+    <div class="row"><h4>習性</h4><p class="habit">${w.habit}</p></div>`;
+  $('wikiBack').onclick = () => openDexBird(id);
+  typeIn($('dd'));
+  $('dd').querySelectorAll('.kv').forEach((r, i) => r.style.animationDelay = (.15 + i * .08) + 's');
+}
 function openDexFurn(id) {
-  const f = G.FURNITURE[id];
-  openDex('FURNITURE', f.name, `<div class="big" style="align-items:center">${thumbOf(id, 150)}</div>
-    <div class="facts">${f.place === 'wall' ? '掛在牆上' : '放在地上'}・${f.spots ? '可以停 ' + f.spots + ' 隻' : '投影小鳥會來停'}・${(f.rules || []).filter(Boolean).map(r => r.play + '：' + (r.sizes ? r.sizes.join('、') : r.species.map(x => G.SPECIES[x].short).join('、')) + '才會玩').join('・')}${f.rules ? '・' : ''}第一次放 ${fmtDate(state.seenFurniture[id])}</div>
+  const f = G.FURNITURE[id], rules = (f.rules || []).filter(Boolean);
+  const left = [f.place === 'wall' ? ico(ICO.wall(), '掛在牆上') : ico(ICO.floor(), '放在地上'), f.spots ? ico(ICO.spots(f.spots), '可以停 ' + f.spots + ' 隻') : ico(ICO.holo(), '只有投影小鳥會來停')];
+  if (rules.length) left.push(ico(ICO.small(), '特殊互動條件：' + [...new Set(rules.map(r => r.sizes ? r.sizes.join('、') + '鳥' : r.species.map(x => G.SPECIES[x].short).join('、')))].join('；')));   // 12-11 使用者指定文字
+  openDex('FURNITURE', f.name, `<div class="big" style="align-items:center">${corners(left, [ico(ICO.date(fmtDate(state.seenFurniture[id])), '第一次擺：' + fmtFull(state.seenFurniture[id]), 'date')])}${thumbOf(id, 150)}</div>
+    <p>${f.intro}</p>
     <div class="row"><h4>喜歡它的鳥</h4><div class="chips">${Object.entries(G.SPECIES).filter(([s, v]) => v.favFurniture === id && s in state.seen).map(([, v]) => `<span class="tag">${v.short}</span>`).join('') || '<span class="none">還不知道</span>'}</div></div>`);
 }
 

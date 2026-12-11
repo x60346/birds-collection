@@ -33,14 +33,14 @@ export const FOODS = {
 // price＝商店價錢（羽毛；數值規劃.md：家具 50～300，一天約賺 80～150）；沒有 price＝還沒有圖，商店顯示「準備中」
 const SMALL = ['小型', '中小型'];   // 這批家具大小以中小型（玄鳳）為準（家具規劃.md）
 export const FURNITURE = {
-  perch:   { name: '浮空棚架', place: 'wall', spots: 2, price: 80 },
-  swing:   { name: '甜甜圈鞦韆', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
+  perch:   { name: '浮空棚架', intro: '飄在牆上的小平台，不知道為什麼就是不會掉下來。', place: 'wall', spots: 2, price: 80 },
+  swing:   { name: '甜甜圈鞦韆', intro: '看起來甜甜的，好想咬一口。晃呀晃，晃到頭暈也不想下來。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
   // rules：每個位子誰能玩（家具規劃.md）。sizes＝體型、species＝鳥種；不合的鳥只會站著不玩；only＝不合的鳥連站都不站
-  cupcake: { name: '杯子蛋糕屋', place: 'floor', spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
-  teacup:  { name: '茶杯食盆', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
-  ladder:  { name: '餅乾棒梯子', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
-  bath:    { name: '果凍浴盆', place: 'floor', spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
-  rack:    { name: '基因試管架', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
+  cupcake: { name: '杯子蛋糕屋', intro: '香香的奶油屋頂，裡面是最安心的小窩。', place: 'floor', spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
+  teacup:  { name: '茶杯食盆', intro: '下午茶時間！杯子裡裝的是種子，不是紅茶。', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
+  ladder:  { name: '餅乾棒梯子', intro: '一節一節往上爬，爬到最上面就是勝利。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
+  bath:    { name: '果凍浴盆', intro: 'Q 彈的果凍浴盆，洗完澡羽毛亮晶晶。', place: 'floor', spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
+  rack:    { name: '基因試管架', intro: '一排會發光的試管，投影小鳥最喜歡停在這裡。', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
 };
 // 一開始送的家具（新存檔已經擺好）
 // 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
@@ -70,12 +70,13 @@ const suggestPos = (s, place) => {
 };
 
 // 先放 4 種做規則測試；正式名單之後再定。hatch＝孵化要等多久（需求 H3：5 分鐘～4 小時，越稀有越久）
+// intro＝圖鑑上的可愛短文；wiki＝「詳細資料」裡的百科（12-11 使用者：可愛文字放外面，正經資料讓有興趣的人點進去看）
 // len、g＝真實全長、體重（品種資料.md）；size＝畫面大小（玄鳳＝1，體重比的立方根：縮成球時大小看體重）
 export const SPECIES = {
-  budgie: { name: '虎皮鸚鵡', short: '虎皮', intro: '來自澳洲草原，成群生活。喉嚨有一排黑色小點，公鳥鼻子上方是藍色。', len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
-  tiel:   { name: '玄鳳鸚鵡', short: '玄鳳', intro: '頭上有可以豎起來的冠羽，臉頰有橘色圓點；尾巴很長，約佔全身一半。', len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
-  love:   { name: '牡丹鸚鵡', short: '牡丹', intro: '圓圓胖胖、尾巴短，最喜歡和伴侶貼在一起。', len: '15 cm', g: '40–60 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
-  sun:    { name: '太陽鸚鵡', short: '太陽', intro: '全身像陽光一樣的黃橘色，叫聲很響亮。', len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', rare: true, needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
+  budgie: { name: '虎皮鸚鵡', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
+  tiel:   { name: '玄鳳鸚鵡', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
+  love:   { name: '牡丹鸚鵡', short: '牡丹', intro: '圓圓胖胖的一小顆，最喜歡跟好朋友貼貼，一刻都不想分開。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15 cm', g: '40–60 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
+  sun:    { name: '太陽鸚鵡', short: '太陽', intro: '全身亮晶晶的，像一顆小太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', rare: true, needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
 };
 
 // ---------- 培育室（需求 H1～H5） ----------

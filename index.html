@@ -75,8 +75,15 @@
   <section class="page dex" id="dex">
     <div class="hud"><i class="rail"></i><i class="rail r"></i><i class="strip"></i><span class="readout"><i></i>ARCHIVE</span></div>
     <div class="tagplate"><b>COLLECTION</b></div>
-    <div class="dtabs"><button data-tab="bird" class="on">鸚鵡 <i id="dnBird"></i></button><button data-tab="alien">外星動物</button><button data-tab="furn">家具 <i id="dnFurn"></i></button></div>
-    <div class="dgrid" id="dgrid"></div>
+    <div class="pc">
+      <div class="pc-screen">
+        <div class="titlebar"><i></i><i></i><i></i><b>ARCHIVE.db</b><span>BIRD-OS</span></div>
+        <div class="dtabs"><button data-tab="bird" class="on">鸚鵡 <i id="dnBird"></i></button><button data-tab="alien">外星動物</button><button data-tab="furn">家具 <i id="dnFurn"></i></button></div>
+        <div class="pc-body"><div class="gutter" id="codeRain" aria-hidden="true"></div><div class="dgrid" id="dgrid"></div></div>
+        <div class="statusbar"><b id="dexStatus"></b><span class="ticker" aria-hidden="true"><span id="ticker"></span></span></div>
+      </div>
+      <div class="chin"><i class="pc-led"></i><span>BIRD-OS</span><i class="grill"></i></div>
+    </div>
   </section>
 
   <!-- 商店（12-10）：用羽毛買家具、看食物、擴建艙房 -->
