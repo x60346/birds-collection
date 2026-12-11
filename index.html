@@ -92,18 +92,29 @@
     <div class="hud"><i class="rail"></i><i class="rail r"></i><i class="strip"></i><span class="readout"><i></i>GEN-LAB</span></div>
     <div class="tagplate"><b>GENE LAB</b></div>
     <button class="cabinBtn" id="cabinBtn" aria-label="艙房名單"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.4"/></svg><b id="cabinN"></b></button>
+    <svg class="lab-fx back" viewBox="0 0 390 420" aria-hidden="true"><g class="circ c1"><path class="wire" d="M106 180H80V214H50V248"/><path class="pulse" d="M106 180H80V214H50V248"/><path class="wire" d="M80 214H64V184H30"/><path class="pulse" d="M80 214H64V184H30"/><path class="wire" d="M106 236H88V286H58V326"/><path class="pulse" d="M106 236H88V286H58V326"/><path class="wire" d="M58 286H24"/><path class="pulse" d="M58 286H24"/><path class="wire" d="M106 330H92V362H70"/><path class="pulse" d="M106 330H92V362H70"/><path class="wire" d="M50 248V268H20"/><path class="pulse" d="M50 248V268H20"/><circle class="node" cx="30" cy="184" r="3"/><circle class="node" cx="58" cy="326" r="3"/><circle class="node" cx="24" cy="286" r="3"/><circle class="node" cx="70" cy="362" r="3"/><circle class="node" cx="20" cy="268" r="3"/><circle class="node" cx="50" cy="248" r="3"/></g><g class="circ c2" transform="translate(390 0) scale(-1 1)"><path class="wire" d="M106 180H80V214H50V248"/><path class="pulse" d="M106 180H80V214H50V248"/><path class="wire" d="M80 214H64V184H30"/><path class="pulse" d="M80 214H64V184H30"/><path class="wire" d="M106 236H88V286H58V326"/><path class="pulse" d="M106 236H88V286H58V326"/><path class="wire" d="M58 286H24"/><path class="pulse" d="M58 286H24"/><path class="wire" d="M106 330H92V362H70"/><path class="pulse" d="M106 330H92V362H70"/><path class="wire" d="M50 248V268H20"/><path class="pulse" d="M50 248V268H20"/><circle class="node" cx="30" cy="184" r="3"/><circle class="node" cx="58" cy="326" r="3"/><circle class="node" cx="24" cy="286" r="3"/><circle class="node" cx="70" cy="362" r="3"/><circle class="node" cx="20" cy="268" r="3"/><circle class="node" cx="50" cy="248" r="3"/></g><g class="ring r1" transform="rotate(-7 195 176)"><path class="trk" d="M43 176A152 30 0 0 1 347 176"/><path class="flow" d="M43 176A152 30 0 0 1 347 176"/></g><g class="ring r2" transform="rotate(5 195 300)"><path class="trk" d="M61 300A134 22 0 0 1 329 300"/><path class="flow" d="M61 300A134 22 0 0 1 329 300"/></g></svg>
     <div class="pod" id="pod">
-      <div class="glass"><span class="bubble" style="left:30px;animation-delay:-1s"></span><span class="bubble" style="left:120px"></span><span class="bubble" style="left:80px;animation-delay:-2.2s"></span>
+      <div class="cap"><i></i></div>
+      <div class="glass">
+        <svg class="helix" viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M10 0C10 25 50 25 50 50S10 75 10 100 50 125 50 150 10 175 10 200 50 225 50 250 10 275 10 300 50 325 50 350 10 375 10 400"/><path d="M50 0C50 25 10 25 10 50S50 75 50 100 10 125 10 150 50 175 50 200 10 225 10 250 50 275 50 300 10 325 10 350 50 375 50 400"/></svg>
+        <div class="fluid"><span class="mote" style="left:22%;animation-delay:-1s"></span><span class="mote" style="left:70%;animation-delay:-3.1s"></span><span class="mote" style="left:45%;animation-delay:-5s"></span><span class="mote" style="left:82%;animation-delay:-2.2s"></span>
+          <span class="bubble" style="left:30px;animation-delay:-1s"></span><span class="bubble" style="left:110px"></span><span class="bubble" style="left:72px;animation-delay:-2.2s"></span></div>
+        <span class="result" id="mixResult">?</span>
         <div class="egg" id="egg"><i></i><i></i><i></i></div></div>
       <div class="base"><div class="meter"><b id="meterFill"></b></div><span id="eggLeft"></span></div>
     </div>
+    <svg class="lab-fx front" viewBox="0 0 390 420" aria-hidden="true"><g class="ring r1" transform="rotate(-7 195 176)"><path class="trk" d="M347 176A152 30 0 0 1 43 176"/><path class="flow" d="M347 176A152 30 0 0 1 43 176"/><path id="pr1" class="ghost" d="M347 176A152 30 0 0 1 43 176"/>
+   <circle r="2.6" class="pkt"><animateMotion dur="3.2s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle>
+   <circle r="1.8" class="pkt"><animateMotion dur="3.2s" begin="-1.4s" repeatCount="indefinite" ><mpath href="#pr1"/></animateMotion></circle></g><g class="ring r2" transform="rotate(5 195 300)"><path class="trk" d="M329 300A134 22 0 0 1 61 300"/><path class="flow" d="M329 300A134 22 0 0 1 61 300"/><path id="pr2" class="ghost" d="M329 300A134 22 0 0 1 61 300"/>
+   <circle r="2.6" class="pkt"><animateMotion dur="4.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle>
+   <circle r="1.8" class="pkt"><animateMotion dur="4.4s" begin="-1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pr2"/></animateMotion></circle></g></svg>
+    <svg class="pipes" id="pipes" viewBox="0 0 390 28"><path d="M147 28V18Q147 10 155 10H180V0"/><path d="M243 28V18Q243 10 235 10H210V0"/></svg>
     <div class="mix">
       <button class="gslot" id="slotA" aria-label="基因 1"></button><span class="op">+</span>
-      <button class="gslot" id="slotB" aria-label="基因 2"></button><span class="op">=</span>
-      <span class="result" id="mixResult">?</span>
+      <button class="gslot" id="slotB" aria-label="基因 2"></button>
     </div>
     <button class="btn" id="labGo">融合</button>
-    <div class="bank"><div class="bank-t">GENE BANK</div><div class="genes" id="genes"></div></div>
+    <div class="bank"><div class="bank-t"><i></i>CRYO GENE BANK<i></i></div><div class="genes" id="genes"></div></div>
   </section>
 
   <div class="top">

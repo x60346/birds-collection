@@ -515,12 +515,7 @@ function unplace(uid) {
 }
 
 // ---------- 培育室：點基因放進上面兩格 → 融合 → 等蛋 → 孵化 ----------
-// 試管圖：瓶子 × 花紋 × 標籤圖示 × 顏色（樣子在 core.js GENES[id].look）。viewBox 40×80
-const VESSEL = {
-  tube:  { body: 'M12 9H28V63A8 8 0 0 1 12 63Z', level: 30, cap: '<rect x="10" y="3" width="20" height="8" rx="3" fill="#8fdccb" stroke="#4a4a7a" stroke-width="2"/>' },
-  flask: { body: 'M16 8H24V37A17 17 0 1 1 16 37Z', level: 40, cap: '<rect x="13.5" y="2.5" width="13" height="7" rx="2.5" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2"/>' },
-  vial:  { body: 'M17.5 9H22.5V15L27 22V63A7 7 0 0 1 13 63V22L17.5 15Z', level: 32, cap: '<circle cx="20" cy="6" r="4" fill="#ffd0dc" stroke="#4a4a7a" stroke-width="2"/>' },
-};
+// 基因膠囊的花紋和標籤圖示（樣子在 core.js GENES[id].look：顏色、花紋、圖示）。viewBox 40×80
 const PATTERN = {
   plain: '',
   dots: [[15, 38], [24, 44], [17, 56], [26, 60], [21, 68], [14, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#fff" opacity=".8"/>`).join(''),
@@ -540,15 +535,21 @@ const EMBLEM = {
   diamond: '<path d="M0-5.5 5 0 0 5.5-5 0Z" fill="#8fdccb" stroke="#4a4a7a" stroke-width="1.2"/>',
 };
 let vialN = 0;
+// 冷凍基因膠囊（12-11 培育室改版）：透明外殼＋發光的基因核心＋兩端蓋子＋結霜。顏色、花紋、標籤圖示照舊（core.js GENES.look）
 function vialSVG(geneId, w) {
-  const L = (G.GENES[geneId] || {}).look || { c: '#ddd', vessel: 'tube', pattern: 'plain', emblem: 'star' };
-  const V = VESSEL[L.vessel] || VESSEL.tube, id = 'vc' + (++vialN);
-  return `<svg class="vial" width="${w}" height="${w * 2}" viewBox="0 0 40 80"><defs><clipPath id="${id}"><path d="${V.body}"/></clipPath></defs>
-    <path d="${V.body}" fill="rgba(255,255,255,.75)"/>
-    <g clip-path="url(#${id})"><rect x="0" y="${V.level}" width="40" height="60" fill="${L.c}"/><path d="M0 ${V.level}h40" stroke="#fff" stroke-width="2" opacity=".8"/>${PATTERN[L.pattern] || ''}
-      <rect x="13" y="12" width="3.5" height="44" rx="1.75" fill="#fff" opacity=".7"/></g>
-    <path d="${V.body}" fill="none" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/>${V.cap}
-    <g transform="translate(20 ${V.level + 16})"><circle r="7.5" fill="#fff" stroke="#4a4a7a" stroke-width="1.5"/>${EMBLEM[L.emblem] || ''}</g></svg>`;
+  const L = (G.GENES[geneId] || {}).look || { c: '#ddd', pattern: 'plain', emblem: 'star' }, id = 'vc' + (++vialN);
+  const ice = [[10, 18], [30, 62], [29, 16]].map(([x, y]) => `<path d="M${x} ${y - 3}v6M${x - 2.6} ${y - 1.5}l5.2 3M${x - 2.6} ${y + 1.5}l5.2-3" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".9"/>`).join('');
+  return `<svg class="vial" width="${w}" height="${w * 2}" viewBox="0 0 40 80"><defs><clipPath id="${id}"><rect x="12" y="18" width="16" height="44" rx="8"/></clipPath></defs>
+    <rect x="7" y="10" width="26" height="60" rx="13" fill="rgba(200,230,255,.22)"/>
+    <rect x="12" y="18" width="16" height="44" rx="8" fill="${L.c}"/>
+    <g clip-path="url(#${id})" transform="translate(0 -4) scale(1 .9) translate(0 8)">${PATTERN[L.pattern] || ''}</g>
+    <rect x="14" y="22" width="2.6" height="34" rx="1.3" fill="#fff" opacity=".75"/>
+    <path d="M8 25A13 13 0 0 1 32 25" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>
+    <rect x="7" y="10" width="26" height="60" rx="13" fill="none" stroke="#3a3968" stroke-width="2.2"/>
+    <rect x="12" y="3" width="16" height="9" rx="4" fill="#e4def8" stroke="#3a3968" stroke-width="2"/><path d="M14.5 7.5h11" stroke="#7ff0dc" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="12" y="68" width="16" height="9" rx="4" fill="#e4def8" stroke="#3a3968" stroke-width="2"/><path d="M14.5 72.5h11" stroke="#7ff0dc" stroke-width="1.6" stroke-linecap="round"/>
+    ${ice}
+    <g transform="translate(20 40)"><circle r="7.5" fill="#fff" stroke="#3a3968" stroke-width="1.5"/>${EMBLEM[L.emblem] || ''}</g></svg>`;
 }
 const geneColor = id => ((G.GENES[id] || {}).look || {}).c || '#ddd';
 const lab = $('lab');
@@ -591,6 +592,7 @@ function renderLab() {
   $('meterFill').style.width = inc ? Math.min(100, (t - inc.startAt) / (inc.readyAt - inc.startAt) * 100) + '%' : '0';
   $('eggLeft').textContent = inc ? (ready ? 'OK!' : fmtClock(inc.readyAt - t)) : '';
   $('slotA').innerHTML = a ? geneChip(a) : ''; $('slotB').innerHTML = b ? geneChip(b) : '';
+  lab.classList.toggle('armed', !!(a && b) && !inc);   // 兩格都放了：管線流光、培養缸等著
   const res = $('mixResult'), known = a && b && state.recipes[G.recipeKey(a, b)];
   res.className = 'result' + (known === 'fail' ? ' fail' : known ? ' known' : '');
   res.innerHTML = known === 'fail' ? '✕' : known ? birdChip(known) : '?';

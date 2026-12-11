@@ -80,12 +80,12 @@ export const SPECIES = {
 
 // ---------- 培育室（需求 H1～H5） ----------
 // 基因用「特徵」命名，不直接叫鳥名（使用者 12-10：好擴充、有驚喜）。
-// look＝試管的樣子：顏色 c、瓶子 vessel（tube 試管／flask 圓底瓶／vial 安瓿）、花紋 pattern、標籤圖示 emblem；
-// 顏色不夠用時靠瓶子、花紋、圖示組合區分（3×6×8 種以上）。畫法在 main.js vialSVG
+// look＝冷凍膠囊的樣子：顏色 c、花紋 pattern、標籤圖示 emblem；
+// 顏色不夠用時靠花紋、圖示組合區分（6×8 種以上）。畫法在 main.js vialSVG
 export const GENES = {
-  green: { name: '翠羽', look: { c: '#a6dc86', vessel: 'tube', pattern: 'dots', emblem: 'leaf' } },
-  crest: { name: '冠羽', look: { c: '#ffe08a', vessel: 'flask', pattern: 'swirl', emblem: 'crest' } },
-  peach: { name: '蜜桃', look: { c: '#ffb39a', vessel: 'vial', pattern: 'stripes', emblem: 'heart' } },
+  green: { name: '翠羽', look: { c: '#a6dc86', pattern: 'dots', emblem: 'leaf' } },
+  crest: { name: '冠羽', look: { c: '#ffe08a', pattern: 'swirl', emblem: 'crest' } },
+  peach: { name: '蜜桃', look: { c: '#ffb39a', pattern: 'stripes', emblem: 'heart' } },
 };
 // 基本基因無限用（-1）；稀有基因（之後從星球拿）用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };

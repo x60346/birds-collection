@@ -348,54 +348,110 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     linear-gradient(var(--tick), var(--tick)) 100% 100% / 11px 2px, linear-gradient(var(--tick), var(--tick)) 100% 100% / 2px 11px; background-repeat: no-repeat; }
 .dcard.unseen::before, .scard.soon::before { opacity: .3; }
 
-/* ================= 培育室（12-10） ================= */
-.lab > .tagplate { background: linear-gradient(var(--mint), var(--mint-dd)); filter: drop-shadow(0 3px 0 #3a8a7a); }
-.pod { position: absolute; left: 50%; top: 112px; width: 200px; transform: translateX(-50%); }
-.pod .glass { position: relative; height: 210px; border-radius: 100px 100px 24px 24px; overflow: hidden;
-  background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(220,246,239,.5) 30%, rgba(255,255,255,.3) 70%, rgba(255,255,255,.7));
-  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--mint), inset 0 -30px 40px -10px rgba(127,240,220,.55), 0 0 24px 4px rgba(127,240,220,.35); }
-.pod .glass::after { content: ''; position: absolute; left: 26px; top: 30px; width: 14px; height: 110px; border-radius: 7px; background: rgba(255,255,255,.85); }
-.bubble { position: absolute; bottom: -12px; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(95,193,173,.6); animation: rise 3.4s linear infinite; }
-@keyframes rise { to { transform: translateY(-220px); opacity: 0; } }
-.pod .base { position: relative; height: 44px; margin: -6px -14px 0; border-radius: 14px 14px 20px 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
-  background: linear-gradient(#5a598f, var(--space)); box-shadow: inset 0 0 0 2px rgba(127,240,220,.5), 0 4px 0 #2a2950; color: #fff; font-weight: 800; font-size: 14px; }
-.meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; }
-.meter b { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--mint), var(--glow)); box-shadow: 0 0 8px var(--glow); transition: width .5s; }
+/* ================= 培育室（12-11 改版：暗色基因實驗室） =================
+   使用者：太亮、不像科幻實驗室。暗紫藍底＋發光培養缸（蛋浮在培養液裡）＋冷凍基因膠囊。光只從培養缸和膠囊來，其他都暗 */
+.page.lab { --tick: var(--glow);
+  background: radial-gradient(ellipse 60% 34% at 50% 250px, rgba(127,240,220,.26), transparent 70%),
+    radial-gradient(circle, rgba(127,240,220,.1) 1.2px, transparent 1.8px) 0 0 / 22px 22px,
+    linear-gradient(#2c2a5e, #1e1d43 55%, #262457); }
+.lab .hud .rail, .lab .hud .strip { display: none; }
+.lab > .tagplate { background: linear-gradient(var(--mint), var(--mint-dd)); filter: drop-shadow(0 0 10px rgba(127,240,220,.6)); }
+.lab .cabinBtn { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.55); color: #fff; }
+/* 背景的光（12-11 使用者：半環繞的資料流、電路時隱時現）
+   兩個斜斜的環繞著缸：後半在缸後面（暗）、前半在缸前面（亮），光段一直繞、小光點沿著跑；兩側電路各自慢慢浮現又消失，脈衝沿線跑 */
+.lab-fx { position: absolute; left: 0; top: 0; width: 390px; height: 420px; pointer-events: none; fill: none; stroke-linecap: round; }
+.lab-fx .trk { stroke: rgba(127,240,220,.14); stroke-width: 1.5; }
+.lab-fx .flow { stroke: var(--glow); stroke-width: 2.2; stroke-dasharray: 26 60 6 40; filter: drop-shadow(0 0 3px var(--glow)); animation: orbit 4s linear infinite; }
+.lab-fx .r2 .flow { stroke-dasharray: 14 46 30 70; animation-duration: 5.5s; animation-direction: reverse; }
+.lab-fx.back .flow { opacity: .35; }
+.lab-fx .ghost { stroke: none; }
+.lab-fx .pkt { fill: #e9fffa; filter: drop-shadow(0 0 4px var(--glow)); }
+@keyframes orbit { to { stroke-dashoffset: -264; } }
+.circ { opacity: 0; animation: circ 7s ease-in-out infinite; }
+.circ.c2 { animation-duration: 9s; animation-delay: -4s; }   /* 兩邊週期不同：有時只亮一邊、有時兩邊一起 */
+.circ .wire { stroke: rgba(201,184,255,.5); stroke-width: 1.6; stroke-linejoin: round; }
+.circ .pulse { stroke: var(--glow); stroke-width: 2; stroke-dasharray: 8 120; filter: drop-shadow(0 0 3px var(--glow)); animation: pulse 2.4s linear infinite; }
+.circ .node { fill: #2a2858; stroke: rgba(201,184,255,.8); stroke-width: 1.5; }
+@keyframes circ { 0%, 100% { opacity: 0; } 30%, 65% { opacity: .85; } }
+@keyframes pulse { from { stroke-dashoffset: 128; } to { stroke-dashoffset: 0; } }
+.armed .lab-fx .flow { animation-duration: 1.8s; }
+/* 培養缸：蓋子＋玻璃圓柱＋培養液＋底座 */
+.pod { position: absolute; left: 50%; top: 104px; width: 170px; transform: translateX(-50%); }
+.pod .cap { position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
+.pod .cap i { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--glow); box-shadow: 0 0 8px 1px var(--glow); }
+.pod .glass { position: relative; height: 226px; border-radius: 30px; overflow: hidden;
+  background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 35%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.14));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(127,240,220,.5), 0 0 30px 4px rgba(127,240,220,.25); }
+.pod .glass::after { content: ''; position: absolute; left: 18px; top: 22px; width: 9px; height: 150px; border-radius: 5px; background: rgba(255,255,255,.35); }
+.fluid { position: absolute; left: 0; right: 0; bottom: 0; height: 80%; overflow: hidden;
+  background: linear-gradient(rgba(127,240,220,.42), rgba(95,193,173,.5) 60%, rgba(127,240,220,.6));
+  box-shadow: inset 0 3px 0 rgba(200,255,245,.8); animation: slosh 5s ease-in-out infinite; }
+@keyframes slosh { 50% { box-shadow: inset 0 5px 0 rgba(200,255,245,.8); } }
+.mote { position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: #e9fffa; box-shadow: 0 0 6px 2px rgba(127,240,220,.9); animation: drift 7s linear infinite; }
+@keyframes drift { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(8px, -90px); } 100% { transform: translate(-4px, -180px); opacity: 0; } }
+.bubble { position: absolute; bottom: -12px; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(233,255,250,.8); animation: rise 3.4s linear infinite; }
+@keyframes rise { to { transform: translateY(-190px); opacity: 0; } }
+/* 空的時候：淡淡的基因螺旋在缸裡轉 */
+.helix { position: absolute; left: 50%; top: 0; width: 46px; height: 200%; margin-left: -23px; fill: none; stroke: var(--glow); stroke-width: 2.4; stroke-dasharray: 1 7; stroke-linecap: round; opacity: .7;
+  animation: helix 6s linear infinite; z-index: 1; }
+.helix path:last-child { opacity: .45; }
+@keyframes helix { to { transform: translateY(-50%); } }
+.armed .helix { animation-duration: 1.6s; opacity: 1; }
+.has-egg .helix { display: none; }
+.pod .base { position: relative; height: 40px; margin: -14px -16px 0; border-radius: 14px 14px 20px 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+  background: linear-gradient(#4a4885, #34336a); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.45), 0 4px 0 #1b1a3c; color: var(--glow); font: 800 13px/1 ui-monospace, monospace; }
+.meter { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
+.meter b { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--mint), var(--glow)); box-shadow: 0 0 8px var(--glow); transition: width .5s; }
 #eggLeft { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
-.egg { position: absolute; left: 50%; bottom: 22px; width: 86px; height: 108px; margin-left: -43px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%; display: none;
-  background: radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 15%), linear-gradient(#fffaf0, #fff1d0); box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), inset -8px -10px 0 rgba(244,197,98,.25);
-  transform-origin: 50% 100%; animation: wobble 2.4s ease-in-out infinite; }
+/* 蛋浮在培養液裡上下飄 */
+.egg { position: absolute; left: 50%; bottom: 46px; width: 78px; height: 98px; margin-left: -39px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%; display: none; z-index: 1;
+  background: radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 15%), linear-gradient(#fffaf0, #fff1d0); box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), 0 0 22px 4px rgba(127,240,220,.55), inset -8px -10px 0 rgba(244,197,98,.25);
+  animation: float 3.6s ease-in-out infinite; }
 .egg i { position: absolute; border-radius: 50%; background: var(--ca); opacity: .8; }
-.egg i:nth-child(1) { left: 16px; top: 44px; width: 16px; height: 13px; }
-.egg i:nth-child(2) { left: 50px; top: 30px; width: 12px; height: 10px; background: var(--cb); }
-.egg i:nth-child(3) { left: 46px; top: 68px; width: 18px; height: 14px; background: var(--cb); }
+.egg i:nth-child(1) { left: 14px; top: 40px; width: 15px; height: 12px; }
+.egg i:nth-child(2) { left: 46px; top: 27px; width: 11px; height: 9px; background: var(--cb); }
+.egg i:nth-child(3) { left: 42px; top: 62px; width: 16px; height: 13px; background: var(--cb); }
 .has-egg .egg { display: block; }
-.egg-ready .egg { animation: wobble .6s ease-in-out infinite; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), 0 0 26px 10px rgba(255,229,154,.95); }
+.egg-ready .egg { animation: float 3.6s ease-in-out infinite, wobble .6s ease-in-out infinite; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), 0 0 28px 12px rgba(255,229,154,.95); }
+@keyframes float { 50% { translate: 0 -10px; } }
 @keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
-.mix { position: absolute; left: 0; right: 0; top: 386px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.mix .op { font-size: 24px; font-weight: 900; color: var(--lav-d); }
-.gslot, .result { width: 66px; height: 66px; border-radius: 20px; border: 0; padding: 0; display: grid; place-items: center; font-weight: 800; color: var(--navy); font-size: 13px;
-  background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--lav); }
-.gslot:empty { border: 3px dashed var(--lav-d); box-shadow: none; }
-.gslot:not(:empty) { background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
-.result { font-size: 26px; color: var(--lav-d); background: var(--lav-l); }
-.result.known { font-size: 14px; color: var(--navy); background: #fff4cf; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--butter-d); }
-.result.fail { color: var(--pink-d); }
+/* 兩個注入口 → 管線 → 培養缸底座；兩格都放了基因，管線流光 */
+.pipes { position: absolute; left: 0; top: 373px; width: 390px; height: 28px; fill: none; stroke: rgba(127,240,220,.3); stroke-width: 3; stroke-linecap: round; }
+.armed .pipes { stroke: var(--glow); stroke-dasharray: 6 8; filter: drop-shadow(0 0 3px var(--glow)); animation: flow .7s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: 14; } }
+.mix { position: absolute; left: 0; right: 0; top: 400px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mix .op { font-size: 22px; font-weight: 900; color: rgba(127,240,220,.7); }
+.gslot { width: 66px; height: 66px; border-radius: 20px; border: 0; padding: 0; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 13px; }
+.gslot:empty { box-shadow: inset 0 0 0 2px rgba(127,240,220,.4); background: radial-gradient(circle, rgba(127,240,220,.22) 0 5px, transparent 6px), rgba(255,255,255,.04); }
+.gslot:not(:empty) { background: rgba(127,240,220,.12); box-shadow: inset 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.45); }
+/* 預測結果投影在缸上方：? ／ 認得的鳥 ／ ✕（有蛋時不顯示） */
+.result { position: absolute; left: 50%; top: 16px; z-index: 2; min-width: 46px; height: 30px; padding: 0 10px; transform: translateX(-50%); border-radius: 10px; display: grid; place-items: center;
+  font-weight: 800; font-size: 18px; color: var(--glow); background: rgba(30,29,67,.55); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6); text-shadow: 0 0 6px rgba(127,240,220,.8); }
+.result.known { font-size: 13px; color: #fff; box-shadow: inset 0 0 0 1.5px var(--butter-d), 0 0 12px rgba(255,229,154,.45); text-shadow: none; }
+.result.known .chip { flex-direction: row; gap: 4px; }
+.result.fail { color: var(--pink); box-shadow: inset 0 0 0 1.5px var(--pink); text-shadow: none; }
+.has-egg .result { display: none; }
 .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.chip { font-size: 12px; } .chip .vial { display: block; } .chip .spark { color: var(--butter-d); font-size: 18px; line-height: 22px; }
-#labGo { position: absolute; left: 50%; top: 470px; transform: translateX(-50%); min-width: 170px; }
+.chip { font-size: 12px; } .chip .vial { display: block; } .chip .spark { color: var(--butter); font-size: 18px; line-height: 22px; }
+#labGo { position: absolute; left: 50%; top: 482px; transform: translateX(-50%); min-width: 170px; height: 46px;
+  background: linear-gradient(rgba(127,240,220,.35), rgba(95,193,173,.5)); box-shadow: inset 0 0 0 2px var(--glow), 0 0 18px rgba(127,240,220,.5); text-shadow: 0 0 8px rgba(127,240,220,.9); }
 #labGo:active { transform: translateX(-50%) translateY(2px); }
-#labGo[disabled] { filter: grayscale(.8); opacity: .55; }
-#labGo.ready { background: linear-gradient(#fff1bd, var(--butter-d)); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 4px 0 #c99a3a, 0 0 18px 4px rgba(255,229,154,.9); }
-.bank { position: absolute; left: 14px; right: 14px; top: 548px; height: 186px; border-radius: 24px; padding: 30px 12px 12px; background: var(--plate); box-shadow: var(--candy); }
-.bank-t { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 4px 16px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 3px; color: #fff;
-  background: linear-gradient(#58578f, var(--space)); box-shadow: inset 0 0 0 1px rgba(127,240,220,.5), 0 2px 0 #2a2950; }
+#labGo[disabled] { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); color: rgba(255,255,255,.4); text-shadow: none; }
+#labGo.ready { background: linear-gradient(#fff1bd, var(--butter-d)); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 0 18px 4px rgba(255,229,154,.9); }
+/* 冷凍基因庫：暗色玻璃抽屜、上緣結霜、冷光 */
+.bank { position: absolute; left: 14px; right: 14px; top: 554px; height: 180px; border-radius: 22px; padding: 28px 12px 12px;
+  background: linear-gradient(rgba(190,225,255,.16), rgba(120,150,230,.08) 30%, rgba(40,38,90,.6)); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.45), inset 0 14px 18px -10px rgba(255,255,255,.55), 0 0 24px rgba(150,200,255,.15); }
+.bank::before { content: ''; position: absolute; left: 18px; right: 18px; top: 3px; height: 8px; pointer-events: none;
+  background: radial-gradient(circle at 50% 0, #fff 0 2px, transparent 3px) 0 0 / 13px 8px; opacity: .7; }   /* 霜 */
+.bank-t { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 5px 14px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #fff; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px; background: #34336a; box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.6); }
+.bank-t i { width: 6px; height: 6px; border-radius: 50%; background: #bfe4ff; box-shadow: 0 0 6px #bfe4ff; animation: blink 2s infinite; }
 .genes { display: flex; gap: 10px; justify-content: center; }
-.gene { width: 96px; border: 0; border-radius: 18px; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; color: var(--navy); font-size: 14px;
-  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.gene { width: 96px; border: 0; border-radius: 18px; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; color: #fff; font-size: 14px;
+  background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.35); }
 .gene:active { transform: translateY(2px); }
-.gene .vial { display: block; margin-bottom: 2px; }
-.gene .n { font-size: 12px; color: var(--ink-soft); }
+.gene .vial { display: block; margin-bottom: 2px; filter: drop-shadow(0 0 6px rgba(190,230,255,.55)); }
+.gene .n { font-size: 12px; color: #bfe4ff; }
 .lab.shake .pod { animation: shake .45s; }
 @keyframes shake { 20%, 60% { transform: translateX(calc(-50% - 8px)); } 40%, 80% { transform: translateX(calc(-50% + 8px)); } }
 .veil { z-index: 8; }
