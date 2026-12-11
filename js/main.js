@@ -1014,9 +1014,13 @@ let awakeUntil = 0, flapT = 0;
 // 投影小鳥在房間座標（中間 390 那塊左上＝0,0）；停的地方：舷窗下的窗台（只有牠能停）、任何家具的頂上、或飛在空中
 const HB = { x: 97, y: 288, mode: 'perch', from: null, to: null, t0: 0, dur: 0, faceR: true };
 const SILL = { x: 97, y: 288 };   // 舷窗下緣、靠近玻璃的外框上（投影，不用另外的台子）
+// 能停的地方：舷窗下緣＋每件家具頂；真鳥站著的附近不停，不疊在一起（12-11 使用者）
+const realBirdAt = () => [...birdEls.values()].filter(b => b.p).map(b => { const q = b.p.walk ? b.p.walk[b.walkI] : [b.p.x, b.p.y]; return { x: q[0], y: q[1] }; });
+const nearBird = (p, birds = realBirdAt()) => birds.some(q => Math.abs(q.x - p.x) < 56 && Math.abs(q.y - p.y) < 60);
 function holoSpots() {
-  const out = [{ ...SILL, sill: true }];
-  for (const f of state.room.furniture) { const g = geo(f); if (!g) continue; const b = g.body; out.push({ x: Math.round((b.l + b.r) / 2), y: Math.round(f.id === 'perch' ? f.y : b.t) }); }
+  const out = [{ ...SILL, sill: true }], birds = realBirdAt();
+  for (const f of state.room.furniture) { const g = geo(f); if (!g) continue; const b = g.body, p = { x: Math.round((b.l + b.r) / 2), y: Math.round(f.id === 'perch' ? f.y : b.t) };
+    if (!nearBird(p, birds)) out.push(p); }
   return out;
 }
 const holoView = () => { const l = scroller.scrollLeft - 155; return { l: l + 20, r: l + 390 - 70 }; };
@@ -1061,6 +1065,11 @@ setInterval(() => {
   if (HB.mode === 'hover') { const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch'); return; }   // 飄一下就找地方停
   if (Math.random() < (dark ? .08 : .25)) { awakeUntil = now + 4000; const [p, m] = pickPlace(true); flyTo(p, m); }
 }, 4000);
+// 真鳥飛來或走過來站到旁邊：投影小鳥讓開，飛去別的地方
+setInterval(() => {
+  if (HB.mode !== 'perch' || aiSide.classList.contains('open') || !nearBird(HB)) return;
+  awakeUntil = performance.now() + 3000; const [p, m] = pickPlace(true); flyTo(p, m);
+}, 700);
 // 房間滑走、看不到牠時：飛進畫面
 let scrollT; scroller.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => { if (!inView(HB) && HB.mode !== 'fly') { awakeUntil = performance.now() + 5000; const [p, m] = pickPlace(true); flyTo(p, m); } }, 250); }, { passive: true });
 holo.onclick = e => { e.stopPropagation(); aiSide.classList.toggle('open'); awakeUntil = performance.now() + 8000; };
