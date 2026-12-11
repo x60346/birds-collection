@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261211e';
-import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211e';
+import * as G from './core.js?v=20261211f';
+import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -43,6 +43,8 @@ const ART = {
               walk: [[345, 445], [360, 530], [460, 605], [610, 642], [780, 652], [950, 642], [1095, 608], [1215, 550], [1250, 470]] },
             { ix: 720, iy: 540, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
 };
+// 一打開就先把家具圖都載進來（手機上打開設計室、圖鑑時才不會等圖慢慢出來）
+for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
 const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
 
 // ---------- 存檔 ----------

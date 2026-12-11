@@ -985,7 +985,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 房間的「外出」艙門按鈕（右下角，選單上方）；只在房間、不在擺設時出現；還沒停靠時灰掉 */
 .out-btn { position: absolute; right: 12px; bottom: 110px; z-index: 25; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
 .out-btn .hatch { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.55); }
-.out-btn b { margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
+.out-btn b { position: relative; z-index: 1; margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
 .out-btn.off .hatch { filter: grayscale(.8); opacity: .6; box-shadow: var(--candy); }
 .out-btn.off b { background: #b8b3d6; box-shadow: 0 2px 0 #9b95bd; }
 .phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .arranging) .out-btn { display: none; }
+#phone:has(.veil.show, .look.show) .out-btn { display: none; }   /* 打開名單、圖鑑、孵化卡片、造型時先收起來，免得誤觸 */
