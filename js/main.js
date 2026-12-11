@@ -791,7 +791,13 @@ let dexTab = 'bird';
 const fmtDate = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
 for (const b of document.querySelectorAll('.dtabs button')) b.onclick = () => { dexTab = b.dataset.tab; renderDex(); };
 // 圖鑑＝資料庫電腦（12-11）：沒見過的鳥一律同一款黑影＋UNKNOWN（使用者：不要從黑影猜出是哪種）；家具留自己的黑影＋UNKNOWN
-const UNKNOWN_PIC = '<svg class="unk-bird" viewBox="0 0 80 70"><path d="M14 22l-7 3 7 3z"/><circle cx="25" cy="23" r="13"/><ellipse cx="40" cy="41" rx="22" ry="18"/><path d="M54 46l22 17-5 4-23-13z"/></svg><b class="unk">UNKNOWN</b>';
+// 12-11 使用者：沒見過的家具也統一黑影，分牆上（掛著的牌子）和地面（放在地上的圓頂）兩種
+const UNK = '<b class="unk">UNKNOWN</b>';
+const UNKNOWN_WALL = '<svg class="unk-shape" viewBox="0 0 80 70"><circle cx="40" cy="6" r="3.5"/><path d="M40 5L20 26h5L40 10l15 16h5z"/><rect x="14" y="24" width="52" height="36" rx="9"/></svg>' + UNK;
+const UNKNOWN_FLOOR = '<svg class="unk-shape" viewBox="0 0 80 70"><ellipse cx="40" cy="64" rx="32" ry="4" opacity=".5"/><path d="M14 63V42a26 24 0 0 1 52 0v21z"/></svg>' + UNK;
+// 卡片名字：五個字以上字小一點，不擠到卡片邊
+const cardName = t => `<b class="nm${t.length >= 5 ? ' long' : ''}">${t}</b>`;
+const UNKNOWN_PIC = '<svg class="unk-shape" viewBox="0 0 80 70"><path d="M14 22l-7 3 7 3z"/><circle cx="25" cy="23" r="13"/><ellipse cx="40" cy="41" rx="22" ry="18"/><path d="M54 46l22 17-5 4-23-13z"/></svg><b class="unk">UNKNOWN</b>';
 const fileNo = n => '<span class="no">No.' + String(n).padStart(3, '0') + '</span>';
 // 代碼流（12-11 使用者：背景太花）→ 只在螢幕左邊一條窄欄往下流，狀態列有一行往左跑；內容是基因序列和十六進位，只是裝飾
 (function codeRain() {
@@ -818,14 +824,14 @@ function renderDex() {
   const grid = $('dgrid'); grid.innerHTML = '';
   $('dexStatus').textContent = '> ' + (dexTab === 'bird' ? $('dnBird').textContent : dexTab === 'furn' ? $('dnFurn').textContent : '0/?') + ' FOUND';
   if (dexTab === 'alien') {
-    grid.innerHTML = '<div class="dempty">&gt; 停靠星球後會遇到_</div>' + Array.from({ length: 6 }, (_, i) => `<div class="dcard unseen">${fileNo(i + 1)}<div class="pic">${UNKNOWN_PIC}</div>？？？</div>`).join('');
+    grid.innerHTML = '<div class="dempty">&gt; 停靠星球後會遇到_</div>' + Array.from({ length: 6 }, (_, i) => `<div class="dcard unseen">${fileNo(i + 1)}<div class="pic">${UNKNOWN_PIC}</div>${cardName('？？？')}</div>`).join('');
     return;
   }
   if (dexTab === 'furn') {
     for (const [n, id] of fu.entries()) {
       const seen = id in state.seenFurniture, card = document.createElement('button');
       card.className = 'dcard' + (seen ? '' : ' unseen');
-      card.innerHTML = `${fileNo(n + 1)}<div class="pic">${thumbOf(id)}${seen ? '' : '<b class="unk">UNKNOWN</b>'}</div>${seen ? G.FURNITURE[id].name : '？？？'}`;
+      card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? thumbOf(id) : G.FURNITURE[id].place === 'wall' ? UNKNOWN_WALL : UNKNOWN_FLOOR}</div>${cardName(seen ? G.FURNITURE[id].name : '？？？')}`;
       if (seen) card.onclick = () => openDexFurn(id);
       grid.append(card);
     }
@@ -835,7 +841,7 @@ function renderDex() {
     const seen = id in state.seen, card = document.createElement('button');
     card.className = 'dcard' + (seen ? '' : ' unseen');
     const got = Object.keys(state.seenColors[id] || {}).length;
-    card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? '' : UNKNOWN_PIC}</div>${seen ? G.SPECIES[id].short : '？？？'}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
+    card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? '' : UNKNOWN_PIC}</div>${cardName(seen ? G.SPECIES[id].short : '？？？')}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
     grid.append(card);
     if (!seen) continue;
     card.onclick = () => openDexBird(id);
