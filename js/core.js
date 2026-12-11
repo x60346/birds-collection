@@ -40,6 +40,7 @@ export const FURNITURE = {
   teacup:  { name: '茶杯食盆', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
   ladder:  { name: '餅乾棒梯子', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
   bath:    { name: '果凍浴盆', place: 'floor', spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
+  rack:    { name: '基因試管架', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
 };
 // 一開始送的家具（新存檔已經擺好）
 // 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
@@ -50,7 +51,7 @@ export function canPlay(species, id, i) {
   return !r || ((!r.sizes || r.sizes.includes(sp.sizeClass)) && (!r.species || r.species.includes(species)));
 }
 export const canStand = (species, id, i) => { const r = spotRule(id, i); return !r || !r.only || canPlay(species, id, i); };
-export const START_FURNITURE = { perch: 1, cupcake: 1 };
+export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };
 // 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
 export const CABIN_STEP = 4, CABIN_MAX = 24;
 export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 200 + 100 * Math.round((s.cabin - CABIN_START) / CABIN_STEP);
@@ -61,7 +62,7 @@ export const spareFurniture = (s, id) => (s.owned[id] || 0) - s.room.furniture.f
 export const ROOM_CAP = { wall: 5, floor: 5 };
 export const placedCount = (s, place) => s.room.furniture.filter(f => FURNITURE[f.id] && FURNITURE[f.id].place === place).length;
 // 沒給位置時放的地方（也是舊存檔格子的位置）；畫面讀檔後會把重疊的挪開
-const SUGGEST = { w1: [292, 330], w2: [100, 548], w3: [248, 470], w4: [-78, 300], w5: [468, 300], f1: [200, 712], f2: [66, 680], f3: [330, 680], f4: [-78, 700], f5: [468, 700] };
+const SUGGEST = { w1: [292, 330], w2: [100, 548], w3: [248, 470], w4: [-78, 300], w5: [468, 300], f1: [200, 740], f2: [66, 715], f3: [330, 715], f4: [-78, 730], f5: [468, 730] };
 const suggestPos = (s, place) => {
   const keys = Object.keys(SUGGEST).filter(k => (k[0] === 'w') === (place === 'wall'));
   const k = keys.find(k => !s.room.furniture.some(f => f.x === SUGGEST[k][0] && f.y === SUGGEST[k][1])) || keys[0];
@@ -262,7 +263,7 @@ export function deserialize(text) {
     if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
   }
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
-  if (!s.owned) { s.owned = { ...START_FURNITURE }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
+  if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
   if (s.birds && s.cabin === undefined) { s.cabin = CABIN_START; s.departed = []; }
   // 12-10：還沒有星球前做過「送去星球」，改成送到鳥鳥樂園（需求 C2：沒有居住地不能送去星球）
@@ -292,6 +293,11 @@ export function deserialize(text) {
     for (const d of s.drops.filter(d => d.furnitureUid === f.uid)) s.feathers += d.feathers;
     s.drops = s.drops.filter(d => d.furnitureUid !== f.uid);
   }
+  // 12-11：GENE 試管架變成家具。舊存檔送一個；牆上還有空位就擺回原本的位置（重疊的話讀檔時會挪開），沒空位就先放在家具盒
+  if (!(s.owned.rack > 0)) {
+    s.owned.rack = 1;
+    if (count.wall < ROOM_CAP.wall) s.room.furniture.push({ uid: s.nextUid++, id: 'rack', x: 90, y: 380 });
+  }
   // 12-10：圖鑑。從名單、送走的鳥、房間的家具補回來（放最後：上面的舊格式都轉好了）
   if (!s.seenColors) {
     s.seenColors = {}; s.seenFurniture = {};
@@ -308,10 +314,10 @@ export function activeFoods(s, t) { return s.room.foods.filter(f => f.placedAt <
 // 空著的位子：[{ f: 家具, spot: 第幾個位子 }]
 export function freeSpots(s) {
   const used = new Set(s.visitors.map(v => v.furnitureUid + ':' + v.spot)), out = [];
-  for (const f of s.room.furniture) for (let i = 0; i < (FURNITURE[f.id].spots || 1); i++) if (!used.has(f.uid + ':' + i)) out.push({ f, spot: i });
+  for (const f of s.room.furniture) for (let i = 0; i < (FURNITURE[f.id].spots ?? 1); i++) if (!used.has(f.uid + ':' + i)) out.push({ f, spot: i });
   return out;
 }
-export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[f.id].spots || 1), 0);
+export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[f.id].spots ?? 1), 0);
 // 完全沒有鳥的家具
 export const freeFurniture = s => s.room.furniture.filter(f => !s.visitors.some(v => v.furnitureUid === f.uid));
 
@@ -399,7 +405,7 @@ export function placeFurniture(s, id, now, pos) {
   if (placedCount(s, place) >= ROOM_CAP[place]) return { ok: false, reason: place === 'wall' ? '牆上已經放滿了' : '地上已經放滿了' };
   if (spareFurniture(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '，商店可以買' };
   simulate(s, now);
-  const p = pos || suggestPos(s, place);
+  const p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : suggestPos(s, place);   // 沒給位置（或給錯）就用建議位置
   const f = { uid: uid(s), id, x: p.x, y: p.y };
   if (p.flip) f.flip = true;
   s.room.furniture.push(f);

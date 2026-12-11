@@ -21,11 +21,25 @@
   <symbol id="f3" viewBox="0 0 64 52"><use href="#feather" x="5" y="8" width="40" height="40" fill="#fde3ea" transform="rotate(2 10 44)"/><use href="#feather" x="8" y="8" width="40" height="40" fill="#fff1bd" transform="rotate(26 13 44)"/><use href="#feather" x="11" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(50 16 44)"/></symbol></svg>
 <div class="phone" id="phone">
   <div class="scroller" id="scroller"><div class="world">
-  <div class="wall"></div><div class="ceil"></div><div class="floor"></div><div class="seam"></div>
+  <div class="wall"></div><div class="ceil"></div><div class="floor"></div><div class="seam"></div><div class="dim"></div>
+  <svg class="traces" id="traces" viewBox="0 0 700 844">
+    <path d="M0 560 H120 q10 0 10 -10 V520 q0 -10 10 -10 H300 q10 0 10 10 V540 q0 10 10 10 H520 q10 0 10 -10 V480 q0 -10 10 -10 H700"/>
+    <path d="M700 390 H610 q-10 0 -10 -10 V262 q0 -10 -10 -10 H548"/>
+    <path d="M0 300 H62 q10 0 10 10 V420 q0 10 10 10 H168"/>
+    <path d="M0 208 H120 q10 0 10 -10 V140 q0 -10 10 -10 H330"/>
+    <path d="M90 600 V636 q0 10 10 10 H600 q10 0 10 -10 V600"/>
+    <path d="M0 812 H280 q10 0 10 -10 V790 q0 -10 10 -10 H700"/>
+    <circle cx="548" cy="252" r="4"/><circle cx="168" cy="430" r="4"/><circle cx="330" cy="130" r="4"/>
+  </svg>
   <div class="inner">
 
   <div class="port">
-    <div class="glass"><div class="stars"></div><div class="planet"></div><div class="shine"></div></div>
+    <div class="glass"><div class="stars"></div>
+      <svg class="aurora back" viewBox="0 0 124 124"><path d="M6 62 C 36 40, 80 18, 120 28"/></svg>
+      <div class="planet"></div>
+      <svg class="aurora front" viewBox="0 0 124 124"><defs><linearGradient id="auroraG" x1="0" x2="1"><stop offset="0" stop-color="#f7a8bb"/><stop offset=".55" stop-color="#ffe59a"/><stop offset="1" stop-color="#7ff0dc"/></linearGradient></defs><path d="M6 80 C 40 72, 72 62, 120 40"/></svg>
+      <svg class="whale" viewBox="0 0 60 30"><path d="M4 16 C 10 6, 30 4, 42 12 C 48 16, 50 20, 44 22 C 30 26, 14 24, 4 16 M42 12 L 54 4 M44 13 L 56 18"/></svg>
+      <div class="shine"></div></div>
     <span class="bolt" style="left:71px;top:2px"></span><span class="bolt" style="left:71px;bottom:2px"></span>
     <span class="bolt" style="left:2px;top:71px"></span><span class="bolt" style="right:2px;top:71px"></span>
   </div>
@@ -37,10 +51,8 @@
     </div>
     <span class="led"></span>
   </div>
-  <div class="vent" style="left:-118px;top:132px"><i></i><i></i><i></i></div>
-  <div class="vent" style="left:450px;top:420px"><i></i><i></i><i></i></div>
-  <div class="rack"><span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span></div>
-
+  <svg class="circuit" id="circuit"><path class="trace" d="M302 238 C 302 272, 334 276, 334 312"/><path class="run" d="M302 238 C 302 272, 334 276, 334 312"/><path class="node" d="M334 306 l2.4 4.4 4.4 2.4 -4.4 2.4 -2.4 4.4 -2.4 -4.4 -4.4 -2.4 4.4 -2.4z"/><circle class="node" cx="302" cy="240" r="3.5"/></svg>
+  
   <!-- 家具、鳥、羽毛由程式放 -->
   <div id="furniture"></div>
   <div id="birds"></div>
@@ -108,11 +120,21 @@
   <div class="tagplate"><b>CABIN A-01</b></div>
   <div class="toast" id="toast"><i>♪</i><span></span></div>
 
-  <div class="side">
+  <div class="side" id="aiSide">
+    <button class="holo-bird sleep" id="holoBird" aria-label="船上的 AI"><span class="emit"></span><span class="breath"><svg id="holoSvg"></svg></span><span class="zz">z</span><span class="need"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="2"/></svg></span></button>
+    <button class="tool holo" id="lightBtn" aria-label="關燈"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z" fill="#ffe59a" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/></svg></span><label id="lightLbl">關燈</label></button>
+    <button class="tool holo" id="lookBtn" aria-label="造型"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fde3ea" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="9" cy="10" r="1.8" fill="#7ff0dc"/><circle cx="14.5" cy="9" r="1.8" fill="#ffe59a"/><circle cx="15" cy="14.5" r="1.8" fill="#c9b8ff"/></svg></span><label>造型</label></button>
     <button class="tool" id="foodBtn" aria-label="食物"><span class="disc ring" id="foodRing"><span><svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12h18" stroke="#6b4a3f" stroke-width="1.5"/><circle cx="8.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="12" cy="8.6" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="15.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/></svg></span></span><label id="foodLeft">—</label></button>
     <button class="tool" id="editBtn" aria-label="擺設"><span class="disc"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="3" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="1.5"/><path d="M6 11V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><path d="M9 15.5h6" stroke="#4a4a7a" stroke-width="1.5" stroke-linecap="round"/></svg></span><label>擺設</label></button>
   </div>
 
+  <div class="look" id="look"><div class="look-card">
+    <h3>投影造型</h3>
+    <div class="look-prev"><svg id="lookPrev"></svg></div>
+    <div class="look-row" id="lookShapes"></div>
+    <div class="look-row" id="lookColors"></div>
+    <button class="look-done" id="lookDone">好了</button>
+  </div></div>
   <div class="shade" id="shade"></div>
   <div class="sheet" id="sheet">
     <div class="opts">

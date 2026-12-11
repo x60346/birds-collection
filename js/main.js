@@ -14,7 +14,7 @@ const now = () => Date.now() + offset;
 // ---------- 房間自由擺放的範圍（房間座標：中間 390 寬那塊左上角＝0,0；整個房間 x 從 -155 到 545）----------
 // 規則在 房間擺放.md：牆上家具整個在牆面（含牆和地板中間的接縫）；地上家具底部落在地板；不能蓋到舷窗、螢幕、試管架
 const ROOM = { l: -155, r: 545 }, WALL = { top: 110, bottom: 600 }, FLOOR = { top: 625, bottom: 740 }, GRID = 10;
-const BANS = [[20, 150, 175, 305], [235, 155, 370, 235], [28, 378, 152, 472]];   // 舷窗、溫度螢幕、基因試管架
+const BANS = [[20, 150, 175, 305], [235, 155, 370, 235]];   // 舷窗、溫度螢幕   // 舷窗、溫度螢幕、基因試管架
 const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻鳥的空間，鳥才不會疊到別的家具
 // 家具的樣子：每個位子鳥腳踩的點。
 // 沒有 img（棚架）：相對格子的 dx,dy。有 img：用原圖像素標（ix,iy），size＝畫面寬，anchor＝原圖哪一點對齊格子（預設底部中間）。
@@ -35,11 +35,12 @@ const ART = {
             { ix: 385, iy: 765, w: 58, faceR: true, play: 'eat', seeds: [470, 720] }] },           // 盤子左前方
   ladder:  { src: 'art/05-biscuit-ladder.png', img: { w: 1024, h: 1536 }, size: 140, anchor: [478, 854], solid: [126, 82, 864, 1460],
     birds: [{ ix: 441, iy: 1088, w: 58, faceR: false, play: 'climb', rungs: [[572, 372], [525, 612], [478, 856], [441, 1090]] }] },
+  rack:    { box: { w: 120, h: 92 }, html: '<span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span>', birds: [] },
   bath:    { src: 'art/06-jelly-bath.png', img: { w: 1536, h: 1024 }, size: 240, anchor: [760, 867], solid: [216, 118, 1316, 878],
     birds: [{ ix: 370, iy: 440, w: 62, faceR: true },                                               // 盆邊
             { ix: 720, iy: 540, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
 };
-const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
+const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
 
 // ---------- 存檔 ----------
 function load() {
@@ -51,8 +52,9 @@ function load() {
     setTimeout(() => toast('存檔讀不到（' + r.reason + '），重新開始'), 500);
   }
   const t = now(), s = G.newSave(t);
-  G.placeFurniture(s, 'perch', t, 'w1');
-  G.placeFurniture(s, 'cupcake', t, 'f1');
+  G.placeFurniture(s, 'perch', t);
+  G.placeFurniture(s, 'cupcake', t);
+  G.placeFurniture(s, 'rack', t, { x: 90, y: 380 });
   return s;
 }
 let state = load();
@@ -132,7 +134,8 @@ function settleFurniture() {
 const zOrder = list => [...list].sort((a, b) => (G.FURNITURE[a.id].place === 'floor') - (G.FURNITURE[b.id].place === 'floor') || a.y - b.y);   // 牆上在後，地上越前面（越低）越上面
 function furnitureEl(f) {
   const g = geo(f), { A } = g, d = document.createElement('div'); d.dataset.uid = f.uid;
-  if (!A.img) { d.className = 'shelf'; d.style.left = g.rect.l + 'px'; d.style.top = f.y + 'px'; }
+  if (A.html) { d.className = 'rack'; d.innerHTML = A.html; d.style.left = g.rect.l + 'px'; d.style.top = f.y + 'px'; }
+  else if (!A.img) { d.className = 'shelf'; d.style.left = g.rect.l + 'px'; d.style.top = f.y + 'px'; }
   else {
     d.className = 'thing f-' + f.id + ' at-' + G.FURNITURE[f.id].place + (f.flip ? ' flip' : ''); d.innerHTML = `<img src="${A.src}" alt="">`;
     d.style.width = A.img.w * g.s + 'px'; d.style.left = g.left + 'px'; d.style.top = g.top + 'px';
@@ -142,7 +145,7 @@ function furnitureEl(f) {
   return d;
 }
 function renderFurniture() {
-  const box = $('furniture'); box.innerHTML = '';
+  const box = $('furniture'); box.innerHTML = ''; drawCircuit();
   for (const f of zOrder(state.room.furniture)) if (ART[f.id]) box.append(furnitureEl(f));
   if (arranging) renderArrange();
 }
@@ -689,7 +692,7 @@ function openDexBird(id) {
 function openDexFurn(id) {
   const f = G.FURNITURE[id];
   openDex('FURNITURE', f.name, `<div class="big" style="align-items:center">${thumbOf(id, 150)}</div>
-    <div class="facts">${f.place === 'wall' ? '掛在牆上' : '放在地上'}・可以停 ${f.spots} 隻・${(f.rules || []).filter(Boolean).map(r => r.play + '：' + (r.sizes ? r.sizes.join('、') : r.species.map(x => G.SPECIES[x].short).join('、')) + '才會玩').join('・')}${f.rules ? '・' : ''}第一次放 ${fmtDate(state.seenFurniture[id])}</div>
+    <div class="facts">${f.place === 'wall' ? '掛在牆上' : '放在地上'}・${f.spots ? '可以停 ' + f.spots + ' 隻' : '投影小鳥會來停'}・${(f.rules || []).filter(Boolean).map(r => r.play + '：' + (r.sizes ? r.sizes.join('、') : r.species.map(x => G.SPECIES[x].short).join('、')) + '才會玩').join('・')}${f.rules ? '・' : ''}第一次放 ${fmtDate(state.seenFurniture[id])}</div>
     <div class="row"><h4>喜歡它的鳥</h4><div class="chips">${Object.entries(G.SPECIES).filter(([s, v]) => v.favFurniture === id && s in state.seen).map(([, v]) => `<span class="tag">${v.short}</span>`).join('') || '<span class="none">還不知道</span>'}</div></div>`);
 }
 
@@ -719,7 +722,7 @@ function renderShop() {
       const f = G.FURNITURE[id];
       if (!f.price || !ART[id]) { card('soon', '<div class="pic"><span class="q" style="font-size:34px;color:var(--lav);font-weight:900">?</span></div>準備中<small>' + (f.place === 'wall' ? '掛牆上' : '放地上') + '</small>'); continue; }
       const own = state.owned[id] || 0, out = own - G.spareFurniture(state, id);
-      const c = card('', `<div class="pic">${thumbOf(id)}</div>${f.name}<small>${f.place === 'wall' ? '掛牆上' : '放地上'}・停 ${f.spots} 隻<br>有 ${own} 件${own ? '（擺了 ' + out + '）' : ''}</small>`);
+      const c = card('', `<div class="pic">${thumbOf(id)}</div>${f.name}<small>${f.place === 'wall' ? '掛牆上' : '放地上'}・${f.spots ? '停 ' + f.spots + ' 隻' : '投影小鳥停'}<br>有 ${own} 件${own ? '（擺了 ' + out + '）' : ''}</small>`);
       c.append(buyBtn('f:' + id, f.price, () => { const r = G.buyFurniture(state, id, now()); if (r.ok) toast('買了' + f.name + '，到房間按「擺設」放'); return r; }));
     }
     return;
@@ -784,3 +787,154 @@ if (DEV) {
   rich.onclick = () => { state.feathers += 100; save(); renderHud(); };
   bar.append(rich, reset, label); document.body.append(bar); show();
 }
+
+// ---------- 浪漫科幻（12-11）：鳥落在浮光棲架 → 棲架輕沉、從溫度螢幕連過去的光路跑一次 ----------
+function drawCircuit() {
+  const c = document.getElementById('circuit'), p = state.room.furniture.find(f => f.id === 'perch');
+  const px = p && p.x + 42, ty = p && p.y, far = !p || Math.hypot(px - 302, ty - 240) > 200 || ty < 260;
+  c.style.display = far ? 'none' : '';
+  if (far) return;
+  const d = `M302 240 C 302 ${(240 + ty) / 2}, ${px} ${(240 + ty) / 2}, ${px} ${ty - 18}`;
+  for (const el of c.querySelectorAll('.trace, .run')) el.setAttribute('d', d);
+  c.querySelector('path.node').setAttribute('transform', `translate(${px - 334} ${ty - 330})`);
+}
+function shelfLanded(fe) {
+  fe.classList.remove('landed'); void fe.offsetWidth; fe.classList.add('landed');
+  const c = document.getElementById('circuit'); c.classList.remove('on'); void c.getBoundingClientRect(); c.classList.add('on');
+  setTimeout(() => c.classList.remove('on'), 1500);
+}
+setInterval(() => {
+  const onShelf = [...birdEls.values()].filter(b => b.p && b.p.fuid && state.room.furniture.some(f => f.uid === b.p.fuid && f.id === 'perch'));
+  if (!onShelf.length || Math.random() < .4) return;
+  const b = onShelf[Math.floor(Math.random() * onShelf.length)];
+  flash(b.el, 'arrive', 600);
+  const fe = document.querySelector(`#furniture [data-uid="${b.p.fuid}"]`); if (fe) shelfLanded(fe);
+}, 6000);
+document.getElementById('furniture').addEventListener('click', e => { const fe = e.target.closest('.shelf'); if (fe && !arranging) shelfLanded(fe); });
+const phoneEl = document.getElementById('phone'), aiSide = document.getElementById('aiSide');
+// 電路的光：隨機挑一條線，一小段光從頭流到尾；關燈時比較常流
+const traces = document.getElementById('traces');
+function flowOnce() {
+  const lines = [...traces.querySelectorAll('path:not(.flow)')], p = lines[Math.floor(Math.random() * lines.length)];
+  const len = p.getTotalLength(), f = p.cloneNode(); f.setAttribute('class', 'flow');
+  f.style.strokeDasharray = '26 ' + (len + 40); traces.append(f);
+  f.animate([{ strokeDashoffset: 26 }, { strokeDashoffset: -len }], { duration: len * 6, easing: 'ease-in-out' }).onfinish = () => f.remove();
+}
+(function loop() { if (!document.hidden) flowOnce(); setTimeout(loop, phoneEl.classList.contains('lights-off') ? 700 + Math.random() * 900 : 5000 + Math.random() * 5000); })();
+
+// ---------- 船上的 AI：雷射投影的像素小鳥（12-11） ----------
+// 像素圖 14×13：a＝主色、b＝亮、d＝暗、k＝眼睛、w＝眼睛亮點、c＝腮紅、o＝嘴和腳
+// sleep＝睡覺換掉的列；up、down＝拍翅膀兩張（翅膀舉起、放下，腳收起來）
+const CHICK = ['..............','.....aaaa.....','...aabbbbaa...','..abbbbbbbba..','..abbbbbkkbba.','.abbbbbbkwbbao','dabaabbbbccbao','daaddabbbbbba.','.dddabbbbbba..','..adddaabbba..','...aaaaaaaa...','.....o..o.....','..............'];
+const CHICK_UP = [[2, '.dddaabbbbaa..'], [3, '..ddbbbbbbba..'], [6, 'dabbbbbbbccbao'], [7, 'daabbbbbbbbba.'], [8, '.aabbbbbbbba..'], [9, '..abbbbbbbba..'], [11, '......oo......']];
+const CHICK_DOWN = [[9, '.ddddaabbba...'], [10, '.dd.aaaaaaa...'], [11, '......oo......']];
+const HOLO_SHAPES = {
+  chick: { name: '圓圓', awake: CHICK, sleep: [[4, '..abbbbbbbbba.'], [5, '.abbbbbbkkbbao']], up: [[1, '.dd..aaaa.....'], ...CHICK_UP], down: CHICK_DOWN },
+  crest: { name: '冠羽', awake: ['...ddd........', '....ddaaa.....', ...CHICK.slice(2)], sleep: [[4, '..abbbbbbbbba.'], [5, '.abbbbbbkkbbao']], up: CHICK_UP, down: CHICK_DOWN },
+  owl: { name: '貓頭鷹', awake: ['..............','..a........a..','..aa......aa..','..aaaaaaaaaa..','.abbbbaabbbba.','.abkkbaabkkba.','.abkwbaabkwba.','.acbbbooobbca.','.aadbbbobbdaa.','.aaddbbbbddaa.','..aaaaaaaaaa..','....o....o....','..............'],
+    sleep: [[5, '.abbbbaabbbba.'], [6, '.akkkbaabkkka.']],
+    up: [[3, 'ddaaaaaaaaaadd'], [4, 'dabbbbaabbbbad'], [11, '..............']], down: [[8, 'daadbbbobbdaad'], [9, 'daaddbbbbddaad'], [10, 'd.aaaaaaaaaa.d'], [11, '..............']] },
+};
+const HOLO_COLORS = { mint: '#7ff0dc', pink: '#ffb3c6', lav: '#c9b8ff', butter: '#ffe59a' };
+const holoMix = (h, t, k) => { const p = x => parseInt(h.slice(x, x + 2), 16), q = x => parseInt(t.slice(x, x + 2), 16); return '#' + [1, 3, 5].map(x => Math.round(p(x) + (q(x) - p(x)) * k).toString(16).padStart(2, '0')).join(''); };
+function holoSvg(svg, shape, color, pose) {   // pose：false/'awake'、true/'sleep'、'up'、'down'
+  const S = HOLO_SHAPES[shape], rows = [...S.awake], p = pose === true ? 'sleep' : pose; if (S[p]) for (const [i, r] of S[p]) rows[i] = r;
+  const pal = { a: holoMix(color, '#2c2a5e', .12), b: holoMix(color, '#ffffff', .5), d: holoMix(color, '#2c2a5e', .4), k: '#3b3a6b', w: '#ffffff', c: '#ff9fb8', o: '#fff3c4' };
+  svg.setAttribute('viewBox', '0 0 14 13'); svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.innerHTML = rows.map((r, y) => [...r].map((ch, x) => pal[ch] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[ch]}"/>` : '').join('')).join('');
+}
+const LOOK_KEY = 'birds-holo-look';
+let look = JSON.parse(localStorage.getItem(LOOK_KEY) || '{"shape":"chick","color":"mint"}');
+const holo = document.getElementById('holoBird'), holoSvgEl = document.getElementById('holoSvg');
+let awakeUntil = 0, flapT = 0;
+// 投影小鳥在房間座標（中間 390 那塊左上＝0,0）；停的地方：舷窗下的窗台（只有牠能停）、任何家具的頂上、或飛在空中
+const HB = { x: 97, y: 288, mode: 'perch', from: null, to: null, t0: 0, dur: 0, faceR: true };
+const SILL = { x: 97, y: 288 };   // 舷窗下緣、靠近玻璃的外框上（投影，不用另外的台子）
+function holoSpots() {
+  const out = [{ ...SILL, sill: true }];
+  for (const f of state.room.furniture) { const g = geo(f); if (!g) continue; const b = g.body; out.push({ x: Math.round((b.l + b.r) / 2), y: Math.round(f.id === 'perch' ? f.y : b.t) }); }
+  return out;
+}
+const holoView = () => { const l = scroller.scrollLeft - 155; return { l: l + 20, r: l + 390 - 70 }; };
+const inView = p => { const v = holoView(); return p.x > v.l && p.x < v.r; };
+function flyTo(p, mode) {
+  HB.from = { x: HB.x, y: HB.y }; HB.to = { x: p.x, y: p.y }; HB.mode = 'fly'; HB.next = mode; HB.t0 = performance.now();
+  HB.dur = Math.min(2600, 700 + Math.hypot(p.x - HB.x, p.y - HB.y) * 4); HB.faceR = p.x >= HB.x;
+}
+function pickPlace(onlyVisible) {
+  const spots = holoSpots().filter(p => !onlyVisible || inView(p));
+  const r = Math.random();
+  if (!spots.length || r < .2) { const v = holoView(); return [{ x: v.l + 30 + Math.random() * (v.r - v.l - 60), y: 160 + Math.random() * 260 }, 'hover']; }
+  if (r < .5 && spots.some(p => p.sill)) return [spots.find(p => p.sill), 'perch'];
+  return [spots[Math.floor(Math.random() * spots.length)], 'perch'];
+}
+function drawHolo() {
+  const now = performance.now(), dark = phoneEl.classList.contains('lights-off');
+  const flying = HB.mode === 'fly' || HB.mode === 'hover';
+  const sleep = !flying && now > awakeUntil && !aiSide.classList.contains('open');
+  const pose = flying ? (Math.floor(now / 140) % 2 ? 'up' : 'down') : sleep ? 'sleep' : 'awake';
+  holo.classList.toggle('sleep', sleep); holo.classList.toggle('flying', flying); holo.classList.toggle('dark', dark);
+  holo.classList.toggle('faceL', !HB.faceR);
+  aiSide.style.setProperty('--hc', HOLO_COLORS[look.color]);
+  if (pose !== HB.pose || look.shape + look.color !== HB.lk) { HB.pose = pose; HB.lk = look.shape + look.color; holoSvg(holoSvgEl, look.shape, HOLO_COLORS[look.color], pose); }
+}
+function holoFrame(now) {
+  if (HB.mode === 'fly') {
+    const k = Math.min(1, (now - HB.t0) / HB.dur), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    HB.x = HB.from.x + (HB.to.x - HB.from.x) * e; HB.y = HB.from.y + (HB.to.y - HB.from.y) * e - Math.sin(k * Math.PI) * 40;   // 飛的時候往上拱一點
+    if (k >= 1) { HB.mode = HB.next; HB.since = now; }
+  }
+  const sx = HB.x + 155 - scroller.scrollLeft;
+  aiSide.style.left = sx - 32 + 'px'; aiSide.style.top = HB.y - 43 + 'px';   // 圖高 52：身體下緣在第 11 格底＝44，再往下壓 1px 貼住線（腳很淡，疊在線上）
+  const dir = sx < 195 ? 1 : -1, spots = [[74, -46], [146, -46], [74, 40], [146, 40]];
+  ['foodBtn', 'editBtn', 'lightBtn', 'lookBtn'].forEach((id, k) => { const b = document.getElementById(id); b.style.setProperty('--bx', dir * spots[k][0] + 'px'); b.style.setProperty('--by', spots[k][1] + 'px'); });
+  drawHolo(); requestAnimationFrame(holoFrame);
+}
+// 偶爾換地方：醒著才會飛；在空中飄一下就找地方停；關燈時比較少動
+setInterval(() => {
+  if (aiSide.classList.contains('open') || HB.mode === 'fly') return;
+  const now = performance.now(), dark = phoneEl.classList.contains('lights-off');
+  if (HB.mode === 'hover') { const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch'); return; }   // 飄一下就找地方停
+  if (Math.random() < (dark ? .08 : .25)) { awakeUntil = now + 4000; const [p, m] = pickPlace(true); flyTo(p, m); }
+}, 4000);
+// 房間滑走、看不到牠時：飛進畫面
+let scrollT; scroller.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => { if (!inView(HB) && HB.mode !== 'fly') { awakeUntil = performance.now() + 5000; const [p, m] = pickPlace(true); flyTo(p, m); } }, 250); }, { passive: true });
+holo.onclick = e => { e.stopPropagation(); aiSide.classList.toggle('open'); awakeUntil = performance.now() + 8000; };
+document.addEventListener('click', e => { if (!aiSide.contains(e.target)) aiSide.classList.remove('open'); });
+for (const id of ['foodBtn', 'editBtn']) document.getElementById(id).addEventListener('click', () => aiSide.classList.remove('open'));
+setInterval(() => aiSide.classList.toggle('hungry', document.getElementById('foodLeft').textContent === '—'), 1000);
+
+// 換造型：三種樣子 × 四種顏色
+const lookEl = document.getElementById('look');
+function renderLook() {
+  aiSide.style.setProperty('--hc', HOLO_COLORS[look.color]); lookEl.style.setProperty('--hc', HOLO_COLORS[look.color]);
+  holoSvg(document.getElementById('lookPrev'), look.shape, HOLO_COLORS[look.color], false);
+  const sh = document.getElementById('lookShapes'); sh.innerHTML = '';
+  for (const k in HOLO_SHAPES) { const b = document.createElement('button'); b.className = k === look.shape ? 'on' : ''; b.setAttribute('aria-label', HOLO_SHAPES[k].name);
+    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); holoSvg(v, k, holoMix(HOLO_COLORS[look.color], '#4a4a7a', .15), false); b.append(v);
+    b.onclick = () => { look.shape = k; renderLook(); }; sh.append(b); }
+  const co = document.getElementById('lookColors'); co.className = 'look-row colors'; co.innerHTML = '';
+  for (const k in HOLO_COLORS) { const b = document.createElement('button'); b.className = k === look.color ? 'on' : ''; b.innerHTML = '<i></i>'; b.style.setProperty('--sw', HOLO_COLORS[k]);
+    b.onclick = () => { look.color = k; renderLook(); }; co.append(b); }
+}
+document.getElementById('lookBtn').onclick = e => { e.stopPropagation(); aiSide.classList.remove('open'); renderLook(); lookEl.classList.add('show'); };
+document.getElementById('lookDone').onclick = () => { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); lookEl.classList.remove('show'); awakeUntil = performance.now() + 5000; };
+lookEl.addEventListener('click', e => e.stopPropagation());
+
+// ---------- 燈：晚上 22:00～早上 7:00 自動關；玩家手動切了，就照玩家的，到下一次自動切換時間再恢復 ----------
+const LIGHT_KEY = 'birds-light-manual';
+const isNight = d => d.getHours() >= 22 || d.getHours() < 7;
+function nextSwitch(d) { const n = new Date(d); n.setMinutes(0, 0, 0); do n.setHours(n.getHours() + 1); while (isNight(n) === isNight(d)); return +n; }
+function applyLight() {
+  const d = new Date(), m = JSON.parse(localStorage.getItem(LIGHT_KEY) || 'null');
+  const off = m && Date.now() < m.until ? m.off : isNight(d);
+  phoneEl.classList.toggle('lights-off', off);
+  document.getElementById('lightLbl').textContent = off ? '開燈' : '關燈';
+}
+document.getElementById('lightBtn').onclick = () => {
+  const off = !phoneEl.classList.contains('lights-off');
+  localStorage.setItem(LIGHT_KEY, JSON.stringify({ off, until: nextSwitch(new Date()) }));
+  applyLight(); aiSide.classList.remove('open');
+};
+setInterval(applyLight, 30000);
+applyLight(); requestAnimationFrame(holoFrame);
