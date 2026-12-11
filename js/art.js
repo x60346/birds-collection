@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261211h';
+import { budgieGenes } from './core.js?v=20261211i';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -22,6 +22,22 @@ export const BIRD_ART = {
     // 換色用的位置（原圖像素，量過）：嘴不換色；頭紋＝歐泊要拿掉的紋；臉罩＝黃臉用；腰＝翅膀下、肚子後面那塊（派特留綠、雙亮片留一點灰）
     zones: { beak: [205, 268, 285, 352], headBars: { y1: 345, x0: 370 }, wing: { x0: 480, y0: 330 }, back: { x: 690, y: 700, rx: 115, ry: 72 },
       piedArea: [230, 900, 380, 760] } },
+  // 白腹凱克（12-11 ChatGPT 畫，下巴黃色我修過）。眼睛是粉紅眼圈裡的豆豆眼：閉眼時用眼圈的粉紅蓋住（face）。
+  // 圖比玄鳳矮壯：scale 調到站起來跟玄鳳差不多高（size 1.22 × scale 1.15）。花色還沒做（只有原色）
+  caique: { src: 'art/08-caique.png', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [252,187,189] },
+  // 小鸚（12-11 ChatGPT 畫，細白眼圈我拿掉了）＋兩種牡丹（同一張換色、加白色大眼圈，style-mockups/tools-art/lovebird.cjs）。
+  // 位置都一樣；閉眼時小鸚用臉的粉紅蓋、牡丹用白眼圈的白蓋
+  love:    { src: 'art/12-lovebird.png', line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [252,162,146] },
+  fischer: { src: 'art/13-fischer.png',  line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
+  masked:  { src: 'art/14-masked.png',   line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
+  // 黑頭凱克：白腹凱克的圖換色做的（style-mockups/tools-art/bhcaique.cjs），位置都一樣；閉眼用灰色眼圈蓋
+  bhcaique: { src: 'art/10-bhcaique.png', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [178,172,186] },
+};
+// 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
+// foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
+export const SURF_ART = {
+  caique: { open: 'art/09-caique-surf.png', happy: 'art/09-caique-surf-happy.png', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },   // cheek＝臉頰貼地那點的 x（傾斜時用）
+  bhcaique: { open: 'art/11-bhcaique-surf.png', happy: 'art/11-bhcaique-surf-happy.png', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },
 };
 // 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
 // box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
@@ -47,7 +63,6 @@ const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], ch
 export const SPECIES_COLORS = {
   tiel:   {},
   budgie: {},
-  love:   { body: [150,206,136], face: [250,178,150], cheek: [240,126,116] },
   sun:    { body: [252,196,96],  face: [252,214,104], cheek: [246,136,84], wing: [150,200,120] },
 };
 
@@ -348,6 +363,7 @@ export async function flyFrames(species, w, g) {
   const key = 'fly@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
+    if (!FLY_ART[species] && BIRD_ART[species]) throw new Error('沒有飛行圖');   // 有自己的圖、還沒畫飛行圖（凱克）：不借玄鳳的飛行圖
     const F = FLY_ART[species] || FLY_ART.tiel, A = BIRD_ART[species] || BIRD_ART.tiel, colors = colorsOf(species, g);
     const [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
     const [bx0, by0, bx1, by1] = F.box, k0 = w / st.width, s = k0 * F.eyeScale;   // s＝飛行圖 1 像素在畫面上多大
@@ -360,6 +376,22 @@ export async function flyFrames(species, w, g) {
       return shrink(c, sw, dpr);
     });
     return { up: frames[0], down: frames[1], w: sw, h: (by1 - by0) * s, left: A.eye.x * k0 - F.eye.x * s, top: A.eye.y * k0 - F.eye.y * s };
+  })();
+  cache.set(key, job);
+  return job;
+}
+
+// 特殊姿勢（凱克滑行）：{ open, happy, left, top, w }。w＝站姿圖的畫面寬；left、top＝放在站姿圖的哪裡，腳才會對齊
+export async function surfFrames(species, w) {
+  const S = SURF_ART[species]; if (!S) return null;
+  const key = 'surf@' + species + '@' + w;
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadImage(S.open), loadImage(S.happy), loadImage(A.src)]);
+    const k = w / st.width, dpr = Math.min(3, window.devicePixelRatio || 1), need = SCREEN_LINE / k;
+    const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
+    return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
+      head: (S.foot.x - S.cheek) * k, originX: S.foot.x / o.width * 100, originY: S.foot.y / o.height * 100 };   // head＝腳到臉頰的畫面距離；origin＝以腳為中心轉
   })();
   cache.set(key, job);
   return job;

@@ -238,7 +238,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird .fly { position: absolute; display: none; pointer-events: none; }
 .bird .fly canvas { position: absolute; left: 0; top: 0; }
 .bird.flying .fly { display: block; }
-.bird.flying .body { visibility: hidden; }
+.bird.flying:has(> .fly) .body { visibility: hidden; }   /* 沒有飛行圖的鳥（凱克）飛的時候還是看得到站姿圖 */
 .bird.flying .fly .up { animation: flapUp .2s step-end infinite; }
 .bird.flying .fly .down { animation: flapDown .2s step-end infinite; }
 @keyframes flapUp { 0% { visibility: visible; } 50% { visibility: hidden; } }
@@ -271,6 +271,21 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes swingK { 15% { rotate: 7deg; } 35% { rotate: -6deg; } 55% { rotate: 4deg; } 75% { rotate: -2deg; } }
 .bird.hang .body { transform: scaleY(-1); }   /* 倒掛：以腳為中心上下翻 */
 .bird.hang.face-r .body { transform: scale(-1, -1); }
+/* 凱克的怪動作（main.js march、surf）：踢正步＝一步一頓、身體前後點頭；滑行＝換成頭貼地的圖、在地上蹭 */
+.bird.marching.walking { transition: left .3s steps(3, end), top .3s steps(3, end); }
+.bird.stomp .body { animation: stomp .3s ease-out; }
+.bird.face-r.stomp .body { animation: stompR .3s ease-out; }
+@keyframes stomp { 30% { transform: translateY(-7px) rotate(5deg); } 60% { transform: scale(1.04, .95) rotate(-3deg); } }
+@keyframes stompR { 0%, 100% { transform: scaleX(-1); } 30% { transform: scaleX(-1) translateY(-7px) rotate(5deg); } 60% { transform: scale(-1.04, .95) rotate(-3deg); } }
+.bird .surf { position: absolute; display: none; }
+.bird .surf canvas { display: block; width: 100%; }
+.bird .surf canvas.s-happy { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bird.surfing .surf { display: block; animation: scoot .38s ease-in-out infinite; rotate: var(--tilt, 0deg); transition: rotate .38s linear; }   /* 跟著坡度斜（main.js surfTilt），以腳為中心 */
+.bird.surfing.happy .surf canvas.s-happy { visibility: visible; }
+.bird.surfing.happy .surf canvas.s-open { visibility: hidden; }
+.bird.surfing .body > canvas { visibility: hidden; }
+.bird.surfing.walking { transition: left .38s linear, top .38s linear; }
+@keyframes scoot { 50% { transform: translateX(-3px) rotate(-2deg); } }
 .bird.climbing { transition: left .55s ease-in-out, top .55s ease-in-out; }
 .bird.peck .body { animation: peck .9s ease-in-out; }
 @keyframes peck { 25%, 60% { transform: scaleX(var(--fx, 1)) rotate(-26deg); } 42% { transform: scaleX(var(--fx, 1)) rotate(-16deg); } 0%, 100% { transform: scaleX(var(--fx, 1)); } }
@@ -622,6 +637,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dcard .pic canvas, .dcard .pic img { max-width: 100%; }
 .dcard .nm { max-width: 100%; padding: 0 9px; font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dcard .nm.long { font-size: 11.5px; padding: 0 7px; }
+.dcard .lv { position: absolute; right: 12px; top: 9px; font-size: 9px; line-height: 1; color: #d9a12b; letter-spacing: -1px; }   /* 配出難度 ★ */
+.dex .dsec { grid-column: 1 / -1; padding: 8px 4px 2px; font: 700 12px/1.4 ui-monospace, monospace; color: var(--scr-dim); letter-spacing: 1px; }   /* 產地分段 */
+.dex .dsec::before { content: '> '; }
 .dcard small { font-size: 10px; color: var(--scr-dim); font-weight: 700; font-family: ui-monospace, monospace; }
 .dcard.unseen { color: var(--scr-dim); opacity: .85; }
 .dcard .unk-shape { width: 64px; fill: #3b3a6b; opacity: .85; margin-bottom: 4px; }

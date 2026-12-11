@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261211h';
-import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211h';
+import * as G from './core.js?v=20261211i';
+import { birdFrames, flyFrames, surfFrames, BIRD_ART } from './art.js?v=20261211i';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -199,6 +199,9 @@ async function addBird(v, fresh) {
     fr.open.className = 'open'; fr.closed.className = 'closed';
     const body = el.querySelector('.body');
     body.append(cloneCanvas(fr.open, 'open'), cloneCanvas(fr.closed, 'closed'));
+    const sf = await surfFrames(v.species, w);                 // 凱克：頭貼地滑行的姿勢圖（平常藏著）
+    if (sf) { const d = document.createElement('div'); d.className = 'surf'; Object.assign(d.style, { left: sf.left + 'px', top: sf.top + 'px', width: sf.w + 'px', transformOrigin: sf.originX + '% ' + sf.originY + '%' }); b.surfHead = sf.head;
+      d.append(cloneCanvas(sf.open, 's-open'), cloneCanvas(sf.happy, 's-happy')); body.append(d); b.quirks = true; }   // 不叫 open／closed：眨眼的規則才不會蓋到
   } catch (e) { toast(e.message); }
 }
 // 依 mode 擺鳥：
@@ -305,6 +308,66 @@ function walkAlong(b) {
   };
   step();
 }
+// ---------- 凱克的怪動作（12-11 使用者：踢正步、頭貼地滑行） ----------
+// 路徑上一段連續、不用跳的範圍（滑行不能滑過要跳的地方）
+function flatRange(b) {
+  const n = b.p.walk.length, cut = i => b.p.leap && b.p.leap.includes(i) && b.p.leap.includes(i + 1);
+  let lo = b.walkI, hi = b.walkI;
+  while (lo > 0 && !cut(lo - 1)) lo--;
+  while (hi < n - 1 && !cut(hi)) hi++;
+  return [lo, hi];
+}
+// 沿路走到 to（每一步呼叫 onStep，走完呼叫 done）；沒有路就原地做 n 下
+function stepTo(b, to, ms, onStep, done) {
+  const go = () => {
+    if (!b.el.isConnected || b.walkI === to) { done(); return; }
+    const next = b.walkI + Math.sign(to - b.walkI);
+    b.faceR = b.p.walk[next][0] > b.p.walk[b.walkI][0];
+    b.walkI = next; layoutBird(b); onStep();
+    setTimeout(go, ms);
+  };
+  go();
+}
+// 踢正步：腳打直、一步一頓地走，身體前後點頭（沒路可走就原地踏 4 步）
+function march(b) {
+  b.walking = true; b.el.classList.add('marching');
+  const end = () => { b.el.classList.remove('marching', 'walking'); b.walking = false; };
+  const stomp = () => flash(b.el, 'stomp', 300);
+  if (!b.p.walk) { let n = 0; const t = setInterval(() => { stomp(); if (++n >= 4) { clearInterval(t); setTimeout(end, 320); } }, 320); return; }
+  const [lo, hi] = flatRange(b), to = b.walkI - lo > hi - b.walkI ? lo : hi;   // 往比較遠的那頭走
+  b.el.classList.add('walking');
+  stepTo(b, to, 330, stomp, () => setTimeout(end, 200));
+}
+// 滑行圖很長：在圓弧的屋頂上要跟著坡度斜，頭和腳才都貼著（12-11 使用者：蛋糕上滑行時腳沒踩到）。
+// 算頭那一端（腳往前 head 像素）在路上的高度，整張圖以腳為中心轉過去；路的兩端外面照最後一段的坡度延伸
+function surfTilt(b, lo, hi) {
+  if (!b.p.walk) return 0;
+  const pts = b.p.walk.slice(lo, hi + 1), [fx, fy] = b.p.walk[b.walkI], d = b.surfHead * (b.faceR ? 1 : -1), hx = fx + d;
+  const yAt = x => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+      if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+    const [a, c] = x < pts[0][0] ? [pts[0], pts[1]] : [pts[pts.length - 2], pts[pts.length - 1]];
+    return !c || a[0] === c[0] ? fy : a[1] + (c[1] - a[1]) * (x - a[0]) / (c[0] - a[0]); };
+  return Math.max(-12, Math.min(12, -Math.atan((yAt(hx) - fy) / Math.abs(d)) * 180 / Math.PI));   // 最多斜 12 度，再斜看起來像摔下去
+}
+// 能不能滑：沒有路（原地蹭）或路夠平（每段坡度都在 20 度內）才滑；蛋糕屋頂那種圓弧只踢正步
+function canSurf(b) {
+  if (!b.p.walk) return true;
+  const [lo, hi] = flatRange(b); if (hi === lo) return true;
+  for (let i = lo; i < hi; i++) { const [x0, y0] = b.p.walk[i], [x1, y1] = b.p.walk[i + 1]; if (Math.abs(y1 - y0) > Math.abs(x1 - x0) * .36) return false; }
+  return true;
+}
+// 頭貼地滑行：換成滑行圖，沿路滑過去，滑的時候偶爾瞇眼；沒路就原地蹭一下
+function surf(b) {
+  b.walking = true;
+  const [lo, hi] = b.p.walk ? flatRange(b) : [0, 0], to = !b.p.walk ? b.walkI : b.walkI - lo > hi - b.walkI ? lo : hi;
+  b.el.classList.add('surfing', 'walking');
+  const tilt = () => b.el.style.setProperty('--tilt', surfTilt(b, lo, hi).toFixed(1) + 'deg'); tilt();
+  const happy = setInterval(() => b.el.classList.toggle('happy', Math.random() < .35), 450);
+  const end = () => { clearInterval(happy); b.el.classList.remove('surfing', 'walking', 'happy'); b.walking = false; flash(b.el, 'hop', 640); };
+  if (!b.p.walk || to === b.walkI) { setTimeout(end, 1600); return; }
+  setTimeout(() => stepTo(b, to, 380, tilt, () => setTimeout(end, 500)), 350);   // 先趴下再滑
+}
+const QUIRKS = { march, surf };
 function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = cls; return c; }
 
 function syncBirds(fresh) {
@@ -327,7 +390,8 @@ setInterval(() => {
     }
     if (t > b.nextAct && !b.walking) {
       const r = Math.random();
-      if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
+      if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
+      else if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
       else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
       else { flash(b.el, 'hop', 640); dipShelf(b, 480); }
       b.nextAct = t + 5000 + Math.random() * 6000;
@@ -620,7 +684,7 @@ $('labGo').onclick = async () => {
     const { bird } = r, sp = G.SPECIES[bird.species], rar = G.colorRarity(bird.species, bird.colors);
     $('hatchName').textContent = sp.name;
     $('hatchColor').textContent = G.colorName(bird.species, bird.colors);
-    $('hatchTags').innerHTML = `<span class="tag${rar !== '常見' || sp.rare ? ' rare' : ''}">★ ${sp.rare ? '稀有品種' : rar}</span><span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>`;
+    $('hatchTags').innerHTML = `<span class="tag">${STARS(sp)}</span><span class="tag${rar !== '常見' ? ' rare' : ''}">花色${rar}</span><span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>`;
     // 鳥的圖先畫好再一起打開，不會先看到空的卡片（手機上換色要一兩秒）
     const stage = $('hatchStage'); stage.innerHTML = '';
     $('labGo').disabled = true; $('labGo').textContent = '破殼中⋯';
@@ -804,6 +868,7 @@ const UNKNOWN_WALL = SHAPE_WALL + UNK, UNKNOWN_FLOOR = SHAPE_FLOOR + UNK;
 // 卡片名字：五個字以上字小一點，不擠到卡片邊
 const cardName = t => `<b class="nm${t.length >= 5 ? ' long' : ''}">${t}</b>`;
 const UNKNOWN_PIC = '<svg class="unk-shape" viewBox="0 0 80 70"><path d="M14 22l-7 3 7 3z"/><circle cx="25" cy="23" r="13"/><ellipse cx="40" cy="41" rx="22" ry="18"/><path d="M54 46l22 17-5 4-23-13z"/></svg><b class="unk">UNKNOWN</b>';
+const STARS = sp => '★'.repeat(sp.stars || 1);   // 配出難度（core.js SPECIES.stars）
 const fileNo = n => '<span class="no">No.' + String(n).padStart(3, '0') + '</span>';
 // 代碼流（12-11 使用者：背景太花）→ 只在螢幕左邊一條窄欄往下流，狀態列有一行往左跑；內容是基因序列和十六進位，只是裝飾
 (function codeRain() {
@@ -827,7 +892,7 @@ function renderDex() {
   const sp = Object.keys(G.SPECIES), fu = Object.keys(G.FURNITURE);
   $('dnBird').textContent = sp.filter(id => id in state.seen).length + '/' + sp.length;
   $('dnFurn').textContent = fu.filter(id => id in state.seenFurniture).length + '/' + fu.length;
-  const grid = $('dgrid'); grid.innerHTML = '';
+  const grid = $('dgrid'); grid.innerHTML = ''; grid.lastRegion = null;
   $('dexStatus').textContent = '> ' + (dexTab === 'bird' ? $('dnBird').textContent : dexTab === 'furn' ? $('dnFurn').textContent : '0/?') + ' FOUND';
   if (dexTab === 'alien') {
     grid.innerHTML = '<div class="dempty">&gt; 停靠星球後會遇到_</div>' + Array.from({ length: 6 }, (_, i) => `<div class="dcard unseen">${fileNo(i + 1)}<div class="pic">${UNKNOWN_PIC}</div>${cardName('？？？')}</div>`).join('');
@@ -843,11 +908,13 @@ function renderDex() {
     }
     return;
   }
-  for (const [n, id] of sp.entries()) {
+  // 照真實產地分段（12-11）；編號照名單順序不變
+  for (const [n, id] of [...sp.entries()].sort((a, b) => G.REGIONS.indexOf(G.SPECIES[a[1]].region) - G.REGIONS.indexOf(G.SPECIES[b[1]].region) || a[0] - b[0])) {
+    if (G.SPECIES[id].region !== grid.lastRegion) { grid.lastRegion = G.SPECIES[id].region; grid.insertAdjacentHTML('beforeend', `<div class="dsec">${grid.lastRegion}</div>`); }
     const seen = id in state.seen, card = document.createElement('button');
     card.className = 'dcard' + (seen ? '' : ' unseen');
     const got = Object.keys(state.seenColors[id] || {}).length;
-    card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? '' : UNKNOWN_PIC}</div>${cardName(seen ? G.SPECIES[id].short : '？？？')}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
+    card.innerHTML = `${fileNo(n + 1)}<span class="lv">${STARS(G.SPECIES[id])}</span><div class="pic">${seen ? '' : UNKNOWN_PIC}</div>${cardName(seen ? G.SPECIES[id].short : '？？？')}${seen ? `<small>花色 ${got}/${G.colorCount(id)}</small>` : ''}`;
     grid.append(card);
     if (!seen) continue;
     card.onclick = () => openDexBird(id);
@@ -910,6 +977,7 @@ function openDexBird(id) {
   openDex('PARROT', sp.name, `<div class="big">${corners([ico(ICO.size(G.SIZE_CLASSES.indexOf(sp.sizeClass)), '體型：' + sp.sizeClass)], [ico(ICO.date(fmtDate(state.seen[id])), '第一次見到：' + fmtFull(state.seen[id]), 'date')])}</div>
     <p>${sp.intro}</p>
     <button class="wiki-btn" id="wikiBtn">${BOOK}詳細資料</button>
+    <div class="row"><h4>產地・配出難度</h4><div class="chips"><span class="tag">${sp.region}</span><span class="tag">${STARS(sp)}</span></div></div>
     <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>
     <div class="row"><h4>配方</h4><div class="chips">${recs.length ? recs.map(([a, b]) => `<span class="rec">${geneChip(a)}＋${geneChip(b)}</span>`).join('') : '<span class="none">還沒試出來</span>'}</div></div>
     <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>`);
@@ -922,7 +990,7 @@ function openDexWiki(id) {
   const line = (k, v) => `<div class="kv"><b>${k}</b><span>${v}</span></div>`;
   $('dd').innerHTML = `<button class="back" id="wikiBack">‹ 返回</button>
     <div class="wiki"><h4>ENCYCLOPEDIA</h4>
-      ${line('學名', '<i>' + w.sci + '</i>')}${line('分類', w.family)}${line('原產地', w.home)}${line('全長', sp.len)}${line('體重', sp.g)}${line('體型', sp.sizeClass)}${line('壽命', w.life)}${line('食物', w.food)}</div>
+      ${w.name2 ? line('又叫', w.name2) : ''}${line('學名', '<i>' + w.sci + '</i>')}${line('分類', w.family)}${line('原產地', w.home)}${line('全長', sp.len)}${line('體重', sp.g)}${line('體型', sp.sizeClass)}${line('壽命', w.life)}${line('食物', w.food)}</div>
     <div class="row"><h4>習性</h4><p class="habit">${w.habit}</p></div>`;
   $('wikiBack').onclick = () => openDexBird(id);
   typeIn($('dd'));
@@ -1069,7 +1137,9 @@ if (DEV) {
   window.__birds = birdEls;   // 測試時在主控台看鳥的狀態
   let turn = 0;   // 每按一次換一種（.1 主要玩法、.5 第二種，例如倒掛、.7 第三種）
   nest.onclick = () => { const r = [.1, .5, .7][turn++ % 3]; for (const b of birdEls.values()) if (b.p.play && b.ratio) PLAY[b.p.play](b, r); };
-  bar.append(fill, nest);
+  const qk = document.createElement('button'); qk.textContent = '凱克怪動作';   // 每按一次換一種（踢正步／滑行）
+  let qt = 0; qk.onclick = () => { const f = ['march', 'surf'][qt++ % 2]; for (const b of birdEls.values()) if (b.quirks && b.mode === 'stand' && !b.walking) (f === 'surf' && !canSurf(b) ? march : QUIRKS[f])(b); };
+  bar.append(fill, nest, qk);
   const rich = document.createElement('button'); rich.textContent = '+100 羽毛';
   rich.onclick = () => { state.feathers += 100; save(); renderHud(); };
   bar.append(rich, reset, label); document.body.append(bar); show();
@@ -1369,7 +1439,7 @@ function renderPlanet() {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
     g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
-      toast(res.kind === 'gene' ? '得到稀有基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+      toast(res.kind === 'gene' ? '得到叢林星的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
     pLayer.append(g);
   });
 }

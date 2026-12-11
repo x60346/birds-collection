@@ -17,8 +17,8 @@ export const RULES = {
   favFurnitureBonus: 30 * MIN,
   favFoodBonus: 30 * MIN,
   longStay: 120 * MIN,            // 停超過 2 小時 +1 根羽毛
-  rareMultiplier: 2,
-  rareWeightGoodFood: 2,          // 有好食物時稀有鳥被抽到的權重 ×2
+  rareMultiplier: 2,               // ★★ 以上的鳥羽毛 ×2
+  rareWeightGoodFood: 2,          // 有好食物時 ★★ 以上的鳥被抽到的權重 ×2
   offlineCap: 24 * HOUR,          // 離開再久也只算 24 小時（需求 G5）
   maxFoods: 2,                    // 房間最多放 2 盤食物
   logSize: 50,
@@ -73,26 +73,38 @@ const suggestPos = (s, place) => {
 // intro＝圖鑑上的可愛短文；wiki＝「詳細資料」裡的百科（12-11 使用者：可愛文字放外面，正經資料讓有興趣的人點進去看）
 // len、g＝真實全長、體重（品種資料.md）；size＝畫面大小（玄鳳＝1，體重比的立方根：縮成球時大小看體重）
 export const SPECIES = {
-  budgie: { name: '虎皮鸚鵡', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
-  tiel:   { name: '玄鳳鸚鵡', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
-  love:   { name: '牡丹鸚鵡', short: '牡丹', intro: '圓圓胖胖的一小顆，最喜歡跟好朋友貼貼，一刻都不想分開。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15 cm', g: '40–60 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
-  sun:    { name: '太陽鸚鵡', short: '太陽', intro: '全身亮晶晶的，像一顆小太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', rare: true, needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
+  budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
+  tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
+  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓圓胖胖的一小顆，最喜歡跟好朋友貼貼，一刻都不想分開。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
+  // 白腹凱克（12-11）：暖芽＋翠羽（需求 C2a）。size 照體重立方根（155 g）；圖比玄鳳矮壯，畫面寬度在 art.js 的 scale 調
+  // 12-11 使用者：原本的「牡丹」其實是小鸚（桃面愛情鸚鵡）；另外加兩種有白眼圈的牡丹，配方用地球基因（★）
+  fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
+  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑色頭罩配黃色圍巾，再加一圈白眼圈，打扮得很有個性。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
+  caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
+  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子的凱克，脾氣跟白腹凱克一樣調皮：踢正步、頭貼地滑行，樣樣都來。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  sun:    { name: '太陽鸚鵡', region: '南美', short: '太陽', intro: '全身亮晶晶的，像一顆小太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
 };
 
 // ---------- 培育室（需求 H1～H5） ----------
 // 基因用「特徵」命名，不直接叫鳥名（使用者 12-10：好擴充、有驚喜）。
 // look＝冷凍膠囊的樣子：顏色 c、花紋 pattern、標籤圖示 emblem；
 // 顏色不夠用時靠花紋、圖示組合區分（6×8 種以上）。畫法在 main.js vialSVG
+// from＝基因從哪裡拿到（沒寫＝地球，一開始就有）
 export const GENES = {
   green: { name: '翠羽', look: { c: '#a6dc86', pattern: 'dots', emblem: 'leaf' } },
   crest: { name: '冠羽', look: { c: '#ffe08a', pattern: 'swirl', emblem: 'crest' } },
   peach: { name: '蜜桃', look: { c: '#ffb39a', pattern: 'stripes', emblem: 'heart' } },
-  warm:  { name: '暖芽', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' }, rare: true },   // 叢林星的湯圓芽第一次來玩必給（需求 C2a）
+  warm:  { name: '暖芽', from: '叢林星', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' } },   // 叢林星的湯圓芽第一次來玩必給（需求 C2a）
 };
-// 基本基因無限用（-1）；稀有基因（之後從星球拿）用一次少一個
+// 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
-// 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：牡丹＝綠身體＋蜜桃色臉
-export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'peach+peach': 'sun' };
+// 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
+export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'masked', 'green+warm': 'caique', 'peach+warm': 'bhcaique', 'warm+warm': 'sun' };
+// 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
+// ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、要喜歡的家具＋食物才來、羽毛 ×2（原本「稀有品種」的規則）
+export const REGIONS = ['澳洲', '非洲', '南美'];
+for (const [k, sp] of Object.entries(RECIPES)) SPECIES[sp].stars = 1 + new Set(k.split('+').map(g => GENES[g].from).filter(Boolean)).size;
 export const recipeKey = (a, b) => [a, b].sort().join('+');
 export const CABIN_START = 12;     // 宇宙艙一開始住得下幾隻（使用者 12-10 選「艙房有名額」；之後商店可擴建）
 export const FAIL_FEATHERS = 3;     // 第一次試出失敗組合給的羽毛（同一組再試不給，避免刷羽毛）
@@ -343,7 +355,7 @@ export function deserialize(text) {
     const map = { budgie: 'green', tiel: 'crest', love: 'peach' };
     s.genes = { ...START_GENES };
     const rec = {};
-    for (const k of Object.keys(s.recipes || {})) { const [a, b] = k.split('+').map(x => map[x]); if (a && b) rec[recipeKey(a, b)] = RECIPES[recipeKey(a, b)] || 'fail'; }
+    for (const k of Object.keys(s.recipes || {})) { const [a, b] = k.split('+').map(x => map[x]); if (a && b) rec[recipeKey(a, b)] = s.recipes[k]; }   // 結果跟現在配方不一樣的，下面統一拿掉
     s.recipes = rec;
     if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
   }
@@ -389,6 +401,8 @@ export function deserialize(text) {
     for (const b of [...s.birds, ...s.departed]) addSeenColor(s, b, b.bornAt || 0);
     for (const f of s.room.furniture) if (!(f.id in s.seenFurniture)) s.seenFurniture[f.id] = s.createdAt || 0;
   }
+  // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
+  for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
   return { ok: true, state: s };
 }
 
@@ -427,7 +441,7 @@ export function feathersFor(v) {
   if (v.leaveAt - v.arrivedAt > RULES.longStay) n++;
   if (v.favFurniture) n++;
   if (v.favFood) n++;
-  if (sp.rare) n *= RULES.rareMultiplier;
+  if (sp.stars > 1) n *= RULES.rareMultiplier;
   return n;
 }
 
@@ -452,7 +466,7 @@ function visitCheck(s, t) {
     const { f: spot, spot: spotIndex } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
     const fits = pool.filter(b => canStand(b.species, spot.id, spotIndex));   // 有體型限制的位子，只有合的鳥會來站
     if (!fits.length) continue;
-    const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight * (good && SPECIES[b.species].rare ? RULES.rareWeightGoodFood : 1));
+    const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight * (good && SPECIES[b.species].stars > 1 ? RULES.rareWeightGoodFood : 1));
     pool.splice(pool.indexOf(bird), 1);
     const species = bird.species, sp = SPECIES[species];
     const favFurniture = spot.id === sp.favFurniture;
@@ -583,7 +597,7 @@ export function startIncubation(s, a, b, now) {
     s.feathers += feathers;
     return { ok: true, fail: true, feathers };
   }
-  for (const g of [a, b]) if (s.genes[g] > 0) s.genes[g]--;      // 稀有基因用一次少一個
+  for (const g of [a, b]) if (s.genes[g] > 0) s.genes[g]--;      // 星球基因用一次少一個
   s.incubator = { a, b, species, startAt: now, readyAt: now + SPECIES[species].hatch };
   return { ok: true, fail: false, readyAt: s.incubator.readyAt };
 }
