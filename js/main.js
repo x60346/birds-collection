@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js';
-import { birdFrames, flyFrames, BIRD_ART } from './art.js';
+import * as G from './core.js?v=20261211d';
+import { birdFrames, flyFrames, BIRD_ART } from './art.js?v=20261211d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -559,16 +559,19 @@ function showView(v) {
   view = v;
   setArranging(false);
   openSheet(false);
-  phone.classList.toggle('in-lab', v === 'lab'); phone.classList.toggle('in-dex', v === 'dex'); phone.classList.toggle('in-shop', v === 'shop');
-  $('navLab').classList.toggle('on', v === 'lab'); $('navRoom').classList.toggle('on', v === 'room'); $('navDex').classList.toggle('on', v === 'dex'); $('navShop').classList.toggle('on', v === 'shop');
+  phone.classList.toggle('in-lab', v === 'lab'); phone.classList.toggle('in-dex', v === 'dex'); phone.classList.toggle('in-shop', v === 'shop'); phone.classList.toggle('in-bridge', v === 'bridge');
+  $('navLab').classList.toggle('on', v === 'lab'); $('navRoom').classList.toggle('on', v === 'room'); $('navDex').classList.toggle('on', v === 'dex'); $('navShop').classList.toggle('on', v === 'shop'); $('navBridge').classList.toggle('on', v === 'bridge');
   if (v === 'lab') renderLab();
   if (v === 'dex') renderDex();
   if (v === 'shop') renderShop();
+  if (v === 'bridge') renderBridge();
 }
 $('navLab').onclick = () => showView('lab');
 $('navRoom').onclick = () => showView('room');
 $('navDex').onclick = () => showView('dex');
 $('navShop').onclick = () => showView('shop');
+$('navBridge').onclick = () => showView('bridge');
+$('dockPill').onclick = () => showView('bridge');
 const geneChip = id => `<span class="chip">${vialSVG(id, 22)}${G.GENES[id].name}</span>`;
 const birdChip = sp => `<span class="chip"><b class="spark">✦</b>${G.SPECIES[sp].short}</span>`;
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + mm + ':' + ss : mm + ':' + ss; };
@@ -1215,3 +1218,60 @@ document.getElementById('lightBtn').onclick = () => {
 };
 setInterval(applyLight, 30000);
 applyLight(); requestAnimationFrame(holoFrame);
+
+// ================= 控制台（12-11 小樣 v15） =================
+// 停靠的星球存在 state.docked（core.js PLANETS、dockAt）；這裡只放星圖上的位置
+const PLANETS = [
+  { id: 'jungle', ...G.PLANETS.jungle, x: 30, y: 40, big: true },
+  { id: 'u1', x: 74, y: 26 }, { id: 'u2', x: 78, y: 70 }, { id: 'u3', x: 20, y: 76 },
+];
+let docked = state.docked || null, mapSel = 'jungle', jumping = false;
+const SHIP_HOME = { x: 52, y: 58 };
+function shipAt() { const p = PLANETS.find(q => q.id === docked); return p ? { x: p.x + 9, y: p.y + 12 } : SHIP_HOME; }
+function renderDock() {
+  const p = PLANETS.find(q => q.id === docked);
+  $('dockTx').textContent = p ? '停靠中・' + p.name : '漂流中';
+  $('dockPill').classList.toggle('adrift', !p);
+  $('outBtn').classList.toggle('off', !p);
+  $('bridge').classList.toggle('docked', !!p);
+}
+function renderBridge() {
+  const field = $('smField');
+  field.querySelectorAll('.pbtn').forEach(b => b.remove());
+  for (const p of PLANETS) {
+    const b = document.createElement('button');
+    b.className = 'pbtn' + (p.big ? ' big' : '') + (p.id === mapSel ? ' on' : '');
+    b.style.left = p.x + '%'; b.style.top = p.y + '%';
+    b.innerHTML = p.name ? `<span class="pl ${p.id}"></span><small>${p.name}</small>` : `<span class="pl unknown"></span>${UNK}<small>???</small>`;
+    b.onclick = () => { if (jumping) return; mapSel = p.id; renderBridge(); };
+    field.appendChild(b);
+  }
+  const s = shipAt(), sel = PLANETS.find(q => q.id === mapSel);
+  $('smShip').style.left = s.x + '%'; $('smShip').style.top = s.y + '%';
+  const r = $('smRoute'), on = sel.name && docked !== sel.id;
+  r.setAttribute('x1', s.x); r.setAttribute('y1', s.y); r.setAttribute('x2', on ? sel.x : s.x); r.setAttribute('y2', on ? sel.y : s.y);
+  const card = $('pcard');
+  if (!sel.name) card.innerHTML = `<span class="txt"><b>未知星球</b><small>訊號太弱，還看不清楚。</small></span><button class="go" disabled>還沒有座標</button>`;
+  else card.innerHTML = `<span class="txt"><b>${sel.name}</b><small>${sel.intro}</small></span><button class="go" id="goBtn">${docked === sel.id ? '外出' : '前往'}</button>`;
+  const go = $('goBtn'); if (go) go.onclick = () => docked === sel.id ? goOut() : jumpTo(sel);
+  renderDock();
+}
+function jumpTo(p) {
+  jumping = true;
+  const br = $('bridge');
+  docked = null; br.classList.remove('docked');
+  $('goBtn').disabled = true; $('goBtn').textContent = '跳躍中⋯';
+  $('smShip').style.left = p.x + 9 + '%'; $('smShip').style.top = p.y + 12 + '%';
+  br.classList.add('jumping');
+  setTimeout(() => {
+    br.classList.remove('jumping'); jumping = false;
+    if (!G.dockAt(state, p.id).ok) return; docked = p.id; save();
+    renderBridge(); toast('停靠在' + p.name + '了！按「外出」就能下去走走');
+  }, 1800);
+}
+function goOut() {
+  const p = PLANETS.find(q => q.id === docked);
+  toast(p ? '外出到' + p.name + '（星球上的畫面下一步做）' : '還沒停靠星球，先到控制台選一顆');
+}
+$('outBtn').onclick = goOut;
+renderDock();

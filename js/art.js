@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js';
+import { budgieGenes } from './core.js?v=20261211d';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html

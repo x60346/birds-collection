@@ -131,9 +131,10 @@
   .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
   .plus { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 30px;
     background: linear-gradient(var(--lav), var(--lav-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 #8a7bc8; }
-  .dock { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 6px; border-radius: 15px; font-size: 12px; font-weight: 800; color: #fff;
+  .dock { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 6px; border: 0; border-radius: 15px; font: inherit; font-size: 12px; font-weight: 800; color: #fff;
     background: linear-gradient(#58578f, var(--space)); box-shadow: inset 0 0 0 1px rgba(127,240,220,.5), 0 2px 0 #2a2950; }
   .dock i { width: 8px; height: 8px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 1.6s infinite; }
+  .dock.adrift i { background: var(--pink); box-shadow: 0 0 6px var(--pink); }   /* 漂流中：粉紅燈 */
   .spacer { flex: 1; }
   .round { width: 42px; height: 42px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy); }
 
@@ -328,10 +329,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     repeating-linear-gradient(0deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     repeating-linear-gradient(90deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     linear-gradient(var(--tint-a), var(--tint-b) 55%, var(--tint-c)); }
-.in-lab .lab, .in-dex .dex, .in-shop .shop { display: block; }
+.in-lab .lab, .in-dex .dex, .in-shop .shop, .in-bridge .bridge { display: block; }
 .in-lab .side, .in-lab > .tagplate, .in-lab .brk, .in-lab .edge, .in-dex .side, .in-dex > .tagplate, .in-dex .brk, .in-dex .edge,
-.in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop .edge { display: none; }
-.in-lab .scroller, .in-dex .scroller, .in-shop .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
+.in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop .edge,
+.in-bridge .side, .in-bridge > .tagplate, .in-bridge .brk, .in-bridge .edge { display: none; }
+.in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud .rail { position: absolute; top: 96px; bottom: 100px; width: 10px; border-radius: 0 6px 6px 0; left: 0;
   background: radial-gradient(circle, #fff 1.6px, #8a7bc8 2.2px, transparent 2.8px) 50% 0 / 10px 64px, linear-gradient(90deg, #cfc6ef, #e4def8); box-shadow: 1px 0 0 #fff; }
@@ -610,7 +612,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dcard small { font-size: 10px; color: var(--scr-dim); font-weight: 700; font-family: ui-monospace, monospace; }
 .dcard.unseen { color: var(--scr-dim); opacity: .85; }
 .dcard .unk-shape { width: 64px; fill: #3b3a6b; opacity: .85; margin-bottom: 4px; }
-.dcard .unk { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-8deg); padding: 2px 6px; border-radius: 4px; font: 800 10px/1.3 ui-monospace, monospace; letter-spacing: 1px;
+.dcard .unk, .pbtn .unk { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-8deg); padding: 2px 6px; border-radius: 4px; font: 800 10px/1.3 ui-monospace, monospace; letter-spacing: 1px;
   color: var(--pink-dd); background: #fff; box-shadow: inset 0 0 0 1.5px var(--pink-d); animation: glitch 4s steps(1) infinite; }
 @keyframes glitch { 0%, 92%, 100% { translate: 0; opacity: 1; } 93% { translate: 2px 0; opacity: .6; } 95% { translate: -2px 1px; } 97% { opacity: .4; } }
 .dcard .pic .mini-shelf { margin-bottom: 30px; }
@@ -882,3 +884,96 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .look-done { border: 0; border-radius: 99px; padding: 10px 34px; font-size: 15px; font-weight: 800; color: #fff; background: var(--navy); box-shadow: 0 3px 0 #2a2950; cursor: pointer; }
   /* 家具盒裡的試管架縮小 */
   .rack.mini { position: relative; left: 0; top: 0; transform: scale(.55); margin: -20px -27px; }
+
+/* ================= 控制台（12-11 小樣 v15：原本的「星球」按鈕） =================
+   上：弧形大玻璃，外面是宇宙（極光、星星；停靠時下面露出星球）
+   中：操作台的大螢幕＝星圖，點星球看資料、按「前往」跳躍停靠
+   下：操作台桌緣（旋鈕、按鍵、推桿，只是裝飾） */
+.bridge { --tint-a: #efeafd; --tint-b: #e9e2fb; --tint-c: #dcd2f7; }
+.bridge > .tagplate { background: linear-gradient(#b3a6e0, #8a7bc8); filter: drop-shadow(0 3px 0 #6f62ad); }
+.vista { position: absolute; left: 14px; right: 14px; top: 106px; height: 236px; border-radius: 150px 150px 22px 22px / 70px 70px 22px 22px; overflow: hidden;
+  border: 6px solid #f6f3ff; box-shadow: 0 0 0 2.5px var(--line), 0 6px 0 rgba(107,74,95,.18), inset 0 0 0 2.5px var(--line); }
+.vista .sky { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 100%, #6f6ab8, #3b3a6b 60%, #2a2950); }
+.vista .stars { animation-duration: 60s; }
+.br-aurora { z-index: 0; opacity: .8; }
+.br-aurora path { stroke-width: 26; filter: blur(8px); opacity: .6; }
+.br-aurora path + path { stroke-width: 16; opacity: .3; animation-delay: -4s; }
+.vista .far { position: absolute; border-radius: 50%; }
+.vista .f1 { left: 40px; top: 46px; width: 18px; height: 18px; background: radial-gradient(circle at 35% 30%, #ffe0ea, #f7a8bb 70%); box-shadow: 0 0 10px rgba(247,168,187,.6); }
+.vista .f2 { right: 54px; top: 30px; width: 10px; height: 10px; background: radial-gradient(circle at 35% 30%, #fff6d6, #ffe59a 70%); box-shadow: 0 0 8px rgba(255,229,154,.7); }
+.mull { position: absolute; top: -4px; bottom: -4px; width: 6px; background: #e9e2fb; box-shadow: 0 0 0 2px var(--line); z-index: 3; }   /* 玻璃分三片的窗框（直的，斜的會像光束） */
+.mull.l { left: 22%; }
+.mull.r { right: 22%; }
+.vista .sheen { position: absolute; left: 8%; top: 10%; width: 30%; height: 70%; border-radius: 50%; background: linear-gradient(120deg, rgba(255,255,255,.22), transparent 60%); z-index: 2; pointer-events: none; }
+.drift-tx { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font: 700 10px/1 ui-monospace, monospace; letter-spacing: 1px; color: rgba(220,246,239,.8); z-index: 1; }
+.bridge.docked .drift-tx, .bridge.jumping .drift-tx { display: none; }
+/* 停靠的星球：從玻璃下緣露出上半顆 */
+.dockp { position: absolute; left: 50%; bottom: -150px; width: 230px; height: 230px; margin-left: -115px; z-index: 1; transform: translateY(80px); opacity: 0; transition: transform 1.2s cubic-bezier(.2,.8,.3,1), opacity .8s; }
+.bridge.docked .dockp { transform: none; opacity: 1; }
+.dockp .pl { width: 100%; height: 100%; }
+/* 星球圖（星圖和玻璃外共用）：叢林星＝綠色＋葉子斑塊＋溫泉白霧；未知＝黑影 */
+.pl { display: block; border-radius: 50%; position: relative; }
+.pl.jungle { background:
+    radial-gradient(18% 12% at 30% 38%, #4aa97a 60%, transparent 62%), radial-gradient(22% 14% at 66% 58%, #4aa97a 60%, transparent 62%), radial-gradient(14% 10% at 46% 74%, #4aa97a 60%, transparent 62%),
+    radial-gradient(circle at 35% 30%, #c8f2d6, #6fcf9b 55%, #3f9a6e);
+  box-shadow: inset -10px -8px 0 rgba(0,0,0,.12), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(127,240,220,.55); }
+.pl.jungle::after { content: ''; position: absolute; left: 56%; top: 30%; width: 14%; height: 9%; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); animation: steam 3s ease-in-out infinite; }
+@keyframes steam { 50% { transform: translateY(-20%) scale(1.25); opacity: .6; } }
+.pl.unknown { background: radial-gradient(circle at 35% 30%, #6a6890, #3d3b63 70%); box-shadow: inset -6px -5px 0 rgba(0,0,0,.18), 0 0 0 2px rgba(255,255,255,.15); }
+/* 跳躍：星星拉成光線、畫面閃一下 */
+.vista .warp { position: absolute; inset: -40%; opacity: 0; z-index: 1; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.0) 0 5deg, rgba(220,246,239,.9) 5deg 5.6deg, rgba(255,255,255,0) 5.6deg 11deg);
+  -webkit-mask: radial-gradient(circle, transparent 8%, #000 40%); mask: radial-gradient(circle, transparent 8%, #000 40%); }
+.bridge.jumping .warp { animation: warpGo 1.8s ease-in forwards; }
+.bridge.jumping .vista .stars { animation: none; opacity: 0; transition: opacity .3s; }
+.bridge.jumping .vista::after { content: ''; position: absolute; inset: 0; z-index: 4; background: #fff; animation: warpFlash 1.8s forwards; pointer-events: none; }
+@keyframes warpGo { 0% { opacity: 0; transform: scale(.3) rotate(0); } 30% { opacity: 1; } 85% { opacity: 1; transform: scale(1.6) rotate(8deg); } 100% { opacity: 0; transform: scale(2) rotate(10deg); } }
+@keyframes warpFlash { 0%, 75% { opacity: 0; } 85% { opacity: .9; } 100% { opacity: 0; } }
+
+/* 大螢幕：星圖（全息浮在操作台上） */
+.starmap { position: absolute; left: 22px; right: 22px; top: 356px; bottom: 156px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(80% 60% at 50% 45%, rgba(127,240,220,.16), transparent 70%), linear-gradient(#34335f, #403f74);
+  box-shadow: 0 0 0 2.5px var(--line), 0 0 0 7px #f6f3ff, 0 0 0 9.5px var(--line), 0 0 22px 8px rgba(127,240,220,.35); }
+.sm-head { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: 1.5px; color: var(--glow); border-bottom: 1px solid rgba(127,240,220,.3); }
+.sm-head b { font-weight: 700; color: rgba(220,246,239,.6); flex: 1; }
+.sm-head i { width: 6px; height: 6px; border-radius: 50%; background: var(--glow); opacity: .6; }
+.sm-field { position: absolute; left: 0; right: 0; top: 28px; bottom: 96px; }
+.sm-field::before { content: ''; position: absolute; inset: 0; opacity: .5;
+  background: radial-gradient(circle, #fff 1px, transparent 1.4px) 0 0 / 31px 27px, radial-gradient(circle, #ffd1dc 1px, transparent 1.4px) 13px 9px / 47px 41px; }
+.sm-orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sm-orbits ellipse { fill: none; stroke: rgba(127,240,220,.35); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.sm-orbits .route { stroke: var(--butter); stroke-width: 2; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; animation: routeRun .8s linear infinite; }
+@keyframes routeRun { to { stroke-dashoffset: -10; } }
+.ship { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; filter: drop-shadow(0 0 6px var(--glow)); transition: left 1.6s ease-in-out, top 1.6s ease-in-out; z-index: 2; }
+.pbtn { position: absolute; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translate(-50%, -50%); }
+.pbtn .pl { width: 40px; height: 40px; }
+.pbtn.big .pl { width: 54px; height: 54px; }
+.pbtn small { font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; padding: 2px 7px; border-radius: 8px; background: rgba(64,63,116,.7); }
+.pbtn .unk { top: 20px; font-size: 8px; }   /* 跟圖鑑同一個 UNKNOWN 章，放在星球黑影上 */
+.pbtn.on .pl { outline: 2px dashed var(--butter); outline-offset: 5px; animation: spin 14s linear infinite; }
+.pbtn.on small { background: var(--butter); color: var(--navy); }
+/* 選到的星球資料：螢幕下方一條 */
+.pcard { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 80px; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
+  background: rgba(246,243,255,.95); box-shadow: 0 0 0 2px var(--glow), 0 0 12px rgba(127,240,220,.5); }
+.pcard .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pcard b { font-size: 15px; font-weight: 900; color: var(--navy); }
+.pcard small { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.45; }
+.pcard .go { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: inherit; font-size: 15px; font-weight: 900; color: #fff;
+  background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--mint-dd); }
+.pcard .go:disabled { background: #e3e0f3; color: #9b95bd; box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 #c9c3e6; }
+/* 操作台桌緣：只是裝飾 */
+.desk-c { position: absolute; left: 0; right: 0; bottom: 96px; height: 46px; background: linear-gradient(#f6f3ff, #dcd2f7); border-top: 2.5px solid var(--line); }
+.desk-c i { position: absolute; top: 12px; }
+.desk-c .knob { left: 28px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #cfc3f2); box-shadow: 0 0 0 2px var(--line); }
+.desk-c .knob.r { left: auto; right: 28px; }
+.desk-c .keys { left: 70px; width: 90px; height: 14px; top: 16px; border-radius: 7px; box-shadow: 0 0 0 2px var(--line);
+  background: radial-gradient(circle, var(--pink) 3px, transparent 3.5px) 4px 50% / 18px 100%, #fff; }
+.desk-c .keys.r { left: auto; right: 70px; background: radial-gradient(circle, var(--glow) 3px, transparent 3.5px) 4px 50% / 18px 100%, #fff; animation: blink 2.4s infinite; }
+.desk-c .lever { left: 50%; width: 30px; height: 10px; margin-left: -15px; top: 18px; border-radius: 5px; background: var(--butter); box-shadow: 0 0 0 2px var(--line); }
+/* 房間的「外出」艙門按鈕（右下角，選單上方）；只在房間、不在擺設時出現；還沒停靠時灰掉 */
+.out-btn { position: absolute; right: 12px; bottom: 110px; z-index: 25; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+.out-btn .hatch { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.55); }
+.out-btn b { margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
+.out-btn.off .hatch { filter: grayscale(.8); opacity: .6; box-shadow: var(--candy); }
+.out-btn.off b { background: #b8b3d6; box-shadow: 0 2px 0 #9b95bd; }
+.phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .arranging) .out-btn { display: none; }

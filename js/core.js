@@ -243,6 +243,17 @@ export function newSave(now, seed = Date.now()) {
   };
 }
 
+// 12-11 控制台：星圖上的星球。第一版只開放叢林星，其他是 UNKNOWN（之後再加）。
+// state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
+export const PLANETS = {
+  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。' },
+};
+export function dockAt(s, id) {
+  if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };
+  s.docked = id;
+  return { ok: true };
+}
+
 export function serialize(state) { return JSON.stringify(state); }
 
 export function deserialize(text) {
