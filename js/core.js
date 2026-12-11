@@ -1,0 +1,536 @@
+// 鸚鵡蒐集：遊戲規則核心（不碰畫面，瀏覽器和 node 測試共用）
+// 數字來源：數值規劃.md（2026-12-10 使用者確認「先這麼做試試」）
+
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'birds-collection-save';   // 存在瀏覽器的名字，改了會讀不到舊存檔（需求 X3）
+
+export const MIN = 60 * 1000;
+export const HOUR = 60 * MIN;
+
+export const RULES = {
+  checkMin: 15 * MIN,             // 每 15～60 分鐘來訪檢查一次
+  checkMax: 60 * MIN,
+  countWeights: [20, 50, 25, 5],  // 一次來 0、1、2、3 隻的機率（%）
+  goodFoodWeights: [10, 45, 33, 12], // 有「好食物」時
+  stayMin: 60 * MIN,              // 停留 60～180 分鐘
+  stayMax: 180 * MIN,
+  favFurnitureBonus: 30 * MIN,
+  favFoodBonus: 30 * MIN,
+  longStay: 120 * MIN,            // 停超過 2 小時 +1 根羽毛
+  rareMultiplier: 2,
+  rareWeightGoodFood: 2,          // 有好食物時稀有鳥被抽到的權重 ×2
+  offlineCap: 24 * HOUR,          // 離開再久也只算 24 小時（需求 G5）
+  maxFoods: 2,                    // 房間最多放 2 盤食物
+  logSize: 50,
+};
+
+export const FOODS = {
+  seed:   { name: '基本飼料', lasts: 6 * HOUR, good: false, price: 0 },
+  millet: { name: '小米穗', lasts: 12 * HOUR, good: true, price: 15 },   // 價錢先抓大概（數值規劃.md），試玩再調
+};
+
+// 家具：place＝掛牆上或放地上；spots＝可以同時停幾隻
+// price＝商店價錢（羽毛；數值規劃.md：家具 50～300，一天約賺 80～150）；沒有 price＝還沒有圖，商店顯示「準備中」
+const SMALL = ['小型', '中小型'];   // 這批家具大小以中小型（玄鳳）為準（家具規劃.md）
+export const FURNITURE = {
+  perch:   { name: '浮空棚架', place: 'wall', spots: 2, price: 80 },
+  swing:   { name: '甜甜圈鞦韆', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
+  // rules：每個位子誰能玩（家具規劃.md）。sizes＝體型、species＝鳥種；不合的鳥只會站著不玩；only＝不合的鳥連站都不站
+  cupcake: { name: '杯子蛋糕屋', place: 'floor', spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
+  teacup:  { name: '茶杯食盆', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
+  ladder:  { name: '餅乾棒梯子', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
+  bath:    { name: '果凍浴盆', place: 'floor', spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
+};
+// 一開始送的家具（新存檔已經擺好）
+// 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
+export const SIZE_CLASSES = ['小型', '中小型', '中型', '大型', '超大型'];
+const spotRule = (id, i) => (FURNITURE[id].rules || [])[i] || null;
+export function canPlay(species, id, i) {
+  const r = spotRule(id, i), sp = SPECIES[species];
+  return !r || ((!r.sizes || r.sizes.includes(sp.sizeClass)) && (!r.species || r.species.includes(species)));
+}
+export const canStand = (species, id, i) => { const r = spotRule(id, i); return !r || !r.only || canPlay(species, id, i); };
+export const START_FURNITURE = { perch: 1, cupcake: 1 };
+// 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
+export const CABIN_STEP = 4, CABIN_MAX = 24;
+export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 200 + 100 * Math.round((s.cabin - CABIN_START) / CABIN_STEP);
+// 還沒擺出來的家具數量
+export const spareFurniture = (s, id) => (s.owned[id] || 0) - s.room.furniture.filter(f => f.id === id).length;
+// 房間自由擺放（12-11 使用者選，規則在 房間擺放.md）：家具記 x,y（房間座標：畫面中間那塊 390 寬的左上角是 0,0；
+// 整個房間 x 從 -155 到 545），flip＝左右翻轉。能不能放（重疊、蓋到舷窗）要看圖，由畫面那邊檢查；這裡只管數量上限。
+export const ROOM_CAP = { wall: 5, floor: 5 };
+export const placedCount = (s, place) => s.room.furniture.filter(f => FURNITURE[f.id] && FURNITURE[f.id].place === place).length;
+// 沒給位置時放的地方（也是舊存檔格子的位置）；畫面讀檔後會把重疊的挪開
+const SUGGEST = { w1: [292, 330], w2: [100, 548], w3: [248, 470], w4: [-78, 300], w5: [468, 300], f1: [200, 712], f2: [66, 680], f3: [330, 680], f4: [-78, 700], f5: [468, 700] };
+const suggestPos = (s, place) => {
+  const keys = Object.keys(SUGGEST).filter(k => (k[0] === 'w') === (place === 'wall'));
+  const k = keys.find(k => !s.room.furniture.some(f => f.x === SUGGEST[k][0] && f.y === SUGGEST[k][1])) || keys[0];
+  return { x: SUGGEST[k][0], y: SUGGEST[k][1] };
+};
+
+// 先放 4 種做規則測試；正式名單之後再定。hatch＝孵化要等多久（需求 H3：5 分鐘～4 小時，越稀有越久）
+// len、g＝真實全長、體重（品種資料.md）；size＝畫面大小（玄鳳＝1，體重比的立方根：縮成球時大小看體重）
+export const SPECIES = {
+  budgie: { name: '虎皮鸚鵡', short: '虎皮', intro: '來自澳洲草原，成群生活。喉嚨有一排黑色小點，公鳥鼻子上方是藍色。', len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
+  tiel:   { name: '玄鳳鸚鵡', short: '玄鳳', intro: '頭上有可以豎起來的冠羽，臉頰有橘色圓點；尾巴很長，約佔全身一半。', len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
+  love:   { name: '牡丹鸚鵡', short: '牡丹', intro: '圓圓胖胖、尾巴短，最喜歡和伴侶貼在一起。', len: '15 cm', g: '40–60 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
+  sun:    { name: '太陽鸚鵡', short: '太陽', intro: '全身像陽光一樣的黃橘色，叫聲很響亮。', len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', rare: true, needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
+};
+
+// ---------- 培育室（需求 H1～H5） ----------
+// 基因用「特徵」命名，不直接叫鳥名（使用者 12-10：好擴充、有驚喜）。
+// look＝試管的樣子：顏色 c、瓶子 vessel（tube 試管／flask 圓底瓶／vial 安瓿）、花紋 pattern、標籤圖示 emblem；
+// 顏色不夠用時靠瓶子、花紋、圖示組合區分（3×6×8 種以上）。畫法在 main.js vialSVG
+export const GENES = {
+  green: { name: '翠羽', look: { c: '#a6dc86', vessel: 'tube', pattern: 'dots', emblem: 'leaf' } },
+  crest: { name: '冠羽', look: { c: '#ffe08a', vessel: 'flask', pattern: 'swirl', emblem: 'crest' } },
+  peach: { name: '蜜桃', look: { c: '#ffb39a', vessel: 'vial', pattern: 'stripes', emblem: 'heart' } },
+};
+// 基本基因無限用（-1）；稀有基因（之後從星球拿）用一次少一個
+export const START_GENES = { green: -1, crest: -1, peach: -1 };
+// 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：牡丹＝綠身體＋蜜桃色臉
+export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'peach+peach': 'sun' };
+export const recipeKey = (a, b) => [a, b].sort().join('+');
+export const CABIN_START = 12;     // 宇宙艙一開始住得下幾隻（使用者 12-10 選「艙房有名額」；之後商店可擴建）
+export const FAIL_FEATHERS = 3;     // 第一次試出失敗組合給的羽毛（同一組再試不給，避免刷羽毛）
+
+// 花色基因（花色資料.md）：每組抽一個，w＝權重；顏色在 art.js
+export const COLOR_GENES = {
+  tiel: {
+    body: [{ id: 'normal', name: '灰', w: 50 }, { id: 'cinnamon', name: '肉桂', w: 20 }, { id: 'silver', name: '銀', w: 12 }, { id: 'fallow', name: '淡褐', w: 8 }, { id: 'lutino', name: '黃化', w: 10 }],
+    face: [{ id: 'normal', name: '', w: 60 }, { id: 'pastel', name: '淡黃臉', w: 15 }, { id: 'ycheek', name: '黃頰', w: 10 }, { id: 'white', name: '白面', w: 15 }],
+    pied: .25, pearl: .2,
+  },
+  // 虎皮（12-10）：底色、深淺、特殊色、翅膀稀釋各抽一個；其他是有／沒有。
+  // 使用者家的三隻：黃虎皮＝綠＋派特（抽到「大片派特」樣式）、白＋淺藍＝藍＋淡翅、白虎皮＝藍＋雙亮片
+  budgie: {
+    // 12-10 使用者：虎皮是繽紛的鳥，玩家可能只孵兩三隻，不要老是孵出綠黃色 → 顯眼的花色機率調高
+    base: [{ id: 'green', name: '綠', w: 45 }, { id: 'blue', name: '藍', w: 55 }],
+    shade: [{ id: 'light', w: 50 }, { id: 'mid', w: 30 }, { id: 'dark', w: 20 }],
+    tone: [{ id: 'normal', w: 64 }, { id: 'grey', w: 18 }, { id: 'violet', w: 18 }],
+    wing: [{ id: 'normal', name: '', w: 48 }, { id: 'greywing', name: '灰翅', w: 16 }, { id: 'clearwing', name: '淡翅', w: 18 }, { id: 'dilute', name: '稀釋', w: 18 }],
+    spangle: [{ id: 0, w: 68 }, { id: 1, w: 18 }, { id: 2, w: 14 }],   // 1＝亮片、2＝雙亮片（全身白或黃、黑眼）
+    opaline: .3, cinnamon: .2, yface: .4, ino: .12, pied: .32,          // yface 只對藍系有用
+  },
+};
+export const DEFAULT_COLORS = { body: 'normal', face: 'normal', pied: false, pearl: false, seed: 7 };
+// 虎皮的原色（綠、淺、一般）。舊存檔的虎皮沒有這些欄位，照這個補
+export const BUDGIE_DEFAULT = { base: 'green', shade: 'light', tone: 'normal', wing: 'normal', spangle: 0, opaline: false, cinnamon: false, yface: false, ino: false, pied: false };
+export const budgieGenes = c => ({ ...BUDGIE_DEFAULT, ...Object.fromEntries(Object.entries(c || {}).filter(([k]) => k in BUDGIE_DEFAULT || k === 'seed')) });
+
+// 圖鑑：記下這隻鳥的花色
+export function addSeenColor(s, b, at) {
+  const m = (s.seenColors[b.species] = s.seenColors[b.species] || {}), n = colorName(b.species, b.colors);
+  if (!(n in m)) m[n] = at;
+}
+// 這個品種一共有幾種花色（不同名字的數量；還沒有花色資料的品種＝1）
+const countCache = {};
+export function colorCount(species) {
+  if (species in countCache) return countCache[species];
+  const g = COLOR_GENES[species]; let n = 1;
+  if (species === 'tiel') n = g.body.length * g.face.length * 4;
+  else if (species === 'budgie') n = budgieTable().prob.size;
+  return (countCache[species] = n);
+}
+
+export function rollColors(s, species) {
+  const g = COLOR_GENES[species], c = { ...DEFAULT_COLORS, seed: Math.floor(nextRandom(s) * 1e9) };
+  if (!g) return c;
+  if (species === 'budgie') {
+    const pick = list => pickWeighted(s, list, x => x.w).id, yes = p => nextRandom(s) < p;
+    const b = { seed: c.seed, base: pick(g.base), shade: pick(g.shade), tone: pick(g.tone), wing: pick(g.wing), spangle: pick(g.spangle),
+      opaline: yes(g.opaline), cinnamon: yes(g.cinnamon), yface: yes(g.yface), ino: yes(g.ino), pied: yes(g.pied) };
+    if (b.base !== 'blue') b.yface = false;
+    return b;
+  }
+  c.body = pickWeighted(s, g.body, x => x.w).id;
+  c.face = pickWeighted(s, g.face, x => x.w).id;
+  c.pied = nextRandom(s) < g.pied;
+  c.pearl = nextRandom(s) < g.pearl;
+  return c;
+}
+// 花色名字。玄鳳：黃化＋白面＝白化。虎皮照真實叫法：黃化／白子、蕾絲翅（ino＋肉桂）、彩虹（藍＋黃臉＋歐泊＋淡翅）、雙亮片
+const SHADE_NAME = { green: { light: '淺綠', mid: '深綠', dark: '橄欖綠' }, blue: { light: '天藍', mid: '鈷藍', dark: '紫藍' } };
+export function colorName(species, c) {
+  const g = COLOR_GENES[species]; if (!g) return '原色';
+  if (species === 'budgie') {
+    const b = budgieGenes(c), blue = b.base === 'blue', pied = b.pied ? '派特' : '';
+    if (b.ino) return (b.cinnamon ? '蕾絲翅' : '') + (blue ? '白子' : '黃化');
+    if (b.spangle === 2) return (b.yface && blue ? '黃臉' : '') + '雙亮片' + (blue ? '白' : '黃') + pied;
+    if (blue && b.yface && b.opaline && b.wing === 'clearwing') return '彩虹' + (b.spangle ? '亮片' : '') + pied;
+    const col = b.tone === 'grey' ? (blue ? '灰' : '灰綠') : b.tone === 'violet' ? '紫羅蘭' : SHADE_NAME[b.base][b.shade];
+    const n = (blue && b.yface ? '黃臉' : '') + col + (g.wing.find(x => x.id === b.wing) || g.wing[0]).name
+      + (b.opaline ? '歐泊' : '') + (b.spangle ? '亮片' : '') + (b.cinnamon ? '肉桂' : '') + pied;
+    return n === '淺綠' ? '原色' : n;
+  }
+  const body = g.body.find(x => x.id === c.body) || g.body[0], face = g.face.find(x => x.id === c.face) || g.face[0];
+  const mark = (c.pearl ? '珍珠' : '') + (c.pied ? '派特' : '');
+  if (body.id === 'lutino' && face.id === 'white') return '白化' + mark;
+  return (face.name + (body.id === 'normal' ? '' : body.name) + mark) || '原色';
+}
+
+// 虎皮：列出所有基因組合，算出每個花色名字實際孵出的機率；稀有度照名字分，再加特殊名字的最低稀有度（孵出的鳥約 37% 常見、40% 少見、16% 稀有、7% 很稀有）
+let budgieCache = null;
+function budgieTable() {
+  if (budgieCache) return budgieCache;
+  const g = COLOR_GENES.budgie, prob = new Map(), W = l => { const t = l.reduce((n, x) => n + x.w, 0); return l.map(x => [x.id, x.w / t]); }, TF = p => [[false, 1 - p], [true, p]];
+  for (const [base, a] of W(g.base)) for (const [shade, b] of W(g.shade)) for (const [tone, c] of W(g.tone)) for (const [wing, d] of W(g.wing)) for (const [spangle, e] of W(g.spangle))
+    for (const [opaline, f] of TF(g.opaline)) for (const [cinnamon, h] of TF(g.cinnamon)) for (const [yface, i] of TF(base === 'blue' ? g.yface : 0)) for (const [ino, j] of TF(g.ino)) for (const [pied, k] of TF(g.pied)) {
+      const p = a * b * c * d * e * f * h * i * j * k; if (!p) continue;
+      const n = colorName('budgie', { base, shade, tone, wing, spangle, opaline, cinnamon, yface, ino, pied }); prob.set(n, (prob.get(n) || 0) + p);
+    }
+  const sorted = [...prob].sort((x, y) => y[1] - x[1]), rank = new Map(); let acc = 0;
+  for (const [n, p] of sorted) { rank.set(n, acc < .62 ? '常見' : acc < .8 ? '少見' : acc < .93 ? '稀有' : '很稀有'); acc += p; }
+  return (budgieCache = { prob, rank });
+}
+// 特殊名字底下包了很多組合，照機率會被算成常見；照一般印象給最低稀有度
+const RARITY_ORDER = ['常見', '少見', '稀有', '很稀有'], BUDGIE_FLOOR = [[/蕾絲翅|彩虹/, '稀有'], [/白子|黃化|雙亮片/, '少見']];
+const budgieRarity = name => { let r = budgieTable().rank.get(name) || '很稀有';
+  for (const [re, min] of BUDGIE_FLOOR) if (re.test(name) && RARITY_ORDER.indexOf(min) > RARITY_ORDER.indexOf(r)) r = min;
+  return r; };
+// 稀有度：各基因機率相乘
+export function colorRarity(species, c) {
+  const g = COLOR_GENES[species]; if (!g) return '常見';
+  const pr = (list, id) => (list.find(x => x.id === id) || list[0]).w / list.reduce((n, x) => n + x.w, 0), yn = (v, p) => v ? p : 1 - p;
+  let p;
+  if (species === 'budgie') return budgieRarity(colorName('budgie', c));
+  p = pr(g.body, c.body) * pr(g.face, c.face) * yn(c.pied, g.pied) * yn(c.pearl, g.pearl);
+  return p > .1 ? '常見' : p > .03 ? '少見' : p > .008 ? '稀有' : '很稀有';
+}
+
+// ---------- 亂數（存在存檔裡，同一個存檔重算結果一樣） ----------
+export function nextRandom(state) {
+  let t = (state.rng = (state.rng + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const randInt = (s, a, b) => a + Math.floor(nextRandom(s) * (b - a + 1));
+function pickWeighted(s, items, weightOf) {
+  const total = items.reduce((n, x) => n + weightOf(x), 0);
+  let r = nextRandom(s) * total;
+  for (const x of items) { r -= weightOf(x); if (r < 0) return x; }
+  return items[items.length - 1];
+}
+
+// ---------- 存檔 ----------
+export function newSave(now, seed = Date.now()) {
+  return {
+    version: SAVE_VERSION,
+    rng: seed >>> 0,
+    createdAt: now,
+    lastTick: now,
+    nextCheck: now + RULES.checkMin,
+    feathers: 0,
+    nextUid: 1,
+    room: { furniture: [], foods: [] },
+    visitors: [],
+    drops: [],
+    seen: {},
+    log: [],
+    genes: { ...START_GENES },
+    incubator: null,      // { a, b, species, startAt, readyAt }
+    birds: [],            // 宇宙艙的鸚鵡：{ uid, species, colors, bornAt }
+    cabin: CABIN_START,   // 艙房名額
+    owned: { ...START_FURNITURE },   // 買了的家具數量（擺出來的也算）
+    departed: [],         // 送走的鳥（需求 C4：找新家 home／鳥鳥樂園 park，不是放生或棄養）：鳥的資料＋ way、at、postcardAt
+    // 居住地（需求 C2、C3：星球的廢棄太空站改造後才有）做星球時再加
+    recipes: {},          // 試過的組合：'a+b' → 品種 id 或 'fail'
+    seenColors: {},       // 圖鑑：每種鳥收集到的花色 { 品種: { 花色名: 第一次孵出的時間 } }
+    seenFurniture: {},    // 圖鑑：放過的家具 { 家具 id: 第一次放的時間 }
+  };
+}
+
+export function serialize(state) { return JSON.stringify(state); }
+
+export function deserialize(text) {
+  let s;
+  try { s = JSON.parse(text); } catch { return { ok: false, reason: '存檔壞掉了，讀不出來' }; }
+  if (!s || typeof s !== 'object') return { ok: false, reason: '存檔格式不對' };
+  if (s.version > SAVE_VERSION) return { ok: false, reason: '存檔是比較新的版本，請更新遊戲' };
+  for (const k of ['room', 'visitors', 'drops', 'seen', 'log']) if (!(k in s)) return { ok: false, reason: '存檔缺少資料：' + k };
+  // 舊格式補齊（以後版本升級也寫在這裡）
+  // 12-10：加了「位子」，舊的鳥和羽毛當作第 0 個位子
+  for (const x of [...s.visitors, ...s.drops]) if (x.spot === undefined) x.spot = 0;
+  // 12-10：基因從鳥名改成特徵名（虎皮→翠羽、玄鳳→冠羽、牡丹→蜜桃），試過的組合照新配方重算
+  if (s.genes && Object.keys(s.genes).some(k => !GENES[k])) {
+    const map = { budgie: 'green', tiel: 'crest', love: 'peach' };
+    s.genes = { ...START_GENES };
+    const rec = {};
+    for (const k of Object.keys(s.recipes || {})) { const [a, b] = k.split('+').map(x => map[x]); if (a && b) rec[recipeKey(a, b)] = RECIPES[recipeKey(a, b)] || 'fail'; }
+    s.recipes = rec;
+    if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
+  }
+  // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
+  if (!s.owned) { s.owned = { ...START_FURNITURE }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
+  // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
+  if (s.birds && s.cabin === undefined) { s.cabin = CABIN_START; s.departed = []; }
+  // 12-10：還沒有星球前做過「送去星球」，改成送到鳥鳥樂園（需求 C2：沒有居住地不能送去星球）
+  if (s.planetBirds) { s.departed = [...(s.departed || []), ...s.planetBirds.map(b => ({ ...b, way: 'park', at: b.sentAt }))]; delete s.planetBirds; }
+  // 12-10：加了培育室。舊存檔裡來過的鳥都算已經孵出來的（每種一隻，原色）；正在房間的鳥對到名單上
+  if (!s.birds) {
+    s.genes = { ...START_GENES }; s.incubator = null; s.birds = []; s.recipes = {}; s.cabin = CABIN_START; s.departed = [];
+    const born = s.createdAt || 0;
+    for (const v of s.visitors) {
+      if (!SPECIES[v.species]) continue;
+      const b = { uid: s.nextUid++, species: v.species, colors: { ...DEFAULT_COLORS }, bornAt: born };
+      s.birds.push(b); v.birdUid = b.uid;
+    }
+    for (const sp of Object.keys(s.seen)) if (SPECIES[sp] && !s.birds.some(b => b.species === sp)) s.birds.push({ uid: s.nextUid++, species: sp, colors: { ...DEFAULT_COLORS }, bornAt: born });
+  }
+  // 12-11：格子改自由擺放。舊格子換成那格的位置；沒位置的給一個；已經沒有的家具（例如試做過的船艙固定位置）、
+  // 超過數量上限的就收掉，上面的鳥直接離開、地上的羽毛直接算進羽毛數
+  const count = { wall: 0, floor: 0 };
+  for (const f of [...s.room.furniture]) {
+    const F = FURNITURE[f.id];
+    if (F && f.x === undefined) { const p = SUGGEST[f.slot] && (f.slot[0] === 'w') === (F.place === 'wall') ? { x: SUGGEST[f.slot][0], y: SUGGEST[f.slot][1] } : suggestPos(s, F.place); f.x = p.x; f.y = p.y; }
+    delete f.slot;
+    const ok = F && ++count[F.place] <= ROOM_CAP[F.place];
+    if (ok) continue;
+    s.room.furniture = s.room.furniture.filter(x => x !== f);
+    s.visitors = s.visitors.filter(v => v.furnitureUid !== f.uid);
+    for (const d of s.drops.filter(d => d.furnitureUid === f.uid)) s.feathers += d.feathers;
+    s.drops = s.drops.filter(d => d.furnitureUid !== f.uid);
+  }
+  // 12-10：圖鑑。從名單、送走的鳥、房間的家具補回來（放最後：上面的舊格式都轉好了）
+  if (!s.seenColors) {
+    s.seenColors = {}; s.seenFurniture = {};
+    for (const b of [...s.birds, ...s.departed]) addSeenColor(s, b, b.bornAt || 0);
+    for (const f of s.room.furniture) if (!(f.id in s.seenFurniture)) s.seenFurniture[f.id] = s.createdAt || 0;
+  }
+  return { ok: true, state: s };
+}
+
+// ---------- 小工具 ----------
+const uid = s => s.nextUid++;
+function log(s, at, text) { s.log.push({ at, text }); if (s.log.length > RULES.logSize) s.log.shift(); }
+export function activeFoods(s, t) { return s.room.foods.filter(f => f.placedAt <= t && t < f.placedAt + FOODS[f.id].lasts); }
+// 空著的位子：[{ f: 家具, spot: 第幾個位子 }]
+export function freeSpots(s) {
+  const used = new Set(s.visitors.map(v => v.furnitureUid + ':' + v.spot)), out = [];
+  for (const f of s.room.furniture) for (let i = 0; i < (FURNITURE[f.id].spots || 1); i++) if (!used.has(f.uid + ':' + i)) out.push({ f, spot: i });
+  return out;
+}
+export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[f.id].spots || 1), 0);
+// 完全沒有鳥的家具
+export const freeFurniture = s => s.room.furniture.filter(f => !s.visitors.some(v => v.furnitureUid === f.uid));
+
+// 可以來玩的鳥：名單上、現在沒在房間、條件符合（稀有鳥要特定家具＋食物）
+export function eligibleBirds(s, t) {
+  const ok = new Set(eligibleSpecies(s, t)), busy = new Set(s.visitors.map(v => v.birdUid));
+  return s.birds.filter(b => ok.has(b.species) && !busy.has(b.uid));
+}
+
+export function eligibleSpecies(s, t) {
+  const foods = activeFoods(s, t).map(f => f.id);
+  const furn = s.room.furniture.map(f => f.id);
+  return Object.keys(SPECIES).filter(id => {
+    const n = SPECIES[id].needs;
+    return !n || ((!n.furniture || furn.includes(n.furniture)) && (!n.food || foods.includes(n.food)));
+  });
+}
+
+export function feathersFor(v) {
+  const sp = SPECIES[v.species];
+  let n = 1;
+  if (v.leaveAt - v.arrivedAt > RULES.longStay) n++;
+  if (v.favFurniture) n++;
+  if (v.favFood) n++;
+  if (sp.rare) n *= RULES.rareMultiplier;
+  return n;
+}
+
+// ---------- 時間往前走：補算來訪、離開 ----------
+function leave(s, v) {
+  s.visitors = s.visitors.filter(x => x !== v);
+  const feathers = feathersFor(v);
+  s.drops.push({ uid: uid(s), furnitureUid: v.furnitureUid, spot: v.spot, species: v.species, feathers, at: v.leaveAt });
+  log(s, v.leaveAt, `${SPECIES[v.species].name}離開了，留下 ${feathers} 根羽毛`);
+}
+
+function visitCheck(s, t) {
+  const foods = activeFoods(s, t);
+  if (!foods.length) return 0;
+  const good = foods.some(f => FOODS[f.id].good);
+  const weights = good ? RULES.goodFoodWeights : RULES.countWeights;
+  let count = pickWeighted(s, [0, 1, 2, 3], n => weights[n]);
+  const free = freeSpots(s);
+  const pool = eligibleBirds(s, t);
+  count = Math.min(count, free.length, pool.length);
+  for (let i = 0; i < count; i++) {
+    const { f: spot, spot: spotIndex } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
+    const fits = pool.filter(b => canStand(b.species, spot.id, spotIndex));   // 有體型限制的位子，只有合的鳥會來站
+    if (!fits.length) continue;
+    const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight * (good && SPECIES[b.species].rare ? RULES.rareWeightGoodFood : 1));
+    pool.splice(pool.indexOf(bird), 1);
+    const species = bird.species, sp = SPECIES[species];
+    const favFurniture = spot.id === sp.favFurniture;
+    const favFood = foods.some(f => f.id === sp.favFood);
+    let stay = randInt(s, RULES.stayMin, RULES.stayMax);
+    if (favFurniture) stay += RULES.favFurnitureBonus;
+    if (favFood) stay += RULES.favFoodBonus;
+    s.visitors.push({ uid: uid(s), birdUid: bird.uid, species, furnitureUid: spot.uid, spot: spotIndex, arrivedAt: t, leaveAt: t + stay, favFurniture, favFood });
+    log(s, t, `${sp.name}來了`);
+  }
+  return count;
+}
+
+export function simulate(s, now) {
+  if (!(now > s.lastTick)) return s;                 // 時鐘往回調：不動
+  const start = Math.max(s.lastTick, now - RULES.offlineCap);
+  if (s.nextCheck < start) s.nextCheck = start;      // 超過 24 小時的部分不補算來訪
+  for (;;) {
+    const next = s.visitors.reduce((m, v) => (v.leaveAt < m.leaveAt ? v : m), { leaveAt: Infinity });
+    const t = Math.min(next.leaveAt, s.nextCheck);
+    if (t > now) break;
+    if (next.leaveAt <= s.nextCheck) { leave(s, next); continue; }   // 同時發生：先離開，空出位子
+    visitCheck(s, t);
+    s.nextCheck = t + randInt(s, RULES.checkMin, RULES.checkMax);
+  }
+  s.lastTick = now;
+  return s;
+}
+
+// ---------- 玩家操作（都先把時間補到現在） ----------
+// pos＝{ x, y, flip }（畫面先檢查過不會重疊）；不給就放在預設的位置
+export function placeFurniture(s, id, now, pos) {
+  if (!FURNITURE[id]) return { ok: false, reason: '沒有這件家具' };
+  const place = FURNITURE[id].place;
+  if (placedCount(s, place) >= ROOM_CAP[place]) return { ok: false, reason: place === 'wall' ? '牆上已經放滿了' : '地上已經放滿了' };
+  if (spareFurniture(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '，商店可以買' };
+  simulate(s, now);
+  const p = pos || suggestPos(s, place);
+  const f = { uid: uid(s), id, x: p.x, y: p.y };
+  if (p.flip) f.flip = true;
+  s.room.furniture.push(f);
+  if (!(id in s.seenFurniture)) s.seenFurniture[id] = now;
+  return { ok: true, uid: f.uid };
+}
+
+// 商店（12-10）：買家具（放進背包，到房間「擺設」再放）、擴建艙房
+export function buyFurniture(s, id, now) {
+  const f = FURNITURE[id];
+  if (!f) return { ok: false, reason: '沒有這件家具' };
+  if (!f.price) return { ok: false, reason: '還在準備中' };
+  simulate(s, now);
+  if (s.feathers < f.price) return { ok: false, reason: '羽毛不夠' };
+  s.feathers -= f.price; s.owned[id] = (s.owned[id] || 0) + 1;
+  log(s, now, '買了' + f.name);
+  return { ok: true };
+}
+export function expandCabin(s, now) {
+  const p = cabinPrice(s);
+  if (p === null) return { ok: false, reason: '艙房已經擴建到最大了' };
+  simulate(s, now);
+  if (s.feathers < p) return { ok: false, reason: '羽毛不夠' };
+  s.feathers -= p; s.cabin = Math.min(CABIN_MAX, s.cabin + CABIN_STEP);
+  log(s, now, '艙房擴建到 ' + s.cabin + ' 隻');
+  return { ok: true };
+}
+
+// 移動、翻轉（上面的鳥跟著家具走）
+export function moveFurniture(s, furnitureUid, pos) {
+  const f = s.room.furniture.find(x => x.uid === furnitureUid);
+  if (!f) return { ok: false, reason: '找不到這件家具' };
+  f.x = pos.x; f.y = pos.y;
+  if (pos.flip) f.flip = true; else delete f.flip;
+  return { ok: true };
+}
+
+export function removeFurniture(s, furnitureUid, now) {
+  simulate(s, now);
+  if (s.visitors.some(v => v.furnitureUid === furnitureUid)) return { ok: false, reason: '有鳥在上面，等牠離開再收' };
+  const before = s.room.furniture.length;
+  s.room.furniture = s.room.furniture.filter(f => f.uid !== furnitureUid);
+  return before === s.room.furniture.length ? { ok: false, reason: '找不到這件家具' } : { ok: true };
+}
+
+export function placeFood(s, id, now) {
+  if (!FOODS[id]) return { ok: false, reason: '沒有這種食物' };
+  simulate(s, now);
+  if (s.feathers < FOODS[id].price) return { ok: false, reason: '羽毛不夠' };
+  s.feathers -= FOODS[id].price;
+  s.room.foods = activeFoods(s, now);                // 吃完的盤子收掉
+  if (s.room.foods.length >= RULES.maxFoods) {       // 滿了：換掉最快吃完的那盤
+    s.room.foods.sort((a, b) => (a.placedAt + FOODS[a.id].lasts) - (b.placedAt + FOODS[b.id].lasts));
+    s.room.foods.shift();
+  }
+  s.room.foods.push({ uid: uid(s), id, placedAt: now });
+  return { ok: true };
+}
+
+export function collectDrop(s, dropUid, now) {
+  simulate(s, now);
+  const d = s.drops.find(x => x.uid === dropUid);
+  if (!d) return { ok: false, reason: '羽毛已經收過了' };
+  s.drops = s.drops.filter(x => x !== d);
+  s.feathers += d.feathers;
+  return { ok: true, feathers: d.feathers };
+}
+
+export function collectAll(s, now) {
+  simulate(s, now);
+  const n = s.drops.reduce((a, d) => a + d.feathers, 0);
+  s.feathers += n;
+  s.drops = [];
+  return { ok: true, feathers: n };
+}
+
+// ---------- 培育室操作 ----------
+// 選兩個基因融合：有配方 → 開始孵蛋；沒有配方 → 失敗（第一次給一點羽毛），基因不扣
+export function startIncubation(s, a, b, now) {
+  simulate(s, now);
+  if (s.incubator) return { ok: false, reason: '培育機裡已經有蛋了' };
+  if (s.birds.length >= s.cabin) return { ok: false, full: true, reason: '艙房住滿了，先送一隻到星球' };
+  for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因' };
+  if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
+  const key = recipeKey(a, b), species = RECIPES[key];
+  if (!species) {
+    const first = s.recipes[key] !== 'fail';
+    s.recipes[key] = 'fail';
+    const feathers = first ? FAIL_FEATHERS : 0;
+    s.feathers += feathers;
+    return { ok: true, fail: true, feathers };
+  }
+  for (const g of [a, b]) if (s.genes[g] > 0) s.genes[g]--;      // 稀有基因用一次少一個
+  s.incubator = { a, b, species, startAt: now, readyAt: now + SPECIES[species].hatch };
+  return { ok: true, fail: false, readyAt: s.incubator.readyAt };
+}
+
+export const eggReady = (s, now) => !!s.incubator && now >= s.incubator.readyAt;
+
+// 孵化：蛋好了才能孵；孵出來的鳥加入名單（之後會到房間玩）
+export function hatch(s, now) {
+  simulate(s, now);
+  if (!s.incubator) return { ok: false, reason: '培育機是空的' };
+  if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好' };
+  const { a, b, species } = s.incubator;
+  const bird = { uid: uid(s), species, colors: rollColors(s, species), bornAt: now };
+  s.birds.push(bird);
+  addSeenColor(s, bird, now);
+  s.recipes[recipeKey(a, b)] = species;
+  if (!(species in s.seen)) s.seen[species] = now;
+  s.incubator = null;
+  log(s, now, `孵出了${colorName(species, bird.colors)}${SPECIES[species].name}`);
+  return { ok: true, bird };
+}
+
+// 送走（需求 C4）：找新家（宇宙郵差帶到愛鳥家庭，約一天後寄明信片回來）或鳥鳥樂園（和同伴一起生活）。
+// 都不是放生、棄養；圖鑑紀錄保留。不給羽毛（避免一直孵一直送刷羽毛）。在房間玩的要等牠離開
+export const DEPART_WAYS = { home: '找新家', park: '鳥鳥樂園' };
+export const POSTCARD_DELAY = 24 * HOUR;
+export function sendAway(s, birdUid, way, now) {
+  simulate(s, now);
+  if (!DEPART_WAYS[way]) return { ok: false, reason: '沒有這種送法' };
+  const b = s.birds.find(x => x.uid === birdUid);
+  if (!b) return { ok: false, reason: '找不到這隻鳥' };
+  if (s.visitors.some(v => v.birdUid === birdUid)) return { ok: false, reason: '牠正在房間玩，等牠離開再送' };
+  s.birds = s.birds.filter(x => x !== b);
+  const d = { ...b, way, at: now };
+  if (way === 'home') d.postcardAt = now + POSTCARD_DELAY;
+  s.departed.push(d);
+  log(s, now, way === 'home' ? `${SPECIES[b.species].name}跟著郵差去新家了` : `${SPECIES[b.species].name}到鳥鳥樂園和同伴一起生活了`);
+  return { ok: true };
+}
+// 已經寄到的明信片（找新家的鳥，一天後）
+export const postcards = (s, now) => s.departed.filter(d => d.way === 'home' && d.postcardAt <= now);

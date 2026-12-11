@@ -1,0 +1,515 @@
+/* 鸚鵡蒐集：遊戲畫面樣式（來源：style-mockups/v7-介面小樣.html，12-10 使用者同意的方向） */
+
+  :root {
+    --ink: #6b4a3f;  --ink-soft: #a5867a;
+    --navy: #4a4a7a; --space: #3b3a6b;
+    --pink: #f7a8bb; --pink-d: #e88aa1; --pink-dd: #d27590; --pink-l: #fde3ea;
+    --mint: #8fdccb; --mint-d: #5fc1ad; --mint-dd: #45a693; --mint-l: #dcf6ef; --glow: #7ff0dc;
+    --lav: #cfc3f2; --lav-d: #a99ae0; --lav-l: #efeafd;
+    --butter: #ffe59a; --butter-d: #f4c562;
+    --plate: linear-gradient(#ffffff, #f5f1ff);
+    /* 「糖果」層次：外框色 → 白內線 → 下方陰影 */
+    --candy: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(169,154,224,.25), 0 3px 0 var(--lav-d), 0 8px 16px rgba(59,58,107,.18);
+    /* 房間牆上物件「手繪」畫法（12-11，跟 AI 畫的家具同一家）：偏紫咖啡描邊＋平塗＋一層硬陰影＋白亮光，影子小、往右下 */
+    --line: #6b4a5f; --line-w: 2.5px;
+    --wall-shade: inset 0 -5px 0 #dcd3f6;                 /* 物件下緣一層硬陰影 */
+    --wall-drop: 3px 4px 0 rgba(122,104,190,.22);          /* 貼在牆上的小影子 */
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #2f2e57; font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; color: var(--ink); }
+  .phone { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--lav-l); }
+  .phone button { font: inherit; }
+
+  /* ================= 船艙 ================= */
+  /* 牆：大塊圓角面板＋四角小鉚釘（12-11：直條紋像壁紙，改成船艙面板；顏色不變） */
+  .wall { position: absolute; inset: 0 0 250px 0;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2798%27%20height%3D%27148%27%3E%3Crect%20x%3D%272.5%27%20y%3D%272.5%27%20width%3D%2793%27%20height%3D%27143%27%20rx%3D%2713%27%20fill%3D%27%23f6f2ff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%23dcd3f7%27%20stroke-width%3D%272.5%27%2F%3E%3Cpath%20d%3D%27M8%20138h82%27%20stroke%3D%27%23e2daf9%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%2F%3E%3Cg%20fill%3D%27%23e6dffb%27%20stroke%3D%27%23cdc1f1%27%20stroke-width%3D%271.3%27%3E%3Ccircle%20cx%3D%2713%27%20cy%3D%2713%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2785%27%20cy%3D%2713%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2713%27%20cy%3D%27126%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2785%27%20cy%3D%27126%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 0 -40px / 98px 148px, linear-gradient(#f3efff, #ebe5fd 60%, #e4dcfb); }
+  /* 牆上通風口：三條圓角橫槽（跟牆上物件同一種描邊） */
+  .vent { position: absolute; width: 58px; height: 40px; padding: 7px 8px; border-radius: 12px; display: grid; gap: 4px;
+    background: #f7f4ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
+  .vent i { border-radius: 4px; background: #8e84c4; box-shadow: inset 0 2px 0 #6f65a8; }
+  /* 天花板燈條 */
+  .ceil { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: linear-gradient(#c9bdf0, #ddd4f8); }
+  .ceil::after { content: ''; position: absolute; left: 40px; right: 40px; top: 10px; height: 4px; border-radius: 0 0 4px 4px;
+    background: #fff; box-shadow: 0 0 10px 3px #fff, 0 0 30px 8px rgba(255,255,255,.7); }
+  /* 牆和地板交界的發光線 */
+  .wall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
+    background: linear-gradient(#d7cdf5, #c5b8ee); border-top: 2px solid #fff; }
+  .seam { position: absolute; left: 0; right: 0; bottom: 246px; height: 3px; background: var(--glow);
+    box-shadow: 0 0 6px 1px var(--glow), 0 0 18px 4px rgba(127,240,220,.45); }
+  /* 地板：大塊甲板（圓角＋鉚釘）＋靠牆一條淡紫防滑帶（12-11：小方磚像浴室磁磚；顏色不變） */
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 246px;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27156%27%20height%3D%27123%27%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%27152%27%20height%3D%27119%27%20rx%3D%2716%27%20fill%3D%27%23e6f8f3%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%23fff%27%20stroke-width%3D%273%27%2F%3E%3Cpath%20d%3D%27M12%20112h132%27%20stroke%3D%27%23bfe6dc%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.7%27%2F%3E%3Cg%20fill%3D%27%23d3f0e8%27%20stroke%3D%27%23a8dccf%27%20stroke-width%3D%271.3%27%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%2714%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27142%27%20cy%3D%2714%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%27105%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27142%27%20cy%3D%27105%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") -40px 20px / 156px 123px, linear-gradient(#d9f3ec, #c7ebe2); }
+  .floor::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 0%, rgba(255,255,255,.75), transparent 60%); }
+  .floor::after { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 11px;
+    background: repeating-linear-gradient(-45deg, #d6ccf6 0 7px, #f3effd 7px 14px); box-shadow: 0 2px 0 rgba(169,154,224,.35); }
+
+  /* 舷窗：金屬雙圈＋螺絲＋星空＋星球（慢慢飄） */
+  .port { position: absolute; left: 22px; top: 152px; width: 150px; height: 150px; border-radius: 50%;
+    background: #f4f0ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
+  .port::before { content: ''; position: absolute; left: 16px; top: 10px; width: 34px; height: 14px; border-radius: 50%; border-top: 4px solid #fff; transform: rotate(-38deg); }   /* 外框白亮光 */
+  .port .glass { position: absolute; inset: 11px; border-radius: 50%; overflow: hidden; border: var(--line-w) solid var(--line); box-shadow: inset 0 6px 0 rgba(0,0,0,.18);
+    background: radial-gradient(circle at 30% 30%, #6f6ab8, #3b3a6b 70%); }
+  .stars { position: absolute; inset: -40px; animation: drift 40s linear infinite;
+    background:
+      radial-gradient(circle, #fff 1.2px, transparent 1.8px) 0 0 / 23px 29px,
+      radial-gradient(circle, #ffe9a8 1px, transparent 1.6px) 11px 7px / 37px 31px,
+      radial-gradient(circle, #ffd1dc 1.4px, transparent 2px) 5px 19px / 53px 41px; }
+  @keyframes drift { to { transform: translate(-46px, 23px); } }
+  .planet { position: absolute; left: 62px; top: 24px; width: 46px; height: 46px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c8f2d6, #6fcf9b 60%, #4aa97a); box-shadow: inset -6px -4px 0 rgba(0,0,0,.12); }
+  .planet::after { content: ''; position: absolute; left: -12px; top: 18px; width: 70px; height: 12px; border-radius: 50%; border: 3px solid #ffe59a; transform: rotate(-16deg); clip-path: inset(50% 0 0 0); }
+  .port .shine { position: absolute; left: 30px; top: 26px; width: 36px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.35); transform: rotate(-35deg); }
+  .bolt { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #e3dbfa; border: 1.5px solid var(--line); margin: -1px; }
+  .port .glow { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(207,195,242,.0) 55%, rgba(255,255,255,.55) 62%, transparent 72%); pointer-events: none; }
+
+  /* 牆上螢幕：深色螢幕＋薄荷字 */
+  .monitor { position: absolute; right: 22px; top: 156px; width: 132px; padding: 7px 9px 11px; border-radius: 16px;
+    background: #f7f4ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
+  .monitor .scr { border-radius: 9px; background: #403f74; padding: 8px 9px; color: var(--glow); font-size: 11px; line-height: 1.55;
+    border: 2px solid var(--line); box-shadow: inset 0 -4px 0 #34335f; text-shadow: 0 0 6px rgba(127,240,220,.6); position: relative; overflow: hidden; }
+  .monitor .scr b { color: #fff; font-size: 13px; margin-right: 6px; } .monitor .row { display: flex; align-items: center; gap: 4px; height: 22px; }
+  .monitor .scr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.05) 3px 4px); }
+  .monitor svg { display: block; margin-top: 3px; }
+  .monitor .led { position: absolute; left: 14px; bottom: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 2s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* 牆上的基因試管架（科學家的船） */
+  .rack { position: absolute; left: 30px; top: 380px; width: 120px; height: 92px; border-radius: 16px; padding: 9px 12px 0; display: flex; gap: 10px; justify-content: center;
+    background: #f7f4ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
+  .rack::after { content: 'GENE'; position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 3px; color: var(--lav-d); }
+  .tube { position: relative; width: 20px; height: 58px; border-radius: 4px 4px 10px 10px; background: #fff; border: 2px solid var(--line); overflow: hidden; }
+  .tube::before { content: ''; position: absolute; left: 3px; right: 3px; bottom: 3px; height: var(--h); border-radius: 2px 2px 7px 7px; background: var(--c); box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); animation: lv 3s ease-in-out infinite; }
+  .tube::after { content: ''; position: absolute; left: 4px; top: 8px; width: 3px; height: 30px; border-radius: 2px; background: rgba(255,255,255,.8); }
+  @keyframes lv { 50% { height: calc(var(--h) + 4px); } }  /* 浮游棚架（給鳥站） */
+  .shelf { position: absolute; right: 28px; top: 330px; width: 140px; height: 16px; border-radius: 8px;
+    background: #f7f4ff; border: var(--line-w) solid var(--line); box-shadow: inset 0 -4px 0 #dcd3f6, inset 0 2px 0 #fff, var(--wall-drop); }
+  .shelf::after { content: ''; position: absolute; left: 20px; right: 20px; top: 16px; height: 6px; border-radius: 0 0 6px 6px; background: var(--glow); opacity: .7; filter: blur(2px); }
+
+  /* ================= 鳥和家具 ================= */
+  .thing { position: absolute; }
+  .thing.at-wall img { filter: drop-shadow(var(--wall-drop)); }
+  /* 鞦韆的掛座（畫的圖只有掛環）：固定在牆上，不跟著晃 */
+  .mount { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--butter); border: var(--line-w) solid var(--line); box-shadow: inset 0 -3px 0 var(--butter-d), var(--wall-drop); pointer-events: none; }
+  .mount::after { content: ''; position: absolute; left: 3px; top: 2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+  .thing.at-floor::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 0; height: 18px; border-radius: 50%; background: rgba(69,166,147,.28); z-index: -1; filter: blur(2px); }
+  .bird { position: absolute; transform-origin: 50% 97%; animation: breathe 2.8s ease-in-out infinite; }
+  .bird img, .thing img { width: 100%; display: block; }
+  .b1 { left: 201px; bottom: 241px; width: 72px; }
+  .b2 { right: 60px; top: 262px; width: 74px; animation-delay: -1.2s; }
+  .b2 img { transform: scaleX(-1); }
+  @keyframes breathe { 50% { transform: scale(1.012, .982); } }
+
+  /* 漂浮的小光點 */
+  .spark { position: absolute; color: #fff; font-size: 12px; text-shadow: 0 0 6px #fff, 0 0 10px var(--lav-d); animation: tw 3s ease-in-out infinite; pointer-events: none; }
+  @keyframes tw { 0%, 100% { opacity: 0; transform: translateY(4px) scale(.6); } 50% { opacity: 1; transform: none; } }
+
+  /* 鳥離開後掉在家具旁的羽毛：1～10 根一支、11～20 兩支、21 以上三支疊起來 */
+  .fdrop { position: absolute; border: 0; padding: 0; background: none; width: 80px; height: 65px; }
+  .fdrop svg { position: relative; display: block; overflow: visible; }
+  .fdrop::before { content: ''; position: absolute; left: 8px; right: 8px; bottom: 2px; height: 8px; border-radius: 50%; background: rgba(69,166,147,.25); filter: blur(1.5px); }
+  .fdrop.onshelf::before { background: rgba(169,154,224,.35); }
+  .fdrop::after { content: '✦'; position: absolute; right: 2px; top: -4px; font-size: 11px; color: #fff; text-shadow: 0 0 4px #fff, 0 0 8px var(--butter-d); animation: tw 2.4s ease-in-out infinite; }
+  .fdrop .sway { transform-origin: 50% 90%; animation: sway 3.2s ease-in-out infinite; }
+  @keyframes sway { 50% { transform: rotate(-3deg); } }
+  .plusN { position: absolute; font-weight: 900; font-size: 18px; color: #fff; pointer-events: none; text-shadow: 0 2px 0 var(--butter-d), 0 0 2px var(--butter-d), 0 0 2px var(--butter-d); animation: rise .9s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-40px); opacity: 0; } }
+  .legend { width: 390px; margin: 14px auto 0; display: flex; justify-content: space-around; color: #cfc3f2; font-size: 13px; text-align: center; }
+  .legend svg { display: block; margin: 0 auto 4px; }
+  /* ================= 上方 HUD ================= */
+  .top { position: absolute; left: 10px; right: 10px; top: 12px; display: flex; align-items: center; gap: 8px; }
+  .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
+  .plus { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 30px;
+    background: linear-gradient(var(--lav), var(--lav-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 #8a7bc8; }
+  .dock { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 6px; border-radius: 15px; font-size: 12px; font-weight: 800; color: #fff;
+    background: linear-gradient(#58578f, var(--space)); box-shadow: inset 0 0 0 1px rgba(127,240,220,.5), 0 2px 0 #2a2950; }
+  .dock i { width: 8px; height: 8px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 1.6s infinite; }
+  .spacer { flex: 1; }
+  .round { width: 42px; height: 42px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy); }
+
+  /* 房間名牌：科技感切角＋準星框 */
+  .tagplate { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 5px 24px 6px; text-align: center; color: #fff;
+    background: linear-gradient(var(--pink), var(--pink-d)); clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+    filter: drop-shadow(0 3px 0 var(--pink-dd)); }
+  .tagplate small { display: block; font-size: 10px; letter-spacing: 2px; opacity: .9; font-weight: 700; }
+  .tagplate b { font-size: 15px; letter-spacing: 3px; }
+  .phone > .tagplate { background: var(--line); filter: none; padding: 7px 26px 8px; }
+  .phone > .tagplate::before { content: ''; position: absolute; inset: var(--line-w); z-index: -1; background: var(--pink); box-shadow: inset 0 -5px 0 var(--pink-d), inset 0 2px 0 rgba(255,255,255,.55);
+    clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+  .phone > .tagplate b { text-shadow: 0 1.5px 0 var(--pink-dd); }
+  .brk { position: absolute; top: 64px; width: 12px; height: 36px; border: 2px solid var(--mint-d); }
+  .brk.l { left: calc(50% - 90px); border-right: 0; border-radius: 6px 0 0 6px; }
+  .brk.r { right: calc(50% - 90px); border-left: 0; border-radius: 0 6px 6px 0; }
+
+  /* 通知 */
+  .toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; white-space: nowrap;
+    background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: pop 4s ease-in-out infinite; }
+  .toast i { width: 26px; height: 26px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; font-style: normal; color: #fff; font-size: 14px; }
+  @keyframes pop { 0%, 100% { opacity: 0; } 8%, 85% { opacity: 1; } }
+
+  /* ================= 右側工具（大圖示＋字牌） ================= */
+  .side { position: absolute; right: 10px; top: 392px; display: flex; flex-direction: column; gap: 14px; }
+  .tool { position: relative; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+  .tool .disc { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy); }
+  .tool .ring { background: conic-gradient(var(--mint-d) 0 68%, #e3e0f3 68% 100%); box-shadow: 0 3px 0 var(--lav-d), 0 8px 16px rgba(59,58,107,.18); }
+  .tool .ring > span { width: 46px; height: 46px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .tool label { margin-top: -9px; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; color: #fff; background: var(--navy); box-shadow: 0 2px 0 #2a2950; white-space: nowrap; }
+
+  /* ================= 下方選單 ================= */
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; padding: 10px 8px 12px; display: flex; gap: 6px;
+    background: linear-gradient(#5b5a96, #3b3a6b); box-shadow: 0 -3px 0 rgba(127,240,220,.55), 0 -10px 20px rgba(59,58,107,.25); }
+  .nav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none;
+    background: linear-gradient(90deg, transparent 0 calc(20% - 1px), rgba(255,255,255,.08) calc(20% - 1px) 20%) 0 0 / 100% 100%,
+      radial-gradient(circle, rgba(255,255,255,.12) 1px, transparent 1.5px) 0 0 / 10px 10px; }
+  .nav button { position: relative; flex: 1; border: 0; border-radius: 18px; padding: 6px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: linear-gradient(#fff, #ece7fb); box-shadow: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(169,154,224,.3), 0 4px 0 #2a2950; }
+  .nav .ic { width: 44px; height: 44px; display: grid; place-items: center; }
+  .nav .tx { font-size: 13px; font-weight: 800; color: var(--navy); letter-spacing: 1px; }
+  .nav .on { transform: translateY(-14px); background: linear-gradient(#ffd0dc, var(--pink)); box-shadow: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(210,117,144,.4), 0 4px 0 var(--pink-dd), 0 0 0 4px rgba(127,240,220,.6), 0 0 18px 4px rgba(127,240,220,.5); }
+  .nav .on .tx { color: #fff; text-shadow: 0 1px 0 var(--pink-dd), 1px 0 0 var(--pink-dd), -1px 0 0 var(--pink-dd), 0 -1px 0 var(--pink-dd); }
+  .nav .on::after { content: '✦'; position: absolute; right: 4px; top: 2px; color: var(--butter); font-size: 14px; text-shadow: 0 0 4px #fff; }
+  .nav .badge::before { content: '!'; position: absolute; right: 2px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff; font-size: 13px; font-weight: 900; line-height: 20px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
+  .nav button:active { transform: translateY(2px); }
+  .nav .on:active { transform: translateY(-12px); }
+
+  /* ================= 孵化卡片 ================= */
+  .veil { position: absolute; inset: 0; background: rgba(47,46,87,.55); display: none; place-items: center; }
+  .veil.show { display: grid; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; } }
+  .card { position: relative; width: 304px; border-radius: 26px; padding: 40px 18px 20px; text-align: center;
+    background: radial-gradient(circle, rgba(255,255,255,.9) 1.2px, transparent 1.8px) 0 0 / 18px 18px, linear-gradient(#fff, var(--lav-l) 55%, var(--pink-l));
+    box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--lav-d), inset 0 0 0 8px #fff, 0 6px 0 var(--lav-d), 0 0 30px 6px rgba(127,240,220,.45); animation: up .35s cubic-bezier(.3,1.5,.6,1); }
+  @keyframes up { from { transform: scale(.7); opacity: 0; } }
+  .card .tagplate { top: -20px; }
+  .card .stage { position: relative; margin: 0 auto 8px; width: 178px; height: 160px; display: grid; place-items: center; }
+  .card .stage::before { content: ''; position: absolute; inset: 0; border-radius: 50%; animation: spin 14s linear infinite;
+    background: radial-gradient(circle, #fff 0 52%, transparent 53%), repeating-conic-gradient(var(--butter) 0 9deg, #fff7dc 9deg 18deg); }
+  .card .stage::after { content: ''; position: absolute; left: 30px; right: 30px; bottom: 6px; height: 14px; border-radius: 50%; background: var(--glow); opacity: .5; filter: blur(4px); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .card .stage img { position: relative; width: 112px; animation: breathe 2.8s ease-in-out infinite; transform-origin: 50% 97%; z-index: 1; }
+  .card h3 { margin: 2px 0; font-size: 21px; letter-spacing: 1px; }
+  .card .sub { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+  .tags { display: flex; gap: 6px; justify-content: center; margin: 10px 0 16px; flex-wrap: wrap; }
+  .tag { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 10px; background: var(--mint-l); color: var(--mint-dd); box-shadow: inset 0 0 0 1px var(--mint); }
+  .tag.rare { background: #fff4cf; color: #b07a1c; box-shadow: inset 0 0 0 1px var(--butter-d); }
+  .btn { border: 0; font-weight: 800; font-size: 17px; letter-spacing: 1px; color: #fff; height: 50px; padding: 0 36px; border-radius: 25px;
+    background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(210,117,144,.5), 0 4px 0 var(--pink-dd); text-shadow: 0 1px 0 var(--pink-dd); }
+  .btn:active { transform: translateY(2px); }
+
+/* ================= 正式遊戲加的部分 ================= */
+html, body { height: 100%; overflow: hidden; }
+body { display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.phone { transform-origin: 50% 50%; flex: none; }
+.bird { position: absolute; transform-origin: var(--foot, 50% 97%); animation: breathe 2.8s ease-in-out infinite; pointer-events: none; }
+.bird .body { position: relative; transform-origin: var(--foot, 50% 97%); }
+.bird canvas { display: block; width: 100%; }
+.bird canvas.closed { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bird.blink canvas.closed, .bird.sleep canvas.closed { visibility: visible; }
+.bird.blink canvas.open, .bird.sleep canvas.open { visibility: hidden; }
+/* 窩裡（main.js layoutBird 用門洞框住）：冒出頭、縮下去再探出來、縮回去 */
+.bird.gone-out { transition: opacity .3s; opacity: 0; }
+.bird.nest-in .body { animation: nestIn .7s ease-out; }
+.bird.peek .body { animation: nestPeek 1.4s ease-in-out; }
+.bird.nest-out .body { animation: nestOut .45s ease-in forwards; }
+@keyframes nestIn { from { transform: translateY(35%); } }
+@keyframes nestPeek { 35%, 65% { transform: translateY(22%); } }
+@keyframes nestOut { to { transform: translateY(35%); } }
+.bird.face-r .body { transform: scaleX(-1); }
+.bird.hop .body { animation: hop .62s ease-out; }
+.bird.face-r.hop .body { animation: hopR .62s ease-out; }
+@keyframes hop { 0% { transform: none; } 18% { transform: scale(1.06, .9); } 50% { transform: translateY(-26px) scale(.95, 1.06); } 82% { transform: scale(1.06, .92); } 100% { transform: none; } }
+@keyframes hopR { 0% { transform: scaleX(-1); } 18% { transform: scale(-1.06, .9); } 50% { transform: translateY(-26px) scale(-.95, 1.06); } 82% { transform: scale(-1.06, .92); } 100% { transform: scaleX(-1); } }
+.bird.arrive { animation: arrive .6s ease-out, breathe 2.8s ease-in-out .6s infinite; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-30px); } }
+/* 家具上的玩法（main.js PLAY）：--fx＝面向（往右時 -1），點頭、甩水才會跟著轉 */
+.bird.face-r { --fx: -1; }
+.bwrap { position: absolute; left: 0; top: 0; }
+.bwrap.swinging, .thing.swinging { animation: swingK 2.6s ease-in-out; }   /* 鞦韆和鳥一起從掛勾晃 */
+@keyframes swingK { 15% { rotate: 7deg; } 35% { rotate: -6deg; } 55% { rotate: 4deg; } 75% { rotate: -2deg; } }
+.bird.hang .body { transform: scaleY(-1); }   /* 倒掛：以腳為中心上下翻 */
+.bird.hang.face-r .body { transform: scale(-1, -1); }
+.bird.climbing { transition: left .55s ease-in-out, top .55s ease-in-out; }
+.bird.peck .body { animation: peck .9s ease-in-out; }
+@keyframes peck { 25%, 60% { transform: scaleX(var(--fx, 1)) rotate(-26deg); } 42% { transform: scaleX(var(--fx, 1)) rotate(-16deg); } 0%, 100% { transform: scaleX(var(--fx, 1)); } }
+.bird.splash .body { animation: splash 1.2s ease-in-out; }
+@keyframes splash { 0%, 100% { transform: scaleX(var(--fx, 1)); } 15%, 45% { transform: scaleX(var(--fx, 1)) scale(1.08, 1.05) rotate(-7deg); } 30%, 60% { transform: scaleX(var(--fx, 1)) scale(1.08, 1.05) rotate(7deg); } 78% { transform: scaleX(var(--fx, 1)) rotate(-3deg); } }
+.fx { position: absolute; pointer-events: none; animation: fxfly .9s ease-out both; }
+.fx-seed { width: 6px; height: 4px; margin: -2px; border-radius: 50%; background: #e9c98f; border: 1px solid var(--line, #8a5a44); }
+.fx-drop { width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: #9fd8ff; border: 1px solid #fff; }
+.fx-note { font: 900 13px/1 system-ui; color: var(--lav-d); margin: -6px; }
+@keyframes fxfly { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+
+.fdrop { z-index: 2; }
+.fdrop.gone { pointer-events: none; animation: gone .3s forwards; }
+@keyframes gone { to { opacity: 0; transform: translateY(-10px) scale(.8); } }
+
+.toast { animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }   /* 蓋在卡片、名單上面才看得到 */
+.toast.show { opacity: 1; }
+
+/* 食物選單（從下面滑上來） */
+.sheet { position: absolute; left: 10px; right: 10px; bottom: 108px; padding: 14px 14px 16px; border-radius: 24px; background: var(--plate); box-shadow: var(--candy); z-index: 5;
+  transform: translateY(20px); opacity: 0; pointer-events: none; transition: .2s; }
+.sheet.show { transform: none; opacity: 1; pointer-events: auto; }
+.sheet .opts { display: flex; gap: 10px; }
+.opt { flex: 1; border: 0; border-radius: 18px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; color: var(--navy);
+  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.opt:active { transform: translateY(2px); }
+.opt[disabled] { opacity: .45; }
+.opt .cost { display: flex; align-items: center; gap: 3px; font-size: 14px; }
+.opt .time { font-size: 12px; color: var(--ink-soft); }
+.shade { position: absolute; inset: 0; z-index: 4; display: none; }
+.shade.show { display: block; }
+
+/* 測試用的快轉（網址加 ?debug） */
+.dev { position: fixed; left: 8px; top: 120px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 300px; z-index: 9; }
+.dev button { font: 12px system-ui; padding: 6px 8px; border-radius: 8px; border: 0; background: #fff; color: #333; }
+.dev span { color: #fff; font: 12px system-ui; align-self: center; }
+
+
+/* ================= 房間可以左右滑（12-10） =================
+   world 寬 700：中間 390 是原本的畫面（.inner，座標照設計稿），左右各多 155 */
+.scroller { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.scroller::-webkit-scrollbar { display: none; }
+.world { position: relative; width: 700px; height: 844px; }
+.inner { position: absolute; left: 155px; top: 0; width: 390px; height: 844px; }
+/* 還能往哪邊滑：邊緣的小箭頭 */
+.edge { position: absolute; top: 240px; width: 22px; height: 44px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.edge.show { opacity: .9; }
+.edge::before { content: ''; position: absolute; top: 14px; width: 12px; height: 12px; border: solid var(--lav-d); border-width: 0 0 4px 4px; border-radius: 2px; }
+.edge.l { left: 4px; } .edge.l::before { left: 7px; transform: rotate(45deg); }
+.edge.r { right: 4px; } .edge.r::before { right: 7px; transform: rotate(-135deg); }
+
+/* ================= 擺設 ================= */
+.shelf { right: auto; }
+@keyframes slotpulse { 50% { transform: scale(1.04); background: rgba(255,255,255,.7); } }
+.fopt { flex: 0 0 120px; padding: 12px 6px 10px; }
+#fsheet .opts { justify-content: center; }
+.fopt .thumb { height: 64px; display: grid; place-items: center; }
+.fopt .thumb img { width: 64px; }
+.mini-shelf { width: 70px; height: 10px; border-radius: 5px; background: linear-gradient(#fff, #e3dbfa); box-shadow: 0 3px 0 var(--lav-d), 0 6px 8px -2px rgba(127,240,220,.8); }
+.fopt .spots { display: flex; gap: 4px; }
+.fopt .spots i { width: 10px; height: 10px; border-radius: 50%; background: var(--mint-d); box-shadow: inset 0 0 0 2px #fff; }
+
+/* ================= 船艙頁面（培育室、圖鑑、商店共用） =================
+   蓋在房間上面（房間照常在後面跑），上方羽毛數、下方選單、通知照樣看得到。
+   12-11 使用者：每頁都要有太空船＋科學家的科技感 → 面板拼接線、兩側艙壁和鉚釘、上方發光燈帶、左上狀態小螢幕、卡片掃描框角。
+   每頁只換 --tint-a/b/c（底色）和 --tick（框角色） */
+.page { position: absolute; inset: 0; display: none; overflow: hidden; --tint-a: #e6f8f3; --tint-b: var(--lav-l); --tint-c: #e9e2fb; --tick: var(--mint-d);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
+    repeating-linear-gradient(90deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
+    linear-gradient(var(--tint-a), var(--tint-b) 55%, var(--tint-c)); }
+.in-lab .lab, .in-dex .dex, .in-shop .shop { display: block; }
+.in-lab .side, .in-lab > .tagplate, .in-lab .brk, .in-lab .edge, .in-dex .side, .in-dex > .tagplate, .in-dex .brk, .in-dex .edge,
+.in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop .edge { display: none; }
+.in-lab .scroller, .in-dex .scroller, .in-shop .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud .rail { position: absolute; top: 96px; bottom: 100px; width: 10px; border-radius: 0 6px 6px 0; left: 0;
+  background: radial-gradient(circle, #fff 1.6px, #8a7bc8 2.2px, transparent 2.8px) 50% 0 / 10px 64px, linear-gradient(90deg, #cfc6ef, #e4def8); box-shadow: 1px 0 0 #fff; }
+.hud .rail.r { left: auto; right: 0; border-radius: 6px 0 0 6px; box-shadow: -1px 0 0 #fff; }
+.hud .strip { position: absolute; left: 22px; right: 22px; top: 58px; height: 3px; border-radius: 2px; background: var(--glow);
+  box-shadow: 0 0 6px 1px var(--glow), 0 0 16px 3px rgba(127,240,220,.4); opacity: .85; }
+.hud .readout { position: absolute; left: 16px; top: 72px; height: 22px; padding: 0 9px 0 7px; border-radius: 8px; display: flex; align-items: center; gap: 5px;
+  background: linear-gradient(#45447a, #3a3968); box-shadow: inset 0 0 0 1.5px #5c5a96, 0 2px 0 #2c2b52; color: var(--glow); font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1px; }
+.hud .readout i { width: 6px; height: 6px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 1.6s infinite; }
+/* 卡片掃描框角（左上、右下） */
+.dcard, .scard, .gene { position: relative; }
+.dcard::before, .scard::before, .gene::before { content: ''; position: absolute; inset: 5px; pointer-events: none; border-radius: 12px; opacity: .8;
+  background: linear-gradient(var(--tick), var(--tick)) 0 0 / 11px 2px, linear-gradient(var(--tick), var(--tick)) 0 0 / 2px 11px,
+    linear-gradient(var(--tick), var(--tick)) 100% 100% / 11px 2px, linear-gradient(var(--tick), var(--tick)) 100% 100% / 2px 11px; background-repeat: no-repeat; }
+.dcard.unseen::before, .scard.soon::before { opacity: .3; }
+
+/* ================= 培育室（12-10） ================= */
+.lab > .tagplate { background: linear-gradient(var(--mint), var(--mint-dd)); filter: drop-shadow(0 3px 0 #3a8a7a); }
+.pod { position: absolute; left: 50%; top: 112px; width: 200px; transform: translateX(-50%); }
+.pod .glass { position: relative; height: 210px; border-radius: 100px 100px 24px 24px; overflow: hidden;
+  background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(220,246,239,.5) 30%, rgba(255,255,255,.3) 70%, rgba(255,255,255,.7));
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--mint), inset 0 -30px 40px -10px rgba(127,240,220,.55), 0 0 24px 4px rgba(127,240,220,.35); }
+.pod .glass::after { content: ''; position: absolute; left: 26px; top: 30px; width: 14px; height: 110px; border-radius: 7px; background: rgba(255,255,255,.85); }
+.bubble { position: absolute; bottom: -12px; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(95,193,173,.6); animation: rise 3.4s linear infinite; }
+@keyframes rise { to { transform: translateY(-220px); opacity: 0; } }
+.pod .base { position: relative; height: 44px; margin: -6px -14px 0; border-radius: 14px 14px 20px 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+  background: linear-gradient(#5a598f, var(--space)); box-shadow: inset 0 0 0 2px rgba(127,240,220,.5), 0 4px 0 #2a2950; color: #fff; font-weight: 800; font-size: 14px; }
+.meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; }
+.meter b { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, var(--mint), var(--glow)); box-shadow: 0 0 8px var(--glow); transition: width .5s; }
+#eggLeft { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.egg { position: absolute; left: 50%; bottom: 22px; width: 86px; height: 108px; margin-left: -43px; border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%; display: none;
+  background: radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 15%), linear-gradient(#fffaf0, #fff1d0); box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), inset -8px -10px 0 rgba(244,197,98,.25);
+  transform-origin: 50% 100%; animation: wobble 2.4s ease-in-out infinite; }
+.egg i { position: absolute; border-radius: 50%; background: var(--ca); opacity: .8; }
+.egg i:nth-child(1) { left: 16px; top: 44px; width: 16px; height: 13px; }
+.egg i:nth-child(2) { left: 50px; top: 30px; width: 12px; height: 10px; background: var(--cb); }
+.egg i:nth-child(3) { left: 46px; top: 68px; width: 18px; height: 14px; background: var(--cb); }
+.has-egg .egg { display: block; }
+.egg-ready .egg { animation: wobble .6s ease-in-out infinite; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), 0 0 26px 10px rgba(255,229,154,.95); }
+@keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.mix { position: absolute; left: 0; right: 0; top: 386px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mix .op { font-size: 24px; font-weight: 900; color: var(--lav-d); }
+.gslot, .result { width: 66px; height: 66px; border-radius: 20px; border: 0; padding: 0; display: grid; place-items: center; font-weight: 800; color: var(--navy); font-size: 13px;
+  background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--lav); }
+.gslot:empty { border: 3px dashed var(--lav-d); box-shadow: none; }
+.gslot:not(:empty) { background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.result { font-size: 26px; color: var(--lav-d); background: var(--lav-l); }
+.result.known { font-size: 14px; color: var(--navy); background: #fff4cf; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--butter-d); }
+.result.fail { color: var(--pink-d); }
+.chip { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.chip { font-size: 12px; } .chip .vial { display: block; } .chip .spark { color: var(--butter-d); font-size: 18px; line-height: 22px; }
+#labGo { position: absolute; left: 50%; top: 470px; transform: translateX(-50%); min-width: 170px; }
+#labGo:active { transform: translateX(-50%) translateY(2px); }
+#labGo[disabled] { filter: grayscale(.8); opacity: .55; }
+#labGo.ready { background: linear-gradient(#fff1bd, var(--butter-d)); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 4px 0 #c99a3a, 0 0 18px 4px rgba(255,229,154,.9); }
+.bank { position: absolute; left: 14px; right: 14px; top: 548px; height: 186px; border-radius: 24px; padding: 30px 12px 12px; background: var(--plate); box-shadow: var(--candy); }
+.bank-t { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 4px 16px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 3px; color: #fff;
+  background: linear-gradient(#58578f, var(--space)); box-shadow: inset 0 0 0 1px rgba(127,240,220,.5), 0 2px 0 #2a2950; }
+.genes { display: flex; gap: 10px; justify-content: center; }
+.gene { width: 96px; border: 0; border-radius: 18px; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; color: var(--navy); font-size: 14px;
+  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.gene:active { transform: translateY(2px); }
+.gene .vial { display: block; margin-bottom: 2px; }
+.gene .n { font-size: 12px; color: var(--ink-soft); }
+.lab.shake .pod { animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(calc(-50% - 8px)); } 40%, 80% { transform: translateX(calc(-50% + 8px)); } }
+.veil { z-index: 8; }
+.card .stage canvas { position: relative; width: 150px; z-index: 1; animation: breathe 2.8s ease-in-out infinite; transform-origin: 30% 97%; }
+
+/* 艙房名單 */
+.cabinBtn { position: absolute; right: 14px; top: 122px; height: 36px; padding: 0 12px 0 8px; border: 0; border-radius: 18px; display: flex; align-items: center; gap: 4px;
+  background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 15px; color: var(--navy); }
+.cabinBtn.full { box-shadow: inset 0 0 0 2px var(--pink-d), 0 3px 0 var(--pink-dd); color: var(--pink-dd); }
+.cabinBtn:active { transform: translateY(2px); }
+.panel { position: relative; width: 350px; height: 600px; border-radius: 26px; padding: 44px 12px 14px; display: flex; flex-direction: column;
+  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--lav-d), 0 6px 0 var(--lav-d); animation: up .3s cubic-bezier(.3,1.5,.6,1); }
+.panel .tagplate { top: -20px; }
+.panel .close { position: absolute; right: -8px; top: -12px; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; font-size: 22px; font-weight: 800; line-height: 36px; color: #fff;
+  background: var(--pink-d); box-shadow: 0 3px 0 var(--pink-dd); }
+.rgrid { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 4px 4px 8px; }
+.rcard { position: relative; border-radius: 16px; padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l), 0 3px 0 var(--lav-d); }
+.rgrid::-webkit-scrollbar { display: none; }
+.rcard .pic { width: 100%; height: 62px; display: grid; place-items: center; padding: 0 4px; }
+.rcard canvas { width: 100%; }
+.rcard .nm { font-size: 12px; font-weight: 800; color: var(--ink); text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
+.rcard .here { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 8px; background: var(--mint-l); color: var(--mint-dd); }
+.rcard .send { border: 0; border-radius: 12px; padding: 5px 8px; font-size: 12px; font-weight: 800; color: var(--navy); background: var(--lav-l); box-shadow: 0 2px 0 var(--lav-d); }
+.rcard .send[disabled] { opacity: .4; }
+.pickway { position: absolute; inset: 0; z-index: 1; border-radius: 26px; padding: 64px 18px 18px; display: none; flex-direction: column; align-items: center; gap: 12px;
+  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--lav-d); }
+.pickway.show { display: flex; animation: fade .2s; }
+.pw-bird { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+.pw-bird canvas { width: 170px; }
+.way { width: 100%; border: 0; border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--navy);
+  background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l), 0 3px 0 var(--lav-d); }
+.way:active { transform: translateY(2px); }
+.way b { display: block; font-size: 17px; letter-spacing: 1px; }
+.way small { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 3px; }
+.panel .tagplate, .panel .close { z-index: 2; }
+.pw-cancel { margin-top: 4px; border: 0; background: none; font-size: 15px; font-weight: 800; color: var(--lav-d); padding: 10px 20px; }
+
+/* ================= 圖鑑（12-10） ================= */
+.dex { --tint-a: #fdeef3; --tick: var(--lav-d); }
+.dex > .tagplate { background: linear-gradient(var(--lav), var(--lav-d)); filter: drop-shadow(0 3px 0 #8a7bc8); }
+.dtabs { position: absolute; left: 14px; right: 14px; top: 118px; display: flex; gap: 6px; padding: 5px; border-radius: 22px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.dtabs button { flex: 1; height: 40px; border: 0; border-radius: 18px; background: none; font-weight: 800; font-size: 15px; color: var(--navy); }
+.dtabs button i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
+.dtabs .on { color: #fff; background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: 0 3px 0 var(--pink-dd); }
+.dtabs .on i { color: #fff; }
+.dgrid { position: absolute; left: 14px; right: 14px; top: 178px; bottom: 108px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 4px 2px 12px; }
+.dgrid::-webkit-scrollbar { display: none; }
+.dcard { border: 0; border-radius: 18px; padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l), 0 3px 0 var(--lav-d); color: var(--ink); font-weight: 800; font-size: 13px; }
+.dcard:active { transform: translateY(2px); }
+.dcard .pic { width: 100%; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
+.dcard .pic canvas, .dcard .pic img { max-width: 100%; }
+.dcard.unseen { background: rgba(255,255,255,.55); color: var(--lav-d); }
+.dcard.unseen .pic > * { filter: brightness(0); opacity: .22; }
+.dcard small { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+.dcard .q { font-size: 34px; color: var(--lav); font-weight: 900; align-self: center; margin: auto; filter: none !important; opacity: 1 !important; }
+.dempty { grid-column: 1 / -1; text-align: center; font-weight: 800; color: var(--ink-soft); font-size: 14px; padding: 6px 0 2px; }
+.dpanel { height: auto; max-height: 640px; }
+.dd { flex: 1; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 6px 6px; color: var(--ink); }
+.dd::-webkit-scrollbar { display: none; }
+.dd .big { height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+.dd .big canvas { display: block; }
+.dd .facts { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.dd p { margin: 0; font-size: 14px; line-height: 1.6; font-weight: 700; text-align: center; }
+.dd .row { width: 100%; border-radius: 16px; padding: 10px 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l); }
+.dd .row h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: 1px; color: var(--lav-d); }
+.dd .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dd .rec { display: flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 900; color: var(--lav-d); }
+.dd .rec .chip { font-size: 11px; color: var(--navy); }
+.dd .none { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+.dd .big .mini-shelf { width: 160px; height: 16px; border-radius: 8px; }
+.dcard .pic .mini-shelf { margin-bottom: 30px; }
+
+/* ================= 商店（12-10）：跟圖鑑同一套版面，卡片下方是價錢鈕 ================= */
+.shop { --tint-a: #fff7e0; --tint-b: var(--mint-l); --tint-c: #dff3ee; }
+.shop > .tagplate { background: linear-gradient(var(--mint), var(--mint-d)); filter: drop-shadow(0 3px 0 var(--mint-dd)); }
+.shop .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scard { border-radius: 20px; padding: 10px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d); color: var(--ink); font-weight: 800; font-size: 14px; text-align: center; }
+.scard .pic { width: 100%; height: 96px; display: flex; align-items: flex-end; justify-content: center; }
+.scard .pic img { max-width: 100%; max-height: 96px; }
+.scard .pic svg { margin: auto; }
+.scard .pic .mini-shelf { margin-bottom: 34px; }
+.scard small { font-size: 12px; color: var(--ink-soft); font-weight: 700; line-height: 1.5; }
+.scard.soon { background: rgba(255,255,255,.55); color: var(--ink-soft); }
+.scard.soon .pic > * { filter: brightness(0); opacity: .2; }
+.buy { border: 0; min-width: 104px; height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(#9fe6d6, var(--mint-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--mint-dd); }
+.buy:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 1px 0 var(--mint-dd); }
+.buy svg { flex: none; }
+.buy.confirm { background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--pink-dd); }
+.buy:disabled { background: #e6e3ef; color: #a9a4c4; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #cfcbe0; }
+.buy.ghost { background: #fff; color: var(--mint-dd); box-shadow: inset 0 0 0 2px var(--mint), 0 3px 0 var(--mint-d); }
+.scard.wide { grid-column: 1 / -1; flex-direction: row; text-align: left; gap: 12px; padding: 14px; }
+.scard.wide .pic { width: 84px; height: 84px; flex: none; align-items: center; }
+.scard.wide .txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.scard.wide .big { font-size: 26px; font-weight: 900; color: var(--navy); }
+.scard.wide .big i { font-style: normal; font-size: 16px; color: var(--mint-dd); }
+/* 擺設選單：家具右上角的數量、沒有家具時的提示 */
+.fopt { position: relative; }
+.fopt .cnt { position: absolute; right: 4px; top: 4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--pink-d); color: #fff; font-size: 13px; font-weight: 900; line-height: 22px; }
+.fempty { padding: 12px 8px; text-align: center; font-weight: 800; color: var(--ink-soft); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* ================= 擺設（自由擺放，房間擺放.md）================= */
+/* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
+.arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: 470px; touch-action: none; }
+.arranging .world { transform: scale(calc(390 / 700)); transform-origin: 0 0; }
+.arranging .side, .arranging > .tagplate, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
+.arranging #birds { opacity: .45; pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
+.arranging #drops { opacity: 0; pointer-events: none; }
+.arranging #furniture > * { cursor: grab; touch-action: none; }
+.arranging .spark { display: none; }
+.arr-head, .tray, .arr-ghost { display: none; }
+.arranging .arr-head { display: flex; position: absolute; left: 0; right: 0; top: 0; height: 64px; align-items: center; gap: 8px; padding: 10px 12px; background: var(--lav-l); z-index: 6; }
+.arr-head h2 { margin: 0 auto 0 4px; font-size: 18px; color: var(--ink); }
+.arr-head .cap { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 99px; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--lav-d); }
+.arr-head .cap.full { color: var(--pink-dd); }
+.arr-done { border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 800; font-size: 15px; color: #fff; background: var(--navy); box-shadow: 0 3px 0 #23224a; }
+.arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: 534px; padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
+.tray h3 { margin: 2px 4px 10px; font-size: 15px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+.tray h3 small { font-size: 12px; font-weight: 600; color: var(--sub, #7a789f); }
+.tray.drop { background: #fff4f7; box-shadow: 0 -4px 0 var(--pink-d), inset 0 0 0 3px var(--pink-d); }
+.tray.drop h3 small { color: var(--pink-dd); font-size: 0; }
+.tray.drop h3 small::after { content: '放開就收進家具盒'; font-size: 13px; }
+.tgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tcard { position: relative; height: 104px; border-radius: 16px; background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px var(--lav), 0 3px 0 var(--lav-d); display: grid; place-items: center; padding: 8px 6px 6px; touch-action: none; cursor: grab; }
+.tcard .pic { height: 60px; display: grid; place-items: center; }
+.tcard .pic img { max-height: 58px !important; }
+.tcard b { font-size: 12px; color: var(--ink); }
+.tcard .n { position: absolute; right: 6px; top: 6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--navy); color: #fff; font: 800 12px/22px system-ui; text-align: center; }
+.tcard .where { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 8px; background: var(--lav); color: var(--ink); }
+.tcard .where.w-floor { background: var(--mint-l, #dcf6ef); color: var(--mint-dd); }
+.tcard.off { opacity: .4; }
+.tempty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; color: var(--sub, #7a789f); font-weight: 700; }
+/* 拖曳：格子點、不能放的地方、綠框紅框（房間座標，會跟著縮小） */
+.arr-dragging .world::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image: radial-gradient(circle, rgba(59,58,107,.28) 1.2px, transparent 1.4px); background-size: 20px 20px; }
+.arr-box { position: absolute; border: 4px solid #2fbf8f; border-radius: 8px; background: rgba(47,191,143,.08); pointer-events: none; z-index: 4; }
+.arr-box.bad { border-color: #ff4d6d; background: rgba(255,77,109,.12); }
+#furniture .lift { opacity: .92; }
+#furniture .bad { filter: sepia(1) saturate(6) hue-rotate(-40deg) brightness(.95) opacity(.85); }
+.arr-sel { position: absolute; border: 4px dashed var(--lav-d); border-radius: 12px; pointer-events: none; z-index: 4; }
+.arr-tools { position: absolute; display: none; flex-direction: column; gap: 16px; z-index: 5; }
+.arr-tools.show { display: flex; }
+.arr-tools button { width: 72px; height: 72px; border: 0; border-radius: 50%; padding: 0; background: #fff; box-shadow: 0 0 0 4px var(--lav-d), 0 6px 0 4px var(--lav-d); }
+.arr-tools svg { width: 40px; height: 40px; display: block; margin: auto; }
+.arranging .arr-ghost { position: absolute; z-index: 9; pointer-events: none; transform: translate(-50%, -70%); filter: drop-shadow(0 4px 6px rgba(59,58,107,.3)); }
+.thing.flip img { transform: scaleX(-1); }

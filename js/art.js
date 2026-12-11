@@ -1,0 +1,325 @@
+import { budgieGenes } from './core.js';
+
+// 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
+// 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
+
+export const LINE = [123, 85, 71];          // 鳥的線條色 #7b5547
+export const SCREEN_LINE = 1.75;            // 畫面上的線寬標準（量過：家具 1.74px）
+
+// 每張鳥圖的資料（量過）。eye：眼睛位置，眨眼和「眼睛不加粗」用。
+// foot：兩腳中間的位置（佔圖寬、圖高的比例），鳥用這點站在家具上。
+// headTop：頭（含冠羽）最上面的 y，鑽窩時用來決定露出多少。
+// scale：畫面寬度要乘多少，鳥身才跟舊的短尾圖一樣大（長尾圖比較寬）。
+export const BIRD_ART = {
+  tiel: { src: 'art/01-cockatiel.png', line: 15, eye: { x: 279, y: 486, r: 22 }, foot: { x: 449 / 1536, y: 1003 / 1024 }, headTop: 38, scale: 1.3, faceRegion: 'face',
+    // 花紋範圍（佔圖寬高比例，量過）。派特有三種樣式，每隻隨機：
+    // 淡斑（灰身體上幾塊淡斑）、留灰翅（身體淡黃、翅膀留一塊灰，使用者家的玄鳳）、灰塊（身體淡黃、隨機留幾塊灰）
+    pied: { x0: .14, x1: .52, y0: .58, y1: .9, r0: .035, r1: .07, wing: { x: .43, y: .7, rx: .16, ry: .09 } }, pearl: { x0: .3, x1: .6, y0: .58, y1: .88, step: .035 } },
+  // 虎皮（12-10 定稿，ChatGPT 第 6 張）。線寬、眼睛、腳量過；face＝閉眼時蓋眼睛用的臉色（黃臉罩）；
+  // tail＝尾巴範圍：原圖尾巴外框很細，程式補咖啡色外框。花色換色還沒做（只有野生型綠）
+  budgie: { src: 'art/03-budgie.png', line: 13, eye: { x: 360, y: 258, r: 21 }, foot: { x: 476 / 1536, y: 792 / 1024 }, headTop: 65, scale: 1.25, faceRegion: 'face', face: [248,232,120],
+    tail: { x0: .47, x1: .8, y0: .6, y1: 1 }, outer: true,
+    // 換色用的位置（原圖像素，量過）：嘴不換色；頭紋＝歐泊要拿掉的紋；臉罩＝黃臉用；腰＝翅膀下、肚子後面那塊（派特留綠、雙亮片留一點灰）
+    zones: { beak: [205, 268, 285, 352], headBars: { y1: 345, x0: 370 }, wing: { x0: 480, y0: 330 }, back: { x: 690, y: 700, rx: 115, ry: 72 },
+      piedArea: [230, 900, 380, 760] } },
+};
+// 原圖區域顏色（v5 量過）
+const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], cheek: [248,152,104] };
+
+// 還沒有圖的品種：先借玄鳳的圖換成那個品種的顏色（暫時，畫好就換）
+export const SPECIES_COLORS = {
+  tiel:   {},
+  budgie: {},
+  love:   { body: [150,206,136], face: [250,178,150], cheek: [240,126,116] },
+  sun:    { body: [252,196,96],  face: [252,214,104], cheek: [246,136,84], wing: [150,200,120] },
+};
+
+// 花色基因的顏色（v5 花色小樣量過；基因名單在 core.js COLOR_GENES）
+const GENE_RGB = {
+  tiel: {
+    body: { normal: {}, cinnamon: { body: [200,176,156] }, silver: { body: [206,204,212] }, fallow: { body: [220,196,170] }, lutino: { body: [252,240,196], wing: [255,248,220] } },
+    face: { normal: {}, pastel: { face: [252,240,200], cheek: [250,190,160] }, ycheek: { cheek: [250,210,90] }, white: { face: [250,246,240], cheek: [250,246,240], wing: [250,250,250] } },
+  },
+};
+const PALE = [252,244,214];   // 派特斑塊、珍珠點點的淡黃白
+function seeded(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9 >>> 0) / 4294967296); }
+
+// 一隻鳥要換的顏色：品種底色（還沒畫圖的品種借玄鳳圖）＋花色基因
+function colorsOf(species, g) {
+  const cols = { ...(SPECIES_COLORS[species] || {}) }, t = GENE_RGB[species];
+  if (t && g) {
+    Object.assign(cols, t.body[g.body] || {}, t.face[g.face] || {});
+    if (g.body === 'lutino' && g.face === 'white') cols.body = [250,246,242];   // 白化：全身白
+  }
+  return cols;
+}
+
+const cache = new Map();
+const imgCache = new Map();
+function loadImage(src) {
+  if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
+  return imgCache.get(src);
+}
+
+function rgb2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [h, s, l]; }
+function region(p) {
+  const [h, s, l] = rgb2hsl(p);
+  if (l < .5) return null;
+  if (s > .55 && h >= 8 && h < 32 && l < .85) return 'cheek';
+  if (s > .45 && h >= 38 && h < 70 && l > .7) return 'face';
+  if (l > .88 && s < .75) return 'wing';
+  if (s < .25 && l >= .5) return 'body';
+  return null;
+}
+const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
+
+function toCanvas(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; }
+
+// 換色：各區換成目標色、保留明暗；派特、珍珠只改身體灰色那區（線條、眼睛、嘴、腳不動）
+function recolor(c, colors, g, art) {
+  const W = c.width, H = c.height, R = seeded((g && g.seed) || 7);
+  // 派特（真實派特從灰很多到幾乎全黃都有）：先抽樣式，再抽大小、位置、邊緣波浪
+  let keepGrey = null;
+  if (g && g.pied && art.pied) { const p = art.pied, style = R();
+    // 邊緣有波浪的橢圓
+    const wavy = (cx, cy, rx, ry) => { const ph = R() * 7, amp = .08 + R() * .12;
+      return (px, py) => { const dx = (px - cx) / rx, dy = (py - cy) / ry, a = Math.atan2(dy, dx);
+        return dx * dx + dy * dy < (1 + amp * Math.sin(3 * a + ph) + amp * .6 * Math.sin(5 * a - ph)) ** 2; }; };
+    const spot = () => { const r = W * (p.r0 + R() * (p.r1 - p.r0)) * 1.4; return wavy(W * (p.x0 + R() * (p.x1 - p.x0)), H * (p.y0 + R() * (p.y1 - p.y0)), r, r * (.7 + R() * .5)); };
+    if (style < .4) {            // 淡斑：灰身體上 2～4 塊淡斑
+      const sp = Array.from({ length: 2 + Math.floor(R() * 3) }, spot); keepGrey = (px, py) => !sp.some(f => f(px, py));
+    } else if (style < .7) {     // 留灰翅：只有翅膀一塊灰
+      const w = p.wing, k = .8 + R() * .45;
+      keepGrey = wavy(W * (w.x + (R() - .5) * .06), H * (w.y + (R() - .5) * .04), W * w.rx * k, H * w.ry * k);
+    } else {                     // 灰塊：淡黃身體上隨機留 1～3 塊灰
+      const sp = Array.from({ length: 1 + Math.floor(R() * 3) }, spot); keepGrey = (px, py) => sp.some(f => f(px, py));
+    }
+  }
+  const pale = g && g.face === 'white' ? [250,248,244] : PALE;
+  const pe = g && g.pearl && art.pearl, step = pe ? W * pe.step : 0, off = R() * step;
+  const pearlAt = (px, py) => {
+    if (px < W * pe.x0 || px > W * pe.x1 || py < H * pe.y0 || py > H * pe.y1) return false;
+    const row = Math.floor((py + off) / step), sh = (row % 2) * step / 2, cx = (Math.floor((px + off + sh) / step) + .5) * step - off - sh, cy = (row + .5) * step - off;
+    return (px - cx) ** 2 + (py - cy) ** 2 < (step * .28) ** 2;
+  };
+  if (!Object.keys(colors).length && !keepGrey && !pe) return;
+  const x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const p = [d[i], d[i + 1], d[i + 2]], r = region(p);
+    if (!r) continue;
+    let t = colors[r];
+    if (r === 'body' && (keepGrey || pe)) {
+      const px = (i / 4) % W, py = (i / 4 / W) | 0;
+      if (keepGrey && !keepGrey(px, py)) t = pale;
+      else if (pe && pearlAt(px, py)) t = pale;
+    }
+    if (!t) continue;
+    const k = lum(p) / lum(BASE[r]);
+    d[i] = Math.min(255, t[0] * k); d[i + 1] = Math.min(255, t[1] * k); d[i + 2] = Math.min(255, t[2] * k);
+  }
+  x.putImageData(im, 0, 0);
+}
+
+// ---------- 虎皮換色（花色資料.md；基因在 core.js COLOR_GENES.budgie） ----------
+// 原圖顏色（量過）：黃＝臉罩和紋路底色、綠＝身體、紋＝深灰紋路、頰＝藍紫臉頰、尾＝藍綠尾巴、蠟＝藍蠟膜
+const BG = { Y: [253,225,120], G: [181,211,123], M: [90,81,76], C: [120,120,216], T: [59,109,119], R: [116,167,229] };
+const BUDGIE_BODY = {
+  green: { light: [181,211,123], mid: [118,178,92], dark: [138,150,84] },
+  blue:  { light: [146,200,232], mid: [98,140,212], dark: [136,128,176] },
+};
+const BUDGIE_TAIL = { green: [59,109,119], blue: [52,78,146] };
+const WHITE = [250,250,247], CLEAR_YELLOW = [253,232,112];
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function recolorBudgie(c, raw, art) {
+  const b = budgieGenes(raw), blue = b.base === 'blue', Z = art.zones, W = c.width, H = c.height, R = seeded(raw.seed || 7);
+  const ground = blue ? WHITE : BG.Y;                                       // 紋路底色、臉罩
+  let body = BUDGIE_BODY[b.base][b.shade];
+  if (b.tone === 'grey') body = blue ? [172,176,186] : [158,172,138];
+  if (b.tone === 'violet') body = blue ? [162,132,222] : [140,168,118];
+  let tail = b.tone === 'grey' ? [92,98,112] : b.tone === 'violet' ? [86,72,146] : BUDGIE_TAIL[b.base];
+  // 臉頰斑（查過）：一般＝紫藍，紫羅蘭較深，灰系＝灰，灰翅／肉桂＝淡紫，稀釋、雙亮片、ino、深眼純色＝銀白；派特有時銀白
+  let mark = b.cinnamon ? [150,112,85] : BG.M, markFade = 0, cheek = b.tone === 'grey' ? [148,150,162] : b.tone === 'violet' ? [112,84,206] : BG.C;
+  const SILVER = [222,224,236];
+  if (b.cinnamon) cheek = mix(cheek, [210,200,235], .3);
+  if (b.cinnamon) { body = mix(body, ground, .15); tail = mix(tail, ground, .2); }
+  if (b.wing === 'greywing') { cheek = mix(cheek, [215,210,240], .45); markFade = .5; body = mix(body, ground, .3); tail = mix(tail, ground, .3); }
+  if (b.wing === 'clearwing') { markFade = .85; tail = mix(tail, ground, .25); }
+  if (b.wing === 'dilute') { cheek = SILVER; markFade = .82; body = mix(body, ground, .6); tail = mix(tail, ground, .5); }
+  if (b.spangle === 1) markFade = Math.max(markFade, .55);
+  let backBody = body;                                                     // 腰那塊
+  if (b.spangle === 2) { backBody = mix(mix(body, [160,160,166], .4), ground, .55); body = mix(body, ground, .88); tail = mix(tail, ground, .8); markFade = 1; cheek = SILVER; }
+  if (b.ino) { body = blue ? WHITE : [252,236,120]; backBody = body; tail = mix(body, [200,190,150], .15); markFade = 1; cheek = blue ? [236,236,244] : SILVER; }
+  if (b.ino && b.cinnamon) markFade = .72;                                // 蕾絲翅：留很淡的咖啡色紋
+  const faceY = blue && b.yface ? [250,228,125] : ground, wingGround = blue && b.yface ? [250,244,205] : ground;
+  const clear = blue ? WHITE : CLEAR_YELLOW;
+  if (b.pied && !b.ino && R() < .3) cheek = SILVER;
+  // 頭紋：每隻隨機留 0～全部條（從後腦往前留，額頭先變乾淨）
+  const bars = headBars(c, art), R2 = seeded((raw.seed || 7) * 7 + 13), keepN = Math.floor(R2() * (bars.n + 1));
+  const dropBar = id => id > 0 && bars.rank[id] >= 0 && bars.rank[id] >= keepN;
+  // 派特：三種樣式隨機（淡斑幾塊／一條帶／大片＝只留頭和腰，使用者家的黃虎皮）
+  let piedClear = null;
+  if (b.pied && !b.ino) { const st = R(), A = Z.piedArea;
+    const blob = (cx, cy, rx, ry) => { const ph = R() * 7, amp = .1 + R() * .12;
+      return (x, y) => { const dx = (x - cx) / rx, dy = (y - cy) / ry, a = Math.atan2(dy, dx); return dx * dx + dy * dy < (1 + amp * Math.sin(3 * a + ph)) ** 2; }; };
+    if (st < .4) { const bl = Array.from({ length: 2 + Math.floor(R() * 3) }, () => { const r = 55 + R() * 55; return blob(A[0] + R() * (A[1] - A[0]), A[2] + R() * (A[3] - A[2]), r, r * (.7 + R() * .5)); });
+      piedClear = (x, y) => bl.some(f => f(x, y)); }
+    else if (st < .65) { const f = blob(560 + R() * 80, 520 + R() * 80, 300, 70 + R() * 40); piedClear = f; }
+    else { const k = .8 + R() * .5, keep = blob(Z.back.x, Z.back.y, Z.back.rx * k, Z.back.ry * k);
+      piedClear = (x, y) => y > Z.headBars.y1 - 20 && !keep(x, y); }
+  }
+  const inBack = (x, y) => ((x - Z.back.x) / Z.back.rx) ** 2 + ((y - Z.back.y) / Z.back.ry) ** 2 < 1;
+  const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, W, H), d = im.data, e = art.eye, er = (e.r + 4) ** 2;
+  const sY = [BG.Y[0] - BG.M[0], BG.Y[1] - BG.M[1], BG.Y[2] - BG.M[2]], sYY = sY[0] ** 2 + sY[1] ** 2 + sY[2] ** 2;
+  const near = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const x = (i / 4) % W, y = (i / 4 / W) | 0, p = [d[i], d[i + 1], d[i + 2]];
+    let out = null;
+    if ((x - e.x) ** 2 + (y - e.y) ** 2 < er) {                             // 眼睛：ino 是紅眼
+      if (b.ino) { const l = lum(p); if (l < 140) out = mix(p, [214,72,84], Math.min(1, (140 - l) / 70)); }
+    } else if (x >= Z.beak[0] && x <= Z.beak[1] && y >= Z.beak[2] && y <= Z.beak[3]) {
+      // 嘴不換色
+    } else if (p[0] - p[1] >= 18 && (p[1] < 140 || p[2] > 140)) {
+      // 咖啡色線條、粉紅腳不換色
+    } else {
+      const v = [p[0] - BG.M[0], p[1] - BG.M[1], p[2] - BG.M[2]], t = (v[0] * sY[0] + v[1] * sY[1] + v[2] * sY[2]) / sYY;
+      const off = near(p, mix(BG.M, BG.Y, Math.max(0, Math.min(1, t))));
+      const pc = piedClear && piedClear(x, y);
+      if (off < 900 && t > -.15 && t < 1.15) {                              // 黃底和深灰紋之間（含反鋸齒）
+        const isHead = y < Z.headBars.y1 && x > Z.headBars.x0, isWing = x > Z.wing.x0 && y > Z.wing.y0;
+        let gr = isWing || isHead ? wingGround : faceY;
+        if (b.opaline && isWing) gr = mix(gr, body, .35);
+        if (b.ino || b.spangle === 2) gr = b.ino ? body : ground;
+        const keepMark = b.ino && b.cinnamon && !(y < Z.headBars.y1 + 60 && x < Z.headBars.x0 + 60);   // 蕾絲翅喉嚨點也不留
+        if (pc) gr = clear;
+        const fade = pc || (b.opaline && isHead) || (b.ino && !keepMark) || dropBar(bars.lab[y * W + x]) ? 1 : markFade;
+        const mk = mix(mark, gr, fade), tt = Math.max(0, Math.min(1, t));
+        out = mix(mk, gr, tt);
+      } else {
+        const cand = [['G', BG.G], ['C', BG.C], ['T', BG.T], ['R', BG.R]];
+        let best = null, bd = 1e9; for (const [k, q] of cand) { const dd = near(p, q); if (dd < bd) { bd = dd; best = k; } }
+        if (bd < 4500) {
+          const base = BG[best], k = lum(p) / lum(base);
+          let tgt = best === 'G' ? (inBack(x, y) ? backBody : body) : best === 'C' ? cheek : best === 'T' ? tail : null;
+          if (pc && (best === 'G' || best === 'T')) tgt = clear;
+          if (tgt) out = [tgt[0] * k, tgt[1] * k, tgt[2] * k];
+        }
+      }
+    }
+    if (out) { d[i] = Math.min(255, out[0]); d[i + 1] = Math.min(255, out[1]); d[i + 2] = Math.min(255, out[2]); }
+  }
+  ctx.putImageData(im, 0, 0);
+}
+
+// 找出頭上每一條紋（原圖算一次）：lab＝每個像素屬於第幾條、rank＝離額頭由遠到近的排名
+function headBars(c, art) {
+  if (art._bars) return art._bars;
+  const W = c.width, H = c.height, Z = art.zones.headBars, d = c.getContext('2d').getImageData(0, 0, W, H).data, lab = new Int32Array(W * H);
+  const sY = [BG.Y[0] - BG.M[0], BG.Y[1] - BG.M[1], BG.Y[2] - BG.M[2]], sYY = sY[0] ** 2 + sY[1] ** 2 + sY[2] ** 2;
+  const tOf = i => { const v = [d[i * 4] - BG.M[0], d[i * 4 + 1] - BG.M[1], d[i * 4 + 2] - BG.M[2]], t = (v[0] * sY[0] + v[1] * sY[1] + v[2] * sY[2]) / sYY;
+    const q = [BG.M[0] + sY[0] * t, BG.M[1] + sY[1] * t, BG.M[2] + sY[2] * t]; return d[i * 4 + 3] > 128 && d[i * 4] - d[i * 4 + 1] < 18 && (d[i * 4] - q[0]) ** 2 + (d[i * 4 + 1] - q[1]) ** 2 + (d[i * 4 + 2] - q[2]) ** 2 < 900 ? t : 9; };
+  const inZ = (x, y) => y < Z.y1 && x > Z.x0;
+  const comps = []; let id = 0;
+  for (let y = 0; y < Z.y1; y++) for (let x = Z.x0 + 1; x < W; x++) { const i = y * W + x; if (lab[i] || tOf(i) > .45) continue;
+    id++; const q = [i]; lab[i] = id; let n = 0, sx = 0, sy = 0;
+    while (q.length) { const j = q.pop(), jx = j % W, jy = (j / W) | 0; n++; sx += jx; sy += jy;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = jx + dx, ny = jy + dy, k = ny * W + nx;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || !inZ(nx, ny) || lab[k]) continue; if (tOf(k) < .95) { lab[k] = id; q.push(k); } } }
+    comps.push({ id, n, x: sx / n, y: sy / n }); }
+  const big = comps.filter(o => o.n > 300), fx = Z.x0 - 40, fy = 120;   // 額頭位置
+  big.sort((a, b) => ((b.x - fx) ** 2 + (b.y - fy) ** 2) - ((a.x - fx) ** 2 + (a.y - fy) ** 2));
+  const rank = new Int32Array(id + 1).fill(-1); big.forEach((o, r) => { rank[o.id] = r; });
+  for (let k = 1; k <= id; k++) if (rank[k] < 0) rank[k] = -1;
+  return (art._bars = { lab, rank, n: big.length });
+}
+
+// 線往外加粗 r 像素（距離轉換），眼睛附近不動
+// outer＝只往外（透明處）加粗：虎皮紋路很密，裡面的線加粗會把黃色細邊吃掉、整隻糊成一團（12-10 量過）
+function thicken(c, r, eye, outer) {
+  if (r <= 0) return;
+  const W = c.width, H = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  const INF = 1e9, dist = new Float32Array(W * H), er = eye ? (eye.r + 11) ** 2 : 0;
+  for (let i = 0; i < W * H; i++) {
+    const p = i * 4, px = i % W, py = (i / W) | 0;
+    // 線條是暖咖啡色（紅明顯多於綠）；虎皮的深灰紋路顏色很接近，靠這點分開
+    const line = d[p + 3] > 128 && Math.abs(d[p] - LINE[0]) < 45 && Math.abs(d[p + 1] - LINE[1]) < 45 && Math.abs(d[p + 2] - LINE[2]) < 45 && d[p] - d[p + 1] >= 18
+      && !(eye && (px - eye.x) ** 2 + (py - eye.y) ** 2 < er);
+    dist[i] = line ? 0 : INF;
+  }
+  const b = Math.SQRT2;
+  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const i = y * W + X; let v = dist[i];
+    if (X > 0) v = Math.min(v, dist[i - 1] + 1); if (y > 0) { v = Math.min(v, dist[i - W] + 1); if (X > 0) v = Math.min(v, dist[i - W - 1] + b); if (X < W - 1) v = Math.min(v, dist[i - W + 1] + b); } dist[i] = v; }
+  for (let y = H - 1; y >= 0; y--) for (let X = W - 1; X >= 0; X--) { const i = y * W + X; let v = dist[i];
+    if (X < W - 1) v = Math.min(v, dist[i + 1] + 1); if (y < H - 1) { v = Math.min(v, dist[i + W] + 1); if (X < W - 1) v = Math.min(v, dist[i + W + 1] + b); if (X > 0) v = Math.min(v, dist[i + W - 1] + b); } dist[i] = v; }
+  for (let i = 0; i < W * H; i++) {
+    const k = Math.max(0, Math.min(1, r + .5 - dist[i]));
+    if (k <= 0 || dist[i] === 0) continue;
+    if (outer && d[i * 4 + 3] > 128) continue;
+    const p = i * 4, al = d[p + 3] / 255, na = k + al * (1 - k);
+    for (let j = 0; j < 3; j++) d[p + j] = (LINE[j] * k + d[p + j] * al * (1 - k)) / na;
+    d[p + 3] = na * 255;
+  }
+  x.putImageData(im, 0, 0);
+}
+
+// 尾巴補外框：尾巴旁邊 r 像素內的透明處塗成線條色（只在 tail 範圍裡做）
+function outlineTail(c, t, r) {
+  const W = c.width, H = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  const X0 = Math.floor(W * t.x0), X1 = Math.min(W - 1, Math.ceil(W * t.x1)), Y0 = Math.floor(H * t.y0), Y1 = Math.min(H - 1, Math.ceil(H * t.y1));
+  const w = X1 - X0 + 1, h = Y1 - Y0 + 1, dist = new Float32Array(w * h), b = Math.SQRT2;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const p = ((Y + Y0) * W + X + X0) * 4;
+    dist[Y * w + X] = d[p + 3] > 128 && d[p + 2] > d[p] + 25 && d[p + 1] > d[p] ? 0 : 1e9; }   // 藍綠色的尾巴
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const i = Y * w + X; let v = dist[i];
+    if (X > 0) v = Math.min(v, dist[i - 1] + 1); if (Y > 0) { v = Math.min(v, dist[i - w] + 1); if (X > 0) v = Math.min(v, dist[i - w - 1] + b); if (X < w - 1) v = Math.min(v, dist[i - w + 1] + b); } dist[i] = v; }
+  for (let Y = h - 1; Y >= 0; Y--) for (let X = w - 1; X >= 0; X--) { const i = Y * w + X; let v = dist[i];
+    if (X < w - 1) v = Math.min(v, dist[i + 1] + 1); if (Y < h - 1) { v = Math.min(v, dist[i + w] + 1); if (X < w - 1) v = Math.min(v, dist[i + w + 1] + b); if (X > 0) v = Math.min(v, dist[i + w - 1] + b); } dist[i] = v; }
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const v = dist[Y * w + X]; if (v === 0) continue;
+    const k = Math.max(0, Math.min(1, r + .5 - v)); if (k <= 0) continue;
+    const p = ((Y + Y0) * W + X + X0) * 4; if (d[p + 3] > 200) continue;   // 只塗在透明的地方
+    const al = d[p + 3] / 255, na = k + al * (1 - k);
+    for (let j = 0; j < 3; j++) d[p + j] = (LINE[j] * k + d[p + j] * al * (1 - k)) / na; d[p + 3] = na * 255; }
+  x.putImageData(im, 0, 0);
+}
+
+// 虎皮閉眼時蓋眼睛的臉色（眼睛在頭紋底色上）
+function budgieFace(raw) { const b = budgieGenes(raw); return b.ino ? (b.base === 'blue' ? WHITE : [252,236,120]) : b.base === 'blue' ? WHITE : BG.Y; }
+
+// 閉眼：用臉色蓋住眼睛，畫一條往下彎的眼皮線
+function closeEye(c, eye, faceColor, lineW) {
+  const x = c.getContext('2d');
+  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.arc(eye.x, eye.y, eye.r + 4, 0, 7); x.fill();
+  x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(eye.x - eye.r - 2, eye.y - 2); x.quadraticCurveTo(eye.x, eye.y + eye.r * .9, eye.x + eye.r + 2, eye.y - 2); x.stroke();
+}
+
+function shrink(c, w, dpr) {
+  const o = document.createElement('canvas'); o.width = Math.round(w * dpr); o.height = Math.round(c.height * o.width / c.width);
+  const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height); return o;
+}
+
+// 拿一隻鳥的圖：{ open, closed }，畫面寬 w（CSS px）；g＝花色基因（core.js rollColors），不給＝原色
+export async function birdFrames(species, w, g) {
+  const key = species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const art = BIRD_ART[species] || BIRD_ART.tiel;
+    const colors = colorsOf(species, g);
+    const c = toCanvas(await loadImage(art.src));
+    if (species === 'budgie') { if (g) recolorBudgie(c, g, art); } else recolor(c, colors, g, art);
+    const need = SCREEN_LINE * c.width / w;                 // 原圖要多粗，縮小後才是標準線寬
+    if (art.tail) outlineTail(c, art.tail, need * .6);
+    thicken(c, art.outer ? need - art.line : (need - art.line) / 2, art.eye, art.outer);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);   // 手機多半是 3 倍，上限 2 會比較糊
+    const open = shrink(c, w, dpr);
+    const face = species === 'budgie' && g ? budgieFace(g) : colors[art.faceRegion] || art.face || BASE[art.faceRegion];
+    closeEye(c, art.eye, face, need * .8);
+    const closed = shrink(c, w, dpr);
+    return { open, closed, ratio: c.height / c.width };
+  })();
+  cache.set(key, job);
+  return job;
+}
