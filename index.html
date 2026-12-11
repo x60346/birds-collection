@@ -88,10 +88,30 @@
 
   <!-- 商店（12-10）：用羽毛買家具、看食物、擴建艙房 -->
   <section class="page shop" id="shop">
-    <div class="hud"><i class="rail"></i><i class="rail r"></i><i class="strip"></i><span class="readout"><i></i>SUPPLY</span></div>
-    <div class="tagplate"><b>SHOP</b></div>
-    <div class="dtabs stabs"><button data-stab="furn" class="on">家具</button><button data-stab="food">食物</button><button data-stab="cabin">艙房</button></div>
-    <div class="dgrid" id="sgrid"></div>
+    <div class="hud"><i class="rail"></i><i class="rail r"></i><i class="strip"></i><span class="readout"><i></i>FABRICATOR</span></div>
+    <div class="tagplate"><b>DESIGN</b></div>
+    <div class="pad">
+      <svg class="aurora bay-aurora" viewBox="0 0 360 300" preserveAspectRatio="none"><path d="M-20 150 C 80 70, 190 200, 380 100"/><path d="M-20 200 C 110 130, 230 230, 380 150"/></svg>
+      <i class="spark" style="left:30px;top:200px">✦</i><i class="spark" style="right:34px;top:70px;animation-delay:-1s">✦</i><i class="spark" style="left:60px;top:40px;font-size:9px;animation-delay:-2s">✦</i><i class="spark" style="right:56px;top:180px;font-size:9px;animation-delay:-.5s">✦</i><i class="spark" style="right:22px;top:240px;animation-delay:-1.6s">✦</i>
+      <div class="corner l" id="padL"></div><div class="corner r" id="padR"></div>
+      <div class="printer">
+        <i class="p-leg"></i><i class="p-leg r"></i><i class="p-top"><b>FEATHER PRINT</b></i><span class="hopper"><svg viewBox="0 0 56 52" width="56" height="52">
+          <ellipse cx="28" cy="24" rx="22" ry="5" fill="#b3a6e0" stroke="#6b4a5f" stroke-width="2.2"/>
+          <g class="fz"><use href="#feather" x="5" y="6" width="22" height="22" fill="#fff" transform="rotate(-25 16 17)"/><use href="#feather" x="25" y="4" width="22" height="22" fill="#ffc2d1" transform="rotate(20 36 15)"/><use href="#feather" x="15" y="9" width="20" height="20" fill="#ffe59a"/><use href="#feather" x="29" y="11" width="18" height="18" fill="#fff" transform="rotate(70 38 20)"/></g>
+          <path d="M6 24q22 9 44 0l-14 17v8h-16v-8z" fill="#e4dcf8" stroke="#6b4a5f" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 29q16 5 32 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg></span>
+        <div class="p-bed"></div>
+        <i class="p-light"></i><svg class="p-ring" viewBox="0 0 160 24"><ellipse cx="80" cy="12" rx="72" ry="8"/></svg>
+        <div class="item" id="padItem"></div>
+        <div class="gantry"><i class="nozzle"></i></div>
+      </div>
+      <div class="sinfo"><b id="padName"></b><small id="padOwn"></small></div>
+      <div class="padbuy" id="padBuy"></div>
+      <span class="dwg" id="padDwg"></span>
+    </div>
+    <div class="catalog">
+      <div class="dtabs stabs"><button data-stab="furn" class="on">家具</button><button data-stab="cabin">船艙改造</button></div>
+      <div class="dgrid" id="sgrid"></div>
+    </div>
   </section>
 
   <!-- 培育室：選兩個基因 → 培育機孵蛋 → 孵出來加入名單（需求 H1～H5） -->
@@ -173,7 +193,7 @@
     <button class="on" id="navRoom"><span class="ic"><svg width="42" height="42" viewBox="0 0 40 40"><path d="M6 19L20 8l14 11v13a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#fff" stroke="#d27590" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 35v-8a4 4 0 0 1 8 0v8" fill="#ffe59a" stroke="#d27590" stroke-width="2.2"/><circle cx="20" cy="18" r="2.6" fill="#8fdccb"/></svg></span><span class="tx">房間</span></button>
     <button data-soon><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="10" fill="#8fdccb" stroke="#4a4a7a" stroke-width="2.2"/><path d="M13 17c4 2 8-2 12 1" stroke="#45a693" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="20" rx="17" ry="5.5" fill="none" stroke="#f4c562" stroke-width="2.6" transform="rotate(-18 20 20)"/><path d="M10.5 17.5a10 10 0 0 1 19-3" fill="none" stroke="#4a4a7a" stroke-width="2.2"/></svg></span><span class="tx">星球</span></button>
     <button id="navDex"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M6 9c5-2 10-2 14 2v22c-4-3-9-3-14-1z" fill="#ffd0dc" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><path d="M34 9c-5-2-10-2-14 2v22c4-3 9-3 14-1z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 15l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L23 17.3l2-.3z" fill="#ffe59a"/></svg></span><span class="tx">圖鑑</span></button>
-    <button id="navShop"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M7 15h26l-2.4 17a3 3 0 0 1-3 2.6H12.4a3 3 0 0 1-3-2.6z" fill="#ffe59a" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 15a6 6 0 0 1 12 0" fill="none" stroke="#4a4a7a" stroke-width="2.2"/><path d="M20 21c1.5-2 5 0 2 3l-2 2-2-2c-3-3 .5-5 2-3z" fill="#f7a8bb"/></svg></span><span class="tx">商店</span></button>
+    <button id="navShop"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="6" y="7" width="28" height="6" rx="3" fill="#c9b8ff" stroke="#4a4a7a" stroke-width="2.2"/><path d="M9 13v18M31 13v18" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/><rect x="16" y="13" width="8" height="6" rx="2" fill="#fff" stroke="#4a4a7a" stroke-width="2"/><path d="M20 19v2" stroke="#4a4a7a" stroke-width="2"/><path d="M15 31v-4a5 5 0 0 1 10 0v4z" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="31" width="28" height="4" rx="2" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="2"/></svg></span><span class="tx">設計室</span></button>
   </nav>
 
   <!-- 艙房名單：住滿了要先送一隻到星球（使用者 12-10 選「艙房有名額」） -->

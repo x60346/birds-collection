@@ -570,12 +570,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .titlebar b { flex: 1; margin-left: 6px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1px; }
 .titlebar span { font: 700 10px/1 ui-monospace, monospace; opacity: .8; }
 /* 分頁 */
-.dtabs { position: absolute; left: 14px; right: 14px; top: 118px; display: flex; gap: 6px; padding: 5px; border-radius: 22px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
+.dtabs { flex: none; display: flex; gap: 6px; padding: 5px; border-radius: 22px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
 .dtabs button { flex: 1; min-width: 0; height: 40px; padding: 0 2px; border: 0; border-radius: 18px; background: none; font-weight: 800; font-size: 14px; color: var(--navy); white-space: nowrap; }
 .dtabs button i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
 .dtabs .on { color: #fff; background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: 0 3px 0 var(--pink-dd); }
 .dtabs .on i { color: #fff; }
-.dex .dtabs { position: static; flex: none; margin: 0; padding: 6px 8px 0; gap: 4px; border-radius: 0; background: none; box-shadow: inset 0 -2px 0 var(--scr-line); }
+.dex .dtabs { padding: 6px 8px 0; gap: 4px; border-radius: 0; background: none; box-shadow: inset 0 -2px 0 var(--scr-line); }
 .dex .dtabs button { height: 32px; border-radius: 10px 10px 0 0; color: var(--scr-dim); }
 .dex .dtabs button i { color: inherit; font-family: ui-monospace, monospace; }
 .dex .dtabs .on { color: var(--scr-ink); background: var(--card); box-shadow: inset 0 0 0 2px var(--scr-line), 0 2px 0 var(--card); }
@@ -586,9 +586,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
 .gutter span { display: block; animation: rain 40s linear infinite; }
 @keyframes rain { from { transform: translateY(-50%); } to { transform: none; } }
-.dgrid { position: absolute; left: 14px; right: 14px; top: 178px; bottom: 108px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 4px 2px 12px; }
+.dgrid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 4px 2px 12px; }
 .dgrid::-webkit-scrollbar { display: none; }
-.dex .dgrid { position: static; flex: 1; gap: 8px; padding: 10px 8px 12px; }
+.dex .dgrid { gap: 8px; padding: 10px 8px 12px; }
 .dempty { grid-column: 1 / -1; text-align: center; font-weight: 800; color: var(--ink-soft); font-size: 14px; padding: 6px 0 2px; }
 .dex .dempty { color: var(--scr-dim); font-family: ui-monospace, monospace; font-size: 12px; }
 /* 狀態列：左邊「找到幾個」、右邊一行代碼往左跑 */
@@ -619,21 +619,21 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dd { flex: 1; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 6px 6px; color: var(--ink); }
 .dd::-webkit-scrollbar { display: none; }
 .dd .big { position: relative; flex: none; width: 100%; height: 150px; display: flex; align-items: flex-end; justify-content: center; }
-/* 角落小圖示：點一下冒出說明泡泡（data-tip）；左上＝體型／擺放，右上＝第一次見到 */
-.dd .corner { position: absolute; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 5px; }
-.dd .corner.l { left: 4px; } .dd .corner.r { right: 4px; }
-.dd .ico { position: relative; min-width: 38px; height: 38px; padding: 0 6px; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 2px;
+/* 角落小圖示（圖鑑詳細頁、商店傳送台共用）：點一下冒出說明泡泡（data-tip）；左上＝特徵，右上＝日期／背包 */
+.corner { position: absolute; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 5px; }
+.corner.l { left: 4px; } .corner.r { right: 4px; }
+.ico { position: relative; min-width: 38px; height: 38px; padding: 0 6px; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 2px;
   background: #fff; box-shadow: inset 0 0 0 2px var(--lav-l), 0 2px 0 var(--lav-l); font: 800 11px/1 ui-monospace, monospace; color: var(--lav-d); }
-.dd .ico svg { width: 24px; height: 22px; }
-.dd .ico svg.tall { width: 26px; height: 28px; }
-.dd .ico .f { fill: var(--lav-d); } .dd .ico .o { fill: var(--lav-l); }
-.dd .ico .s { fill: none; stroke: var(--lav-d); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.dd .ico.date { flex-direction: column; gap: 1px; padding: 3px 6px; height: 42px; }
-.dd .ico.date svg { width: 18px; height: 16px; }
-.dd .ico.show { z-index: 1; box-shadow: inset 0 0 0 2px var(--mint-d), 0 2px 0 var(--mint-d); }
-.dd .ico.show::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); width: max-content; max-width: 170px; padding: 6px 10px; border-radius: 10px; text-align: left;
+.ico svg { width: 24px; height: 22px; }
+.ico svg.tall { width: 26px; height: 28px; }
+.ico .f { fill: var(--lav-d); } .ico .o { fill: var(--lav-l); }
+.ico .s { fill: none; stroke: var(--lav-d); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.date { flex-direction: column; gap: 1px; padding: 3px 6px; height: 42px; }
+.ico.date svg { width: 18px; height: 16px; }
+.ico.show { z-index: 1; box-shadow: inset 0 0 0 2px var(--mint-d), 0 2px 0 var(--mint-d); }
+.ico.show::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); width: max-content; max-width: 170px; padding: 6px 10px; border-radius: 10px; text-align: left;
   font: 700 12px/1.5 "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; color: #fff; background: var(--navy); box-shadow: 0 3px 8px rgba(0,0,0,.2); white-space: pre-line; }
-.dd .corner.l .ico.show::after { left: 0; } .dd .corner.r .ico.show::after { right: 0; }
+.corner.l .ico.show::after { left: 0; } .corner.r .ico.show::after { right: 0; }
 .dd .big canvas { display: block; }
 .dd .big .showcase { position: relative; cursor: pointer; }   /* 會跳的大鳥（.bird 的呼吸、眨眼、跳） */
 .dd .facts { min-height: 1.3em; font: 700 12px/1.3 ui-monospace, monospace; color: var(--mint-dd); }
@@ -660,30 +660,103 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dd .none { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
 .dd .big .mini-shelf { width: 160px; height: 16px; border-radius: 8px; }
 
-/* ================= 商店（12-10）：跟圖鑑同一套版面，卡片下方是價錢鈕 ================= */
+/* ================= 設計室（12-11 改版，原本的商店：3D 列印機） =================
+   使用者：要像設計間；羽毛倒進漏斗當原料；選設計稿＝立體光線投影，按列印＝照著投影印出實物。
+   上面是設計台（12-11 使用者：方格太花、別忘了浪漫科幻 → 淡淡極光＋星光、底板投影光和光圈、右下角圖號）；列印機（上橫樑、羽毛漏斗、兩根柱子、薄荷底板），橫桿上的噴頭平常慢慢來回。
+   投影（.holo）：用東西的形狀當遮罩，裡面是縱橫交錯的薄荷光線，左右慢慢轉、掃描線往上跑。
+   印的時候（.printing）：實物從下往上一層一層出現，橫桿跟著往上、噴頭快速來回、漏斗的羽毛抖動；投影最後淡掉。
+   下面目錄：分頁＋一張張設計稿小卡（編號、圖、價錢），點了換到列印機上 */
 .shop { --tint-a: #fff7e0; --tint-b: var(--mint-l); --tint-c: #dff3ee; }
 .shop > .tagplate { background: linear-gradient(var(--mint), var(--mint-d)); filter: drop-shadow(0 3px 0 var(--mint-dd)); }
-.shop .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.scard { border-radius: 20px; padding: 10px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d); color: var(--ink); font-weight: 800; font-size: 14px; text-align: center; }
-.scard .pic { width: 100%; height: 96px; display: flex; align-items: flex-end; justify-content: center; }
-.scard .pic img { max-width: 100%; max-height: 96px; }
-.scard .pic svg { margin: auto; }
-.scard .pic .mini-shelf { margin-bottom: 34px; }
-.scard small { font-size: 12px; color: var(--ink-soft); font-weight: 700; line-height: 1.5; }
-.scard.soon { background: rgba(255,255,255,.55); color: var(--ink-soft); }
-.scard.soon .pic > * { filter: brightness(0); opacity: .2; }
-.buy { border: 0; min-width: 104px; height: 40px; padding: 0 14px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(#9fe6d6, var(--mint-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--mint-dd); }
+.pad { position: absolute; left: 14px; right: 14px; top: 108px; height: 300px; border-radius: 26px; overflow: visible;
+  background: radial-gradient(45% 50% at 50% 48%, rgba(255,255,255,.9), transparent 75%), linear-gradient(#fdfcff, #f4f0fd 55%, #eef8f5);
+  box-shadow: inset 0 0 0 2px #fff, inset 0 8px 16px -8px rgba(74,74,122,.18), 0 0 0 2px var(--mint-l), 0 4px 0 var(--mint-d); }
+/* 浪漫科幻（使用者 12-11：不要太死板）：背後一條很淡的極光（跟房間舷窗同一個漸層 #auroraG），四周幾顆星光（房間的 .spark） */
+.bay-aurora { z-index: 0; }
+.bay-aurora path { stroke-width: 30; filter: blur(10px); opacity: .32; }
+.bay-aurora path + path { stroke-width: 20; opacity: .22; animation-delay: -4s; }
+.pad .spark { z-index: 0; color: #c9b8ff; text-shadow: 0 0 6px #fff, 0 0 10px var(--glow); }   /* 底色亮，星光改淡紫才看得到 */
+.dwg { position: absolute; right: 16px; top: 278px; font: 700 9px/1 ui-monospace, monospace; letter-spacing: 1px; color: var(--mint-dd); opacity: .8; }
+.pad .corner { top: 16px; } .pad .corner.l { left: 16px; } .pad .corner.r { right: 16px; }
+.printer { position: absolute; left: 78px; right: 78px; top: 22px; height: 192px; }
+.p-top { position: absolute; left: 0; right: 0; top: 0; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: flex-start; padding-left: 14px;
+  background: linear-gradient(#e4dcf8, #c9bdf0); box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 #b3a6e0; }
+.p-top b { font: 800 8px/1 ui-monospace, monospace; letter-spacing: 2px; color: var(--line); }
+.p-leg { position: absolute; left: 8px; top: 12px; bottom: 12px; width: 12px; border-radius: 6px; background: linear-gradient(90deg, #e4dcf8, #c9bdf0); box-shadow: inset 0 0 0 2px var(--line); }
+.p-leg.r { left: auto; right: 8px; }
+/* 羽毛漏斗：放在上橫樑右邊，上面堆著羽毛；列印時羽毛抖動 */
+.hopper { position: absolute; right: 2px; top: -36px; width: 56px; height: 52px; }
+.hopper svg { display: block; overflow: visible; }
+.hopper .fz { transform-origin: 28px 26px; }
+.hopper use { stroke: none; }
+.printing .hopper .fz { animation: jiggle .14s linear infinite alternate; }
+@keyframes jiggle { from { translate: -1px 0; } to { translate: 1px 1px; } }
+.p-bed { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; border-radius: 8px; background: linear-gradient(#e4dcf8, #c9bdf0);
+  box-shadow: inset 0 0 0 2px var(--line), inset 0 4px 0 2px var(--mint), 0 0 14px rgba(127,240,220,.5), 0 4px 0 #b3a6e0; }
+.p-light { position: absolute; left: 22px; right: 22px; bottom: 18px; height: 150px; pointer-events: none; clip-path: polygon(15% 100%, 85% 100%, 100% 0, 0 0);
+  background: linear-gradient(to top, rgba(127,240,220,.3), rgba(127,240,220,0)); transition: opacity .4s; }
+.p-ring { position: absolute; left: 50%; bottom: 10px; width: 150px; height: 22px; margin-left: -75px; overflow: visible; fill: none; stroke: var(--mint-d); stroke-width: 1.5; stroke-dasharray: 6 5; animation: ringRun 3s linear infinite; transition: opacity .4s; }
+@keyframes ringRun { to { stroke-dashoffset: -66; } }
+.pad:has(.item.done):not(.printing) :is(.p-light, .p-ring) { opacity: 0; }
+.pad .item { position: absolute; left: 50%; bottom: 20px; width: 150px; height: 140px; margin-left: -75px; perspective: 420px; }
+.pad .item > div { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.pad .real img { filter: drop-shadow(0 3px 0 rgba(74,74,122,.15)); }
+.pad .item .mini-shelf { width: 130px; margin-bottom: 40px; }
+.pad .item svg { margin-bottom: 6px; }
+/* 立體投影：形狀遮罩＋縱橫光線；外框發光（濾鏡要放在外層，遮罩後才會跟著形狀） */
+.pad .ghost { filter: drop-shadow(0 0 1px var(--mint-dd)) drop-shadow(0 0 5px rgba(127,240,220,.9)); animation: holoTurn 4s ease-in-out infinite alternate, holoFlicker 3s steps(1) infinite; }
+.holo { flex: none; background: repeating-linear-gradient(0deg, rgba(69,166,147,.9) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgba(69,166,147,.6) 0 1px, transparent 1px 7px), rgba(127,240,220,.18);
+  -webkit-mask: var(--src) bottom center / contain no-repeat; mask: var(--src) bottom center / contain no-repeat; animation: holoScan 1.4s linear infinite; }
+.holo { position: relative; }
+.holo .trace { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.6) sepia(1) hue-rotate(115deg) saturate(2.4) brightness(1.05); opacity: .6; }
+.holo.box { -webkit-mask: none; mask: none; box-shadow: inset 0 0 0 1.5px rgba(69,166,147,.9); }
+.holo.dim { opacity: .5; }
+@keyframes holoScan { to { background-position: 0 -10px, 0 0, 0 0; } }
+@keyframes holoTurn { from { transform: rotateY(-22deg); } to { transform: rotateY(22deg); } }
+@keyframes holoFlicker { 0%, 100% { opacity: .95; } 47% { opacity: .6; } 49% { opacity: .95; } }
+.pad:not(.printing) .item.done .ghost { display: none; }
+/* 橫桿和噴頭：平常停在上面慢慢來回；列印時從底板一格一格往上 */
+.gantry { position: absolute; left: 14px; right: 14px; top: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+.nozzle { position: absolute; left: 0; top: -7px; width: 22px; height: 18px; margin-left: -11px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 2px var(--line); animation: nozzleIdle 3.2s ease-in-out infinite alternate; }
+.nozzle::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 6px; height: 6px; margin-left: -3px; border-radius: 0 0 3px 3px; background: var(--line); }
+@keyframes nozzleIdle { from { left: 30%; } to { left: 70%; } }
+.printing .gantry { animation: layerUp 1.8s steps(14) both; }
+.printing .nozzle { animation: nozzleFast .16s linear infinite alternate; }
+.printing .nozzle::after { background: var(--pink-d); box-shadow: 0 3px 8px 2px rgba(255,140,170,.8); }
+@keyframes layerUp { from { translate: 0 140px; } to { translate: 0 0; } }
+@keyframes nozzleFast { from { left: 12%; } to { left: 88%; } }
+/* 印的時候：實物照投影從下往上長出來，投影最後淡掉 */
+.printing .real > * { animation: printIn 1.8s steps(14) both; }
+.printing .ghost { animation: holoOut 2s linear both; }
+@keyframes printIn { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes holoOut { 0%, 85% { opacity: .95; transform: none; } to { opacity: 0; transform: none; } }
+.sinfo { position: absolute; left: 16px; right: 16px; top: 222px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.sinfo b { font-size: 17px; font-weight: 900; color: var(--navy); }
+.sinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
+.padbuy { position: absolute; left: 0; right: 0; bottom: -22px; display: flex; justify-content: center; }
+.catalog { position: absolute; left: 14px; right: 14px; top: 440px; bottom: 104px; display: flex; flex-direction: column; gap: 8px; }
+.shop .dtabs button { height: 34px; }
+.shop .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px 2px 10px; }
+.scard { border: 0; border-radius: 16px; padding: 6px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: #fff; box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d); }
+.scard:active { transform: translateY(2px); }
+.scard.on { box-shadow: inset 0 0 0 2.5px var(--mint-d), 0 0 0 3px rgba(127,240,220,.45), 0 3px 0 var(--mint-dd); }
+.scard .no { position: absolute; left: 8px; top: 6px; font: 700 8px/1 ui-monospace, monospace; color: var(--mint-dd); opacity: .8; }
+.scard .pic { width: 100%; height: 56px; margin-top: 6px; display: flex; align-items: center; justify-content: center; }
+.scard .pic img { max-height: 54px; }
+.scard .pic .mini-shelf { width: 54px; }
+.scard .unk-shape { width: 46px; fill: #3b3a6b; opacity: .3; }
+.scard .price { display: flex; align-items: center; gap: 2px; font: 900 12px/1 ui-monospace, monospace; color: var(--mint-dd); }
+.scard.soon { background: rgba(255,255,255,.55); }
+.scard.soon .price { font-family: inherit; font-size: 11px; color: var(--ink-soft); }
+.buy { border: 0; min-width: 132px; height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-weight: 900; font-size: 17px; color: #fff; background: linear-gradient(#9fe6d6, var(--mint-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--mint-dd); }
 .buy:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 1px 0 var(--mint-dd); }
 .buy svg { flex: none; }
 .buy.confirm { background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--pink-dd); }
 .buy:disabled { background: #e6e3ef; color: #a9a4c4; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #cfcbe0; }
 .buy.ghost { background: #fff; color: var(--mint-dd); box-shadow: inset 0 0 0 2px var(--mint), 0 3px 0 var(--mint-d); }
-.scard.wide { grid-column: 1 / -1; flex-direction: row; text-align: left; gap: 12px; padding: 14px; }
-.scard.wide .pic { width: 84px; height: 84px; flex: none; align-items: center; }
-.scard.wide .txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.scard.wide .big { font-size: 26px; font-weight: 900; color: var(--navy); }
-.scard.wide .big i { font-style: normal; font-size: 16px; color: var(--mint-dd); }
 /* 擺設選單：家具右上角的數量、沒有家具時的提示 */
 .fopt { position: relative; }
 .fopt .cnt { position: absolute; right: 4px; top: 4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--pink-d); color: #fff; font-size: 13px; font-weight: 900; line-height: 22px; }

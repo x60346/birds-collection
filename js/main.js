@@ -442,7 +442,7 @@ function renderTray() {
     box.append(c);
   }
   if (!ids.length) {
-    box.innerHTML = '<div class="tempty">家具都擺出來了<button class="buy ghost">去商店看看</button></div>';
+    box.innerHTML = '<div class="tempty">家具都擺出來了<button class="buy ghost">去設計室印</button></div>';
     box.querySelector('button').onclick = () => { shopTab = 'furn'; showView('shop'); };
   }
 }
@@ -793,8 +793,9 @@ for (const b of document.querySelectorAll('.dtabs button')) b.onclick = () => { 
 // 圖鑑＝資料庫電腦（12-11）：沒見過的鳥一律同一款黑影＋UNKNOWN（使用者：不要從黑影猜出是哪種）；家具留自己的黑影＋UNKNOWN
 // 12-11 使用者：沒見過的家具也統一黑影，分牆上（掛著的牌子）和地面（放在地上的圓頂）兩種
 const UNK = '<b class="unk">UNKNOWN</b>';
-const UNKNOWN_WALL = '<svg class="unk-shape" viewBox="0 0 80 70"><circle cx="40" cy="6" r="3.5"/><path d="M40 5L20 26h5L40 10l15 16h5z"/><rect x="14" y="24" width="52" height="36" rx="9"/></svg>' + UNK;
-const UNKNOWN_FLOOR = '<svg class="unk-shape" viewBox="0 0 80 70"><ellipse cx="40" cy="64" rx="32" ry="4" opacity=".5"/><path d="M14 63V42a26 24 0 0 1 52 0v21z"/></svg>' + UNK;
+const SHAPE_WALL = '<svg class="unk-shape" viewBox="0 0 80 70"><circle cx="40" cy="6" r="3.5"/><path d="M40 5L20 26h5L40 10l15 16h5z"/><rect x="14" y="24" width="52" height="36" rx="9"/></svg>';
+const SHAPE_FLOOR = '<svg class="unk-shape" viewBox="0 0 80 70"><ellipse cx="40" cy="64" rx="32" ry="4" opacity=".5"/><path d="M14 63V42a26 24 0 0 1 52 0v21z"/></svg>';
+const UNKNOWN_WALL = SHAPE_WALL + UNK, UNKNOWN_FLOOR = SHAPE_FLOOR + UNK;
 // 卡片名字：五個字以上字小一點，不擠到卡片邊
 const cardName = t => `<b class="nm${t.length >= 5 ? ' long' : ''}">${t}</b>`;
 const UNKNOWN_PIC = '<svg class="unk-shape" viewBox="0 0 80 70"><path d="M14 22l-7 3 7 3z"/><circle cx="25" cy="23" r="13"/><ellipse cx="40" cy="41" rx="22" ry="18"/><path d="M54 46l22 17-5 4-23-13z"/></svg><b class="unk">UNKNOWN</b>';
@@ -883,14 +884,18 @@ const ICO = {
   spots: n => `<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" class="f"/><ellipse cx="12" cy="15" rx="7" ry="5.5" class="f"/><path d="M3.5 9l-2.5 1 2.5 1z" class="f"/></svg><span>×${n}</span>`,
   holo: () => '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" class="s"/><ellipse cx="12" cy="15" rx="7" ry="5.5" class="s"/><path d="M2 22h20" class="s" stroke-dasharray="2 2"/></svg>',
   small: () => '<svg viewBox="0 0 24 24"><path d="M12 2l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 15.7 6.7 18.6l1.1-6L3.4 8.4l6-.8z" class="f"/></svg><span>小</span>',
+  clock: h => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="s"/><path d="M12 7v5l3 2" class="s"/></svg><span>${h}h</span>`,
+  heart: () => '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" class="f"/></svg>',
+  crew: n => ICO.spots(0).replace(/<span>.*<\/span>/, '<span>' + n + '</span>'),
+  bag: n => `<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z" class="s"/><path d="M9 8a3 3 0 0 1 6 0" class="s"/></svg><span>${n}</span>`,
 };
 const ico = (svg, tip, cls = '') => `<button class="ico ${cls}" data-tip="${tip}">${svg}</button>`;
 const corners = (left, right) => `<div class="corner l">${left.join('')}</div><div class="corner r">${right.join('')}</div>`;
 const fmtFull = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
 // 點圖示：在旁邊冒出說明；點別的地方收起來
-$('dd').addEventListener('click', e => {
+document.addEventListener('click', e => {
   const b = e.target.closest('.ico'), was = b && b.classList.contains('show');
-  for (const x of $('dd').querySelectorAll('.ico.show')) x.classList.remove('show');
+  for (const x of document.querySelectorAll('.ico.show')) x.classList.remove('show');
   if (b) { e.stopPropagation(); if (!was) b.classList.add('show'); }
 }, true);
 const BOOK = '<svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z" class="s"/></svg>';
@@ -918,10 +923,14 @@ function openDexWiki(id) {
   typeIn($('dd'));
   $('dd').querySelectorAll('.kv').forEach((r, i) => r.style.animationDelay = (.15 + i * .08) + 's');
 }
-function openDexFurn(id) {
+function furnIcons(id) {
   const f = G.FURNITURE[id], rules = (f.rules || []).filter(Boolean);
   const left = [f.place === 'wall' ? ico(ICO.wall(), '掛在牆上') : ico(ICO.floor(), '放在地上'), f.spots ? ico(ICO.spots(f.spots), '可以停 ' + f.spots + ' 隻') : ico(ICO.holo(), '只有投影小鳥會來停')];
   if (rules.length) left.push(ico(ICO.small(), '特殊互動條件：' + [...new Set(rules.map(r => r.sizes ? r.sizes.join('、') + '鳥' : r.species.map(x => G.SPECIES[x].short).join('、')))].join('；')));   // 12-11 使用者指定文字
+  return left;
+}
+function openDexFurn(id) {
+  const f = G.FURNITURE[id], left = furnIcons(id);
   openDex('FURNITURE', f.name, `<div class="big" style="align-items:center">${corners(left, [ico(ICO.date(fmtDate(state.seenFurniture[id])), '第一次擺：' + fmtFull(state.seenFurniture[id]), 'date')])}${thumbOf(id, 150)}</div>
     <p>${f.intro}</p>
     <div class="row"><h4>喜歡它的鳥</h4><div class="chips">${Object.entries(G.SPECIES).filter(([s, v]) => v.favFurniture === id && s in state.seen).map(([, v]) => `<span class="tag">${v.short}</span>`).join('') || '<span class="none">還不知道</span>'}</div></div>`);
@@ -936,7 +945,7 @@ function buyBtn(key, price, onBuy) {
   const b = document.createElement('button'); b.className = 'buy';
   const isArmed = armed === key;
   b.classList.toggle('confirm', isArmed);
-  b.innerHTML = isArmed ? '確定買？' : FEATHER(18) + price;
+  b.innerHTML = isArmed ? '確定列印？' : FEATHER(18) + price;
   b.disabled = state.feathers < price;
   b.onclick = () => {
     if (armed !== key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; if (view === 'shop') renderShop(); }, 3000); renderShop(); return; }
@@ -944,35 +953,67 @@ function buyBtn(key, price, onBuy) {
   };
   return b;
 }
+// 設計室（12-11 改版，原本的商店）：主角一個人在船上，沒有交易對象 → 用 3D 列印機，羽毛倒進漏斗當原料。
+// 家具的設計稿來自船上的「地球生活資料庫」；還沒有的設計稿之後到星球、廢棄太空站找（小樣先用「準備中」的家具示意）。
+// 點下面的設計稿 → 列印機上出現立體光線投影；按列印 → 照著投影一層一層印出實物（使用者 12-11）
+const shopSel = { furn: 'perch', cabin: 'cabin' };
+const CABIN_ICON = w => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.2"/></svg>`;
+const ready = id => G.FURNITURE[id].price && ART[id];
+const svgUrl = s => 'url("data:image/svg+xml;utf8,' + encodeURIComponent(s.includes('xmlns') ? s : s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')) + '")';
+// 立體投影：用東西本身的形狀當遮罩，裡面是縱橫交錯的光線；棚架、試管架不是圖片，用同樣光線畫外形
+function holoOf(key) {
+  if (key === 'cabin') return `<div class="holo" style="width:104px;height:104px;--src:${svgUrl(CABIN_ICON(104))}"></div>`;
+  const f = G.FURNITURE[key];
+  if (!ready(key)) return `<div class="holo dim" style="width:100px;height:88px;--src:${svgUrl(f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR)}"></div>`;
+  if (key === 'perch') return '<div class="holo box" style="width:130px;height:12px;border-radius:6px;margin-bottom:40px"></div>';
+  if (key === 'rack') return '<div class="holo box" style="width:110px;height:84px;border-radius:14px"></div>';
+  return `<div class="holo" style="width:120px;height:138px;--src:url('${new URL(ART[key].src, location.href).href}')"><img class="trace" src="${ART[key].src}" alt=""></div>`;   // trace＝原圖染成單色，看得到細節
+}
 function renderShop() {
   for (const b of document.querySelectorAll('.stabs button')) b.classList.toggle('on', b.dataset.stab === shopTab);
   const grid = $('sgrid'); grid.innerHTML = '';
-  const card = (cls, html) => { const c = document.createElement('div'); c.className = 'scard ' + cls; c.innerHTML = html; grid.append(c); return c; };
+  const card = (key, cls, html) => { const c = document.createElement('button'); c.className = 'scard ' + cls + (shopSel[shopTab] === key ? ' on' : ''); c.innerHTML = html;
+    c.onclick = () => { shopSel[shopTab] = key; armed = null; renderShop(); }; grid.append(c); };
+  const price = p => `<span class="price">${FEATHER(13).replace('#fff', 'var(--mint-dd)')}${p}</span>`;
+  if (shopTab === 'furn') for (const [n, id] of Object.keys(G.FURNITURE).entries()) {
+    const f = G.FURNITURE[id];
+    card(id, ready(id) ? '' : 'soon', fileNo(n + 1) + (ready(id) ? `<div class="pic">${thumbOf(id, 54)}</div>${price(f.price)}` : `<div class="pic">${f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR}</div><span class="price">未取得</span>`));
+  }
+  if (shopTab === 'cabin') { const p = G.cabinPrice(state); card('cabin', '', fileNo(1) + `<div class="pic">${CABIN_ICON(46)}</div>${p !== null ? price(p) : '<span class="price">最大了</span>'}`); }
+  renderPad();
+}
+// 列印機：平常顯示設計稿投影；印好的那件顯示實物（換別張設計稿又回到投影）
+let printing = false, printed = null;
+function renderPad() {
+  const key = shopSel[shopTab], item = $('padItem'), buy = $('padBuy'); let left = [], right = [];
+  buy.innerHTML = '';
+  if (printed !== key && !printing) printed = null;
+  const print = onBuy => () => { const r = onBuy(); if (r.ok) { printing = true; printed = key; } return r; };
+  let real = '';
   if (shopTab === 'furn') {
-    for (const id of Object.keys(G.FURNITURE)) {
-      const f = G.FURNITURE[id];
-      if (!f.price || !ART[id]) { card('soon', '<div class="pic"><span class="q" style="font-size:34px;color:var(--lav);font-weight:900">?</span></div>準備中<small>' + (f.place === 'wall' ? '掛牆上' : '放地上') + '</small>'); continue; }
-      const own = state.owned[id] || 0, out = own - G.spareFurniture(state, id);
-      const c = card('', `<div class="pic">${thumbOf(id)}</div>${f.name}<small>${f.place === 'wall' ? '掛牆上' : '放地上'}・${f.spots ? '停 ' + f.spots + ' 隻' : '投影小鳥停'}<br>有 ${own} 件${own ? '（擺了 ' + out + '）' : ''}</small>`);
-      c.append(buyBtn('f:' + id, f.price, () => { const r = G.buyFurniture(state, id, now()); if (r.ok) toast('買了' + f.name + '，到房間按「擺設」放'); return r; }));
-    }
-    return;
+    const f = G.FURNITURE[key], own = state.owned[key] || 0, out = own - G.spareFurniture(state, key);
+    real = ready(key) ? thumbOf(key, 120) : '';
+    left = furnIcons(key);
+    if (ready(key)) right = [ico(ICO.bag(own), `有 ${own} 件，房間擺了 ${out} 件`)];
+    $('padName').textContent = ready(key) ? f.name : '設計稿未取得';
+    $('padOwn').textContent = ready(key) ? f.intro : '到星球或廢棄太空站找找看';
+    $('padDwg').textContent = 'DWG-' + String(Object.keys(G.FURNITURE).indexOf(key) + 1).padStart(3, '0') + ' · SCALE 1:1';
+    if (ready(key)) buy.append(buyBtn('f:' + key, f.price, print(() => { const r = G.buyFurniture(state, key, now()); if (r.ok) toast('印好了' + f.name + '，到房間按「擺設」放'); return r; })));
+  } else {
+    const p = G.cabinPrice(state);
+    real = CABIN_ICON(104);
+    left = [ico(ICO.crew(state.birds.length + '/' + state.cabin), `現在住 ${state.birds.length} 隻，最多 ${state.cabin} 隻`)];
+    $('padName').textContent = '艙房擴建模組';
+    $('padOwn').textContent = p !== null ? `多住 ${G.CABIN_STEP} 隻：${state.cabin} → ${state.cabin + G.CABIN_STEP}（最多 ${G.CABIN_MAX}）` : '已經擴建到最大了';
+    $('padDwg').textContent = 'MOD-001 · SCALE 1:20';
+    if (p !== null) buy.append(buyBtn('cabin', p, print(() => { const r = G.expandCabin(state, now()); if (r.ok) toast('艙房可以住 ' + state.cabin + ' 隻了'); return r; })));
   }
-  if (shopTab === 'food') {
-    for (const id of Object.keys(G.FOODS)) {
-      const f = G.FOODS[id], icon = document.querySelector('.opt[data-food="' + id + '"] svg')?.outerHTML || '';
-      const c = card('', `<div class="pic">${icon.replace(/width="44" height="44"/, 'width="72" height="72"')}</div>${f.name}<small>放一次吃 ${f.lasts / 3600000} 小時${f.good ? '<br>鳥鳥比較常來' : ''}</small>`);
-      const b = document.createElement('button'); b.className = 'buy ghost'; b.innerHTML = f.price ? FEATHER(18).replace('#fff', 'var(--mint-d)') + f.price + '・去放' : '免費・去放';
-      b.onclick = () => { showView('room'); openSheet(true); };
-      c.append(b);
-    }
-    card('wide soon', '<div class="pic"><span class="q" style="font-size:34px;color:var(--lav);font-weight:900;margin:auto">?</span></div><div class="txt">更多食物準備中<small>食物在房間的食物盤直接買來放，不用先買</small></div>');
-    return;
-  }
-  const p = G.cabinPrice(state);
-  const c = card('wide', `<div class="pic"><svg width="72" height="72" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.2"/></svg></div>
-    <div class="txt">艙房名額<span class="big">${state.birds.length} / ${state.cabin}${p !== null ? ' <i>→ ' + (state.cabin + G.CABIN_STEP) + '</i>' : ''}</span><small>${p !== null ? '擴建一次多住 ' + G.CABIN_STEP + ' 隻（最多 ' + G.CABIN_MAX + '）' : '已經擴建到最大了'}</small></div>`);
-  if (p !== null) { const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center'; w.append(buyBtn('cabin', p, () => { const r = G.expandCabin(state, now()); if (r.ok) toast('艙房可以住 ' + state.cabin + ' 隻了'); return r; })); c.append(w); }
+  item.innerHTML = `<div class="ghost">${holoOf(key)}</div>${printed === key ? `<div class="real">${real}</div>` : ''}`;
+  item.classList.toggle('done', printed === key);
+  $('padL').innerHTML = left.join(''); $('padR').innerHTML = right.join('');
+  const pad = document.querySelector('.pad');
+  pad.classList.remove('printing'); void pad.offsetWidth;   // 重新播動畫
+  if (printing) { pad.classList.add('printing'); printing = false; clearTimeout(pad.done); pad.done = setTimeout(() => pad.classList.remove('printing'), 2000); }
 }
 
 function tick(first) {
