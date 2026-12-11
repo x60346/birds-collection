@@ -642,16 +642,17 @@ function renderCrewList() {
   const busy = new Set(state.visitors.map(v => v.birdUid));
   crewList.forEach((b, i) => {
     const card = document.createElement('button'); card.className = 'rcard';
-    card.innerHTML = `${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>`;
+    card.innerHTML = `<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>${busy.has(b.uid) ? '<span class="here">在房間</span>' : ''}`;
     card.onclick = () => pickCrew(i);
     grid.append(card);
     birdFrames(b.species, 92, b.colors).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
   });
 }
 // 鳥站到桌面上（腳對齊桌面線）
-async function placeCrewBird(b) {
+async function placeCrewBird(b, hidden) {
   const sc = await makeShowcase(b.species, b.colors, Math.round(150 * (G.SPECIES[b.species].size || 1)));
   sc.el.classList.add('crew-bird');
+  if (hidden) sc.el.style.opacity = 0;               // 要飛進來的：先藏著，動畫開始才出現
   sc.el.style.left = DESK.x - sc.el.style.width.replace('px', '') * sc.foot.x + 'px';
   sc.el.style.top = DESK.y - sc.h * sc.foot.y + 'px';
   crew.append(sc.el);
@@ -666,11 +667,12 @@ const FLY_IN = [
 async function pickCrew(i) {
   if (crewBusy) return; crewBusy = true; crewIdx = i;
   crew.classList.replace('list', 'fold');            // 名單收進投影機
-  const sc = await placeCrewBird(crewList[i]).catch(() => null);
+  const sc = await placeCrewBird(crewList[i], true).catch(() => null);
   if (!sc) { crewBusy = false; return; }
   crewBird = sc;
-  await wait(150);
-  await sc.el.animate(FLY_IN, { duration: 950, easing: 'cubic-bezier(.3,.6,.4,1)' }).finished;
+  const fly = sc.el.animate(FLY_IN, { duration: 950, delay: 150, fill: 'backwards', easing: 'cubic-bezier(.3,.6,.4,1)' });
+  sc.el.style.opacity = '';
+  await fly.finished;
   sc.hop(); renderCrewInfo();
   crew.classList.replace('fold', 'detail');          // 上方投影牠的資料
   drawRays();
@@ -703,14 +705,15 @@ async function switchCrew(d) {
 // 鳥飛走（上一步、離開、送走）
 async function crewFlyAway() {
   if (!crewBird) return;
-  const el = crewBird.el; crewBird = null;
+  const el = crewBird.el, dir = -1; crewBird = null;   // 一律轉向左邊、往左上飛走
+  el.classList.remove('face-r');
   crew.classList.replace('detail', 'fold');
   el.classList.remove('hop');
   await el.animate([
     { transform: 'none' },
     { transform: 'translate(0, 10px) scale(1.06, .9)', offset: .15 },
-    { transform: 'translate(90px, -200px) scale(.75) rotate(8deg)', offset: .55 },
-    { transform: 'translate(240px, -420px) scale(.4) rotate(14deg)', opacity: 0 }], { duration: 750, easing: 'ease-in' }).finished;
+    { transform: `translate(${dir * 90}px, -200px) scale(.75) rotate(${dir * 8}deg)`, offset: .55 },
+    { transform: `translate(${dir * 240}px, -420px) scale(.4) rotate(${dir * 14}deg)`, opacity: 0 }], { duration: 750, easing: 'ease-in' }).finished;
   el.remove();
 }
 async function crewBack() {

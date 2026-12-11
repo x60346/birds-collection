@@ -72,7 +72,7 @@
     border: 2px solid var(--line); box-shadow: inset 0 -4px 0 #34335f; text-shadow: 0 0 6px rgba(127,240,220,.6); position: relative; overflow: hidden; }
   .monitor .scr b { color: #fff; font-size: 13px; margin-right: 6px; } .monitor .row { display: flex; align-items: center; gap: 4px; height: 22px; }
   .monitor .scr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.05) 3px 4px); }
-  .monitor svg { display: block; flex: none; margin-top: 3px; }
+  .monitor svg { display: block; flex: none; }
   .monitor { cursor: pointer; } .monitor:active { transform: translateY(2px); }   /* 點了打開我的鳥 */
   .monitor.new::after { content: '!'; position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff;
     font-size: 13px; font-weight: 900; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }   /* 有新孵的鳥還沒看（跟下方選單的驚嘆號同一種） */
@@ -438,7 +438,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rcard .pic { width: 100%; height: 60px; display: grid; place-items: center; padding: 0 4px; }
 .rcard canvas { width: 100%; filter: drop-shadow(0 0 4px rgba(127,240,220,.5)); }
 .rcard .nm { font-size: 12px; font-weight: 800; color: #fff; text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
-.rcard .here { position: absolute; left: 5px; top: 5px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
+.rcard .here { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }   /* 名字下面，不蓋到鳥 */
 .crew .dempty { color: #fff; padding-top: 120px; }
 /* 桌上的鳥（會跳）＋上方投影資料 */
 .crew-bird { position: absolute; z-index: 1; }
