@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261212f';
+import { budgieGenes } from './core.js?v=20261213a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -378,9 +378,11 @@ export async function birdFrames(species, w, g) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);   // 手機多半是 3 倍，上限 2 會比較糊
     const open = shrink(c, w, dpr);
     const face = species === 'budgie' && g ? budgieFace(g) : colors[art.faceRegion] || art.face || BASE[art.faceRegion];
+    let smile = null;   // 愛情鳥貼貼時的笑眼（往上彎）
+    if (SNUG_ART[species]) { const sm = toCanvas(c); smileEye(sm, art.eye, face, need * .8); smile = shrink(sm, w, dpr); }
     closeEye(c, art.eye, face, need * .8);
     const closed = shrink(c, w, dpr);
-    return { open, closed, ratio: c.height / c.width };
+    return { open, closed, smile, ratio: c.height / c.width };
   })();
   cache.set(key, job);
   return job;
@@ -494,6 +496,60 @@ export async function frontFrames(species, w, g) {
     const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, w, dpr); };
     const views = [c, twistHead(c, F.tilt)].map((o, i) => ({ open: done(o), closed: done(i ? twistHead(shut, F.tilt) : shut) }));
     return { views, w, left: A.foot.x * st.width * k - F.foot.x * k, top: A.foot.y * st.height * k - F.foot.y * k };
+  })();
+  cache.set(key, job);
+  return job;
+}
+// 貼貼圖（12-12：ChatGPT 畫小鸚身體前傾、頭低下往左歪；牡丹換色＋白眼圈，tools-art/lovebird.cjs snuggle）。跟站姿圖同比例，腳對齊站姿圖的腳。
+// eyes＝近、遠兩隻眼睛（原圖是笑眼）：c＝中心、hw＝半寬、a＝傾斜（弧度，頭歪）、box＝要擦掉重畫的範圍 [x0,x1,y0,y1]（遠的那隻左邊貼著外框，不擦外框）。
+// cheek＝最左邊臉頰那點的 x（兩隻靠在一起時用）
+export const SNUG_ART = {
+  love:    { src: 'art/28-lovebird-snuggle.webp', foot: { x: 695, y: 847 }, line: 15, cheek: 350 },
+  fischer: { src: 'art/28-fischer-snuggle.webp',  foot: { x: 695, y: 847 }, line: 15, cheek: 350 },
+  masked:  { src: 'art/28-masked-snuggle.webp',   foot: { x: 695, y: 847 }, line: 15, cheek: 350 },
+};
+const SNUG_EYES = [{ c: [527, 404], hw: 34, a: -.45, open: [25, 29], box: [486, 568, 370, 436] },
+                   { c: [414, 512], hw: 17, a: -.55, open: [12, 20], box: [399, 436, 490, 534] }];
+// 擦掉眼睛：範圍裡深色的點（眼睛的線）換成最近的非深色點的顏色（紅、粉紅、白眼圈交界照樣接起來）
+function eraseDark(c, [x0, x1, y0, y1]) {
+  const W = x1 - x0, H = y1 - y0, ctx = c.getContext('2d'), im = ctx.getImageData(x0, y0, W, H), d = im.data, N = W * H;
+  const dark = new Uint8Array(N), q = [];
+  for (let i = 0; i < N; i++) { const p = i * 4; if (d[p + 3] > 100 && lum([d[p], d[p + 1], d[p + 2]]) < 150) dark[i] = 1; }
+  const grow = dark.slice(); for (let i = 0; i < N; i++) if (dark[i]) { const x = i % W; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && Math.abs((j % W) - x) <= 1) grow[j] = 1; }   // 多擦一圈反鋸齒的邊
+  for (let i = 0; i < N; i++) if (!grow[i] && d[i * 4 + 3] > 200) q.push(i);
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W;
+    for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && Math.abs((j % W) - x) <= 1 && grow[j]) { grow[j] = 0; for (let k = 0; k < 3; k++) d[j * 4 + k] = d[i * 4 + k]; d[j * 4 + 3] = 255; q.push(j); } }
+  ctx.putImageData(im, x0, y0);
+}
+// 畫眼睛：open＝豆豆眼（只畫在鳥身上），smile＝往上彎的笑眼，sleep＝往下彎的閉眼
+function drawEye(c, e, kind, lineW) {
+  const x = c.getContext('2d'); x.save(); x.translate(e.c[0], e.c[1]); x.rotate(e.a);
+  if (kind === 'open') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgb(93,68,63)'; x.beginPath(); x.ellipse(0, 0, e.open[0], e.open[1], 0, 0, 7); x.fill(); }
+  else { x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round'; const k = kind === 'smile' ? -1 : 1;
+    x.beginPath(); x.moveTo(-e.hw, 0); x.quadraticCurveTo(0, k * e.hw * .95, e.hw, 0); x.stroke(); }
+  x.restore();
+}
+// 站姿圖的笑眼：蓋掉眼睛、畫往上彎的弧
+function smileEye(c, eye, faceColor, lineW) {
+  const x = c.getContext('2d');
+  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.arc(eye.x, eye.y, eye.r + 4, 0, 7); x.fill();
+  x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(eye.x - eye.r - 2, eye.y + 6); x.quadraticCurveTo(eye.x, eye.y - eye.r * 1.1, eye.x + eye.r + 2, eye.y + 6); x.stroke();
+}
+// 貼貼：{ eyes: { smile, open, sleep }（貼貼圖三種眼睛）, w, left, top, reach }。站姿圖的笑眼在 birdFrames 的 smile。
+// reach＝腳到最左邊臉頰的畫面距離（兩隻靠在一起要隔多遠用）
+export async function snuggleFrames(species, w) {
+  const S = SNUG_ART[species]; if (!S) return null;
+  const key = 'snug@' + species + '@' + w;
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(S.src), loadImage(A.src)]);
+    const k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const thick = c => { thicken(c, (need - S.line) / 2, null, false); return c; };
+    const bare = toCanvas(img); for (const e of SNUG_EYES) eraseDark(bare, e.box); thick(bare);   // 先擦掉眼睛、加粗線條，再畫眼睛（眼睛才不會跟著變粗）
+    const eyes = { smile: shrink(thick(toCanvas(img)), w, dpr) };
+    for (const kind of ['open', 'sleep']) { const c = toCanvas(bare); for (const e of SNUG_EYES) drawEye(c, e, kind, need * .8 * (e.hw > 20 ? 1 : .8)); eyes[kind] = shrink(c, w, dpr); }
+    return { eyes, w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k, reach: (S.foot.x - S.cheek) * k };
   })();
   cache.set(key, job);
   return job;

@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261212f';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, BIRD_ART } from './art.js?v=20261212f';
+import * as G from './core.js?v=20261213a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -95,6 +95,16 @@ function load() {
   return s;
 }
 let state = load();
+// 測試用（12-12）：網址加 ?debug&love → 棚架上放兩隻愛情鳥（小鸚＋隨機一種）；?snug → 愛情鳥一有機會就貼貼（看貼貼用）
+const SNUG_ALL = DEV && new URLSearchParams(location.search).has('snug');
+if (DEV && new URLSearchParams(location.search).has('love')) {
+  const t = Date.now(), f = state.room.furniture.find(x => x.id === 'perch'), two = ['love', ['love', 'fischer', 'masked'][Math.floor(Math.random() * 3)]];
+  if (f) two.forEach((sp, spot) => {
+    const b = { uid: state.nextUid++, species: sp, colors: { ...G.DEFAULT_COLORS }, bornAt: t }; state.birds.push(b); state.seen[sp] = state.seen[sp] || t;
+    state.visitors = state.visitors.filter(v => !(v.furnitureUid === f.uid && v.spot === spot))
+      .concat({ uid: state.nextUid++, species: sp, birdUid: b.uid, furnitureUid: f.uid, spot, arrivedAt: t, leaveAt: t + 48 * G.HOUR, favFurniture: true, favFood: false });
+  });
+}
 // 測試用：網址加 ?debug&sleep → 每隻鳥一來就睡、不會醒（看睡覺圖用）
 const SLEEP_ALL = DEV && new URLSearchParams(location.search).has('sleep'), FRONT_ALL = DEV && new URLSearchParams(location.search).has('front');
 // 仰躺圖（art/22-sun-sleep-back.webp，1024 寬，讀進來放大回原圖 1536×1024，跟站姿圖同比例）：腳根以上切成兩張腳的圖層；cut＝腳根那段肚子的上緣（量過）、pivot＝腳根
@@ -275,7 +285,7 @@ async function addBird(v, fresh) {
   el.style.setProperty('--foot', (A.foot.x * 100) + '% ' + (A.foot.y * 100) + '%');   // 呼吸、跳、轉身都以腳為中心
   el.innerHTML = '<div class="body"></div>';
   wrap.append(el);
-  const b = { wrap, el, p, A, w, ratio: 0, mode: p.play === 'bath' ? 'bath' : 'stand', rung: p.rungs ? p.rungs.length - 1 : 0, faceR: null,
+  const b = { wrap, el, p, A, w, species: v.species, ratio: 0, mode: p.play === 'bath' ? 'bath' : 'stand', rung: p.rungs ? p.rungs.length - 1 : 0, faceR: null,
     walkI: p.walk ? Math.max(0, p.walk.findIndex(q => Math.abs(q[0] - p.x) < 1 && Math.abs(q[1] - p.y) < 1)) : 0,
     nextBlink: performance.now() + 1000 + Math.random() * 3000, nextAct: performance.now() + 3000 + Math.random() * 4000 };
   birdEls.set(v.uid, b);
@@ -299,6 +309,10 @@ async function addBird(v, fresh) {
       ff.views.forEach((f, i) => { const vw = document.createElement('div'); vw.className = 'fv' + i; vw.append(cloneCanvas(f.open, 'f-open'), cloneCanvas(f.closed, 'f-closed')); d.append(vw); });
       body.append(d); b.front = true; }
     if (v.species === 'sun' && fu.id === 'cupcake' && p.walk && p.walk.length > LIE_AT) { b.lie = await lieEl(b); b.lie.hidden = true; $('birds').append(b.lie); }   // 只有蛋糕屋頂夠平，能仰躺
+    const sn = await snuggleFrames(v.species, w);   // 愛情鳥貼貼圖（三種眼睛）＋站姿笑眼（平常藏著）
+    if (sn) { const d = document.createElement('div'); d.className = 'snugimg'; Object.assign(d.style, { left: sn.left + 'px', top: sn.top + 'px', width: sn.w + 'px' });
+      for (const k of ['smile', 'open', 'sleep']) d.append(cloneCanvas(sn.eyes[k], 'sn-' + k));
+      body.append(d, cloneCanvas(fr.smile, 'smile')); b.snug = true; b.reach = sn.reach; }
     if (SLEEP_ALL) { b.stayAsleep = true; if (b.mode === 'stand') fallAsleep(b); }
     if (FRONT_ALL && b.front && b.mode === 'stand') lookFront(b, 1e9);
   } catch (e) { toast(e.message); }
@@ -322,7 +336,7 @@ function layoutBird(b) {
   const [x, y] = b.mode === 'hang' ? [p.x, p.hangY] : p.rungs ? p.rungs[b.rung] : p.walk ? p.walk[b.walkI] : [p.x, p.y];
   const sink = b.mode === 'bath' ? h * .12 : 0;   // 泡在水裡：往下沉一點
   const top = y + sink - h * A.foot.y;
-  el.style.left = (x - w * A.foot.x) + 'px'; el.style.top = top + 'px';
+  el.style.left = (x - w * A.foot.x + (b.nudge || 0)) + 'px'; el.style.top = top + 'px';   // nudge＝貼貼時往旁邊挪一點
   el.style.clipPath = b.mode === 'bath' ? `inset(0 0 ${(top + h - y).toFixed(1)}px 0)` : '';
 }
 const flash = (el, cls, ms) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
@@ -467,6 +481,37 @@ function surf(b) {
   setTimeout(() => stepTo(b, to, 380, tilt, () => setTimeout(end, 500)), 350);   // 先趴下再滑
 }
 const QUIRKS = { march, surf };
+// ---------- 愛情鳥貼貼（12-12 使用者） ----------
+// 兩隻小鸚／牡丹站在同一件家具、都站著沒事：偶爾一起走到靠近的那頭靠在一起，過 8～15 秒分開。三種：
+//   兩隻都貼（臉頰貼臉頰）；一隻貼、一隻被貼（被貼的面向牠，或背對讓牠靠在背上）。每隻的眼睛隨機：笑眼、張開、閉著。
+// 貼貼圖臉朝左；兩隻要隔多遠照圖量（原圖像素）：都貼＝兩邊臉頰各疊 45；面向＝臉頰再往外 195；背對＝245
+const EYES = ['smile', 'open', 'sleep'], pickEye = () => EYES[Math.floor(Math.random() * 3)];
+function snugPartner(b) {
+  for (const o of birdEls.values()) if (o !== b && o.snug && o.ratio && o.p.fuid === b.p.fuid && o.p.walk && o.mode === 'stand' && !o.walking && !o.el.classList.contains('sleep')) return o;
+  return null;
+}
+function snuggle(b) {
+  const o = b.p.walk && snugPartner(b); if (!o) return false;
+  const [L, R] = b.p.walk[b.walkI][0] < o.p.walk[o.walkI][0] ? [b, o] : [o, b];
+  const inner = (q, toR) => q.p.walk.reduce((best, pt, i) => (toR ? pt[0] > q.p.walk[best][0] : pt[0] < q.p.walk[best][0]) ? i : best, 0);   // 靠對方那一頭
+  const kind = Math.random() < .4 ? 'both' : 'one', hugger = Math.random() < .5 ? L : R, away = Math.random() < .5;
+  L.walking = R.walking = true;
+  let n = 2;
+  const arrive = () => { if (--n) return;
+    const k = (L.w + R.w) / 2 / 1536, xL = L.p.walk[L.walkI][0], xR = R.p.walk[R.walkI][0], mid = (xL + xR) / 2;
+    const D = kind === 'both' ? L.reach + R.reach - 90 * k : hugger.reach + (away ? 245 : 195) * k;
+    L.nudge = mid - D / 2 - xL; R.nudge = mid + D / 2 - xR;
+    for (const q of [L, R]) {
+      const isHug = kind === 'both' || q === hugger, toward = isHug || !away;   // 被貼的背對：臉朝外
+      q.faceR = q === L ? toward : !toward;
+      q.el.dataset.eye = pickEye(); q.el.classList.add(isHug ? 'snug' : 'hugged');
+      layoutBird(q); flash(q.el, 'step', 420);
+    }
+    setTimeout(() => { for (const q of [L, R]) { q.el.classList.remove('snug', 'hugged'); q.nudge = 0; layoutBird(q); flash(q.el, 'hop', 640); q.walking = false; } }, 8000 + Math.random() * 7000);
+  };
+  for (const [q, toR] of [[L, true], [R, false]]) { q.el.classList.add('walking'); stepTo(q, inner(q, toR), 460, () => flash(q.el, 'step', 420), () => { q.el.classList.remove('walking'); arrive(); }); }
+  return true;
+}
 function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = cls; return c; }
 
 function syncBirds(fresh) {
@@ -494,6 +539,7 @@ setInterval(() => {
     if (t > b.nextAct && !b.walking) {
       const r = Math.random();
       if (b.mode === 'stand' && !b.p.play && Math.random() < .08) fallAsleep(b);   // 偶爾打瞌睡（有玩法的位子不睡：鞦韆、梯子、窩門口、碗、水盆）
+      else if (b.snug && b.mode === 'stand' && !b.p.play && (SNUG_ALL || r < .3) && snuggle(b)) {}   // 愛情鳥：同一件家具有同類就常常貼貼
       else if (b.front && b.mode === 'stand' && !b.p.play && r < .3) lookFront(b, 4000 + Math.random() * 5000);   // 虎皮：常常轉過來看人
       else if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
       else if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);

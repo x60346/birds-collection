@@ -251,6 +251,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird.front:not(.sleep):not(.in-nest) .body > canvas.open, .bird.front:not(.sleep):not(.in-nest) .body > canvas.closed { visibility: hidden; }
 .bird.front.blink .frontimg canvas.f-closed { visibility: visible; }
 .bird.front.blink .frontimg canvas.f-open { visibility: hidden; }
+/* 愛情鳥貼貼（12-12）：.snug＝換成靠過去的圖，.hugged＝被貼的照站姿圖；data-eye＝smile 笑眼／open 張開／sleep 閉著。張開的照樣眨眼 */
+.bird .snugimg { position: absolute; display: none; }
+.bird .snugimg canvas { display: none; width: 100%; }
+.bird canvas.smile { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bird.snug:not(.sleep) .snugimg { display: block; }
+.bird.snug:not(.sleep) .body > canvas { visibility: hidden; }
+.bird.snug[data-eye="smile"] .sn-smile, .bird.snug[data-eye="sleep"] .sn-sleep, .bird.snug[data-eye="open"]:not(.blink) .sn-open, .bird.snug[data-eye="open"].blink .sn-sleep { display: block; }
+.bird.hugged:not(.sleep)[data-eye="smile"] .body > canvas.smile, .bird.hugged:not(.sleep)[data-eye="sleep"] .body > canvas.closed { visibility: visible; }
+.bird.hugged:not(.sleep)[data-eye="smile"] .body > canvas.open, .bird.hugged:not(.sleep)[data-eye="smile"] .body > canvas.closed, .bird.hugged:not(.sleep)[data-eye="sleep"] .body > canvas.open { visibility: hidden; }
 /* 仰躺睡（12-12，金太陽，只在蛋糕屋頂）：背貼著，呼吸＝肚子往上鼓；兩隻腳各自偶爾前後晃一下（腳是另外切出來的圖層，以腳根為中心轉） */
 .lie { position: absolute; pointer-events: none; transform-origin: 50% 100%; animation: breatheLie 2.8s ease-in-out infinite; }
 .lie canvas { position: absolute; }

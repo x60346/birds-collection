@@ -50,6 +50,8 @@ export function canPlay(species, id, i) {
   const r = spotRule(id, i), sp = SPECIES[species];
   return !r || ((!r.sizes || r.sizes.includes(sp.sizeClass)) && (!r.species || r.species.includes(species)));
 }
+// 小鸚、牡丹（愛情鳥）：兩隻站同一件家具會貼貼（main.js）；來的時候房間裡已經有同類，優先站同一件家具（12-12 使用者）
+export const LOVEBIRDS = ['love', 'fischer', 'masked'];
 export const canStand = (species, id, i) => { const r = spotRule(id, i); return !r || !r.only || canPlay(species, id, i); };
 export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };
 // 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
@@ -465,11 +467,15 @@ function visitCheck(s, t) {
   const pool = eligibleBirds(s, t);
   count = Math.min(count, free.length, pool.length);
   for (let i = 0; i < count; i++) {
-    const { f: spot, spot: spotIndex } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
+    let { f: spot, spot: spotIndex } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
     const fits = pool.filter(b => canStand(b.species, spot.id, spotIndex));   // 有體型限制的位子，只有合的鳥會來站
     if (!fits.length) continue;
     const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight * (good && SPECIES[b.species].stars > 1 ? RULES.rareWeightGoodFood : 1));
     pool.splice(pool.indexOf(bird), 1);
+    if (LOVEBIRDS.includes(bird.species) && !s.visitors.some(v => v.furnitureUid === spot.uid && LOVEBIRDS.includes(v.species))) {   // 愛情鳥：換到有同類的家具
+      const j = free.findIndex(x => canStand(bird.species, x.f.id, x.spot) && s.visitors.some(v => v.furnitureUid === x.f.uid && LOVEBIRDS.includes(v.species)));
+      if (j >= 0) { const alt = free.splice(j, 1, { f: spot, spot: spotIndex })[0]; spot = alt.f; spotIndex = alt.spot; }
+    }
     const species = bird.species, sp = SPECIES[species];
     const favFurniture = spot.id === sp.favFurniture;
     const favFood = foods.some(f => f.id === sp.favFood);
