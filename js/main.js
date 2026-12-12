@@ -1,9 +1,35 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261212d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, BIRD_ART } from './art.js?v=20261212d';
+import * as G from './core.js?v=20261212e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, BIRD_ART } from './art.js?v=20261212e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
+
+// ---------- 星空（12-12 使用者：星星要像真的宇宙） ----------
+// 照真實星空：位置隨機、有疏有密；暗星很多、亮星很少（每亮一級少約 3 倍）；大多白和藍白，少數淡黃、淡橘；
+// 一條斜斜的淡銀河，帶裡暗星比較密。畫成一塊可以無縫接起來的 SVG 圖（W×H），舷窗和控制台玻璃共用（CSS --starfield）
+(function starfield() {
+  const W = 420, H = 320, out = [];
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;   // 固定亂數：每次打開長一樣
+  const pickCol = () => { const r = rnd(); return r < .45 ? '#ffffff' : r < .75 ? '#dfe8ff' : r < .9 ? '#fff1c9' : '#ffd9b8'; };
+  // 銀河：從左下角到右上角（剛好接得起來）；d＝離銀河中線多遠（0～1）
+  const band = (x, y) => { let best = 1e9; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { const px = x + ox, py = y + oy; best = Math.min(best, Math.abs(px * H + py * W - W * H) / Math.hypot(W, H)); } return best; };
+  const put = (x, y, s) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { const X = x + ox, Y = y + oy; if (X > -12 && X < W + 12 && Y > -12 && Y < H + 12) out.push(s(X.toFixed(1), Y.toFixed(1))); } };
+  const star = (r, op, glow) => { const x = rnd() * W, y = rnd() * H, c = pickCol();
+    put(x, y, (X, Y) => (glow ? `<circle cx="${X}" cy="${Y}" r="${r * 3}" fill="${c}" opacity=".18"/>` : '') + `<circle cx="${X}" cy="${Y}" r="${r}" fill="${c}" opacity="${op}"/>`); };
+  for (let i = 0; i < 170; i++) star(.45 + rnd() * .3, (.35 + rnd() * .4).toFixed(2));            // 很暗的
+  for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * H, d = band(x, y);            // 銀河裡多的暗星（離中線越近越多）
+    if (rnd() < Math.exp(-(d * d) / 900)) put(x, y, (X, Y) => `<circle cx="${X}" cy="${Y}" r="${(.4 + rnd() * .3).toFixed(2)}" fill="#eef2ff" opacity="${(.3 + rnd() * .35).toFixed(2)}"/>`); }
+  for (let i = 0; i < 45; i++) star(.8 + rnd() * .3, (.7 + rnd() * .3).toFixed(2));                // 普通
+  for (let i = 0; i < 12; i++) star(1.2 + rnd() * .3, 1, true);                                    // 亮
+  for (let i = 0; i < 3; i++) { const x = rnd() * W, y = rnd() * H, c = pickCol();                  // 最亮的幾顆：小十字光芒，慢慢閃
+    put(x, y, (X, Y) => `<g transform="translate(${X} ${Y})" fill="${c}"><circle r="6" opacity=".16"/><path d="M0-6 .55-.55 6 0 .55 .55 0 6-.55 .55-6 0-.55-.55z"/><circle r="1.6"/>` +
+      `<animate attributeName="opacity" values="1;.55;1" dur="${(3 + rnd() * 3).toFixed(1)}s" repeatCount="indefinite"/></g>`); }
+  const glow = [-1, 0, 1].map(k => `<line x1="${k * W}" y1="${H}" x2="${W + k * W}" y2="0"/>`).join('');   // 銀河本身：很淡的一條光
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter></defs>` +
+    `<g stroke="#b9c4ff" stroke-width="46" opacity=".16" filter="url(#b)">${glow}</g>${out.join('')}</svg>`;
+  document.documentElement.style.setProperty('--starfield', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+})();
 
 // ---------- 時間（?debug 可以快轉，方便測試放置） ----------
 const DEV = new URLSearchParams(location.search).has('debug');

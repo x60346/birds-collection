@@ -52,12 +52,9 @@
     background: #f4f0ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); }
   .port .glass { position: absolute; inset: 11px; border-radius: 50%; overflow: hidden; border: var(--line-w) solid var(--line); box-shadow: inset 0 6px 0 rgba(0,0,0,.18);
     background: radial-gradient(circle at 30% 30%, #6f6ab8, #3b3a6b 70%); }
-  .stars { position: absolute; inset: -40px; animation: drift 40s linear infinite;
-    background:
-      radial-gradient(circle, #fff 1.2px, transparent 1.8px) 0 0 / 23px 29px,
-      radial-gradient(circle, #ffe9a8 1px, transparent 1.6px) 11px 7px / 37px 31px,
-      radial-gradient(circle, #ffd1dc 1.4px, transparent 2px) 5px 19px / 53px 41px; }
-  @keyframes drift { to { transform: translate(-46px, 23px); } }
+  /* 星空圖由 main.js starfield() 產生（一塊 420×320 可無縫接）；慢慢往左下飄，剛好飄一整塊再重來（動畫名不要跟 .mote 的 drift 撞名） */
+  .stars { position: absolute; inset: 0; background: var(--starfield) 0 0 / 420px 320px repeat; animation: starDrift 360s linear infinite; }
+  @keyframes starDrift { to { background-position: -420px 320px; } }
   .planet { position: absolute; left: 62px; top: 24px; width: 46px; height: 46px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #c8f2d6, #6fcf9b 60%, #4aa97a); box-shadow: inset -6px -4px 0 rgba(0,0,0,.12); }
   .planet { z-index: 1; }
@@ -938,7 +935,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .vista { position: absolute; left: 14px; right: 14px; top: 106px; height: 236px; border-radius: 150px 150px 22px 22px / 70px 70px 22px 22px; overflow: hidden;
   border: 6px solid #f6f3ff; box-shadow: 0 0 0 2.5px var(--line), 0 6px 0 rgba(107,74,95,.18), inset 0 0 0 2.5px var(--line); }
 .vista .sky { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 100%, #6f6ab8, #3b3a6b 60%, #2a2950); }
-.vista .stars { animation-duration: 60s; }
+.vista .stars { animation-duration: 500s; }
 .br-aurora { z-index: 0; opacity: .8; }
 .br-aurora path { stroke-width: 26; filter: blur(8px); opacity: .6; }
 .br-aurora path + path { stroke-width: 16; opacity: .3; animation-delay: -4s; }
