@@ -162,11 +162,16 @@
   .tool { position: absolute; left: 4px; top: -4px; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center;
     opacity: 0; transform: scale(.4); pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.3,1.5,.6,1); }
   .side.open .tool { opacity: 1; transform: translate(var(--bx), var(--by)); pointer-events: auto; }
-  .tool .disc { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(240,252,249,.82);
+  .tool .disc { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(240,252,249,.82);
     box-shadow: 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.65), inset 0 0 10px rgba(127,240,220,.35); backdrop-filter: blur(2px); }
   .tool .ring { background: conic-gradient(var(--mint-d) 0 68%, #e3e0f3 68% 100%); }
   .tool .ring > span { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; }
   .tool label { position: relative; z-index: 1; margin-top: -9px; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; color: #fff; background: rgba(64,63,116,.88); box-shadow: 0 0 0 1.5px var(--glow); white-space: nowrap; }
+  /* 投影感（12-12 使用者：不要縱橫格線，要像全息圓環）：泡泡外圍兩圈斷開的細光環，慢慢反方向轉 */
+  .tool .disc::before, .tool .disc::after, .holo-bird::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw))); mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw))); }
+  .tool .disc::before { --rw: 2px; inset: -6px; background: conic-gradient(var(--glow) 0 24%, transparent 0 31%, var(--glow) 0 46%, transparent 0 62%, var(--glow) 0 88%, transparent 0); animation: spin 14s linear infinite; }
+  .tool .disc::after { --rw: 3.5px; inset: -10px; opacity: .5; background: conic-gradient(from 120deg, var(--glow) 0 14%, transparent 0 50%, var(--glow) 0 58%, transparent 0); animation: spin 20s linear infinite reverse; }
 
   /* ================= 下方選單 ================= */
   /* 12-11 小樣 v16：底條＝操作面板。上緣一道薄荷光（偶爾有光跑過去）、每顆按鈕坐在凹下去的插槽裡、插槽下一顆指示燈；
@@ -908,8 +913,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     filter: drop-shadow(0 0 2.5px var(--hc)); opacity: .93; }
   .holo-bird.faceL svg#holoSvg { transform: scaleX(-1); }
   .holo-bird.flying .emit { opacity: 0; }
-  .holo-bird::after { content: ''; position: absolute; left: 4px; top: 0; width: 56px; height: 52px; pointer-events: none;   /* 掃描線 */
-    background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.22) 3px 4px); mix-blend-mode: soft-light; animation: scan 2.4s linear infinite; }
+  .holo-bird::after { --rw: 2px; left: 50%; top: 26px; width: 70px; height: 70px; margin: -35px 0 0 -35px; z-index: -1; opacity: .4;   /* 背後一圈斷開的光環（取代掃描線） */
+    background: conic-gradient(var(--hc) 0 20%, transparent 0 34%, var(--hc) 0 52%, transparent 0 70%, var(--hc) 0 80%, transparent 0); animation: spin 16s linear infinite; }
   @keyframes scan { to { background-position: 0 8px; } }
   .holo-bird .emit { transition: opacity .3s; position: absolute; left: 50%; top: 40px; width: 40px; height: 10px; margin-left: -20px; border-radius: 50%;
     background: radial-gradient(ellipse, var(--hc), transparent 70%); opacity: .7; }
