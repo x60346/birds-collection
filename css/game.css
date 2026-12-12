@@ -237,6 +237,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird.sleep.has-sleep:not(.in-nest) .sleepimg { display: block; }
 .bird.sleep.has-sleep:not(.in-nest) .body > canvas { visibility: hidden; }
 .bird.sleep { animation-duration: 4.2s; }
+/* 正面圖（虎皮）：.front 時換上，fv＝0 正面、1 歪頭；眨眼換成正面的閉眼圖 */
+.bird .frontimg { position: absolute; display: none; }
+.bird .frontimg > div { position: relative; display: none; }
+.bird .frontimg canvas { display: block; width: 100%; }
+.bird .frontimg canvas.f-closed { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bird.front:not(.sleep):not(.in-nest) .frontimg, .bird.front[data-fv="0"] .fv0, .bird.front[data-fv="1"] .fv1 { display: block; }
+.bird.front:not(.sleep):not(.in-nest) .body > canvas.open, .bird.front:not(.sleep):not(.in-nest) .body > canvas.closed { visibility: hidden; }
+.bird.front.blink .frontimg canvas.f-closed { visibility: visible; }
+.bird.front.blink .frontimg canvas.f-open { visibility: hidden; }
 /* 仰躺睡（12-12，金太陽，只在蛋糕屋頂）：背貼著，呼吸＝肚子往上鼓；兩隻腳各自偶爾前後晃一下（腳是另外切出來的圖層，以腳根為中心轉） */
 .lie { position: absolute; pointer-events: none; transform-origin: 50% 100%; animation: breatheLie 2.8s ease-in-out infinite; }
 .lie canvas { position: absolute; }

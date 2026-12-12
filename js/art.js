@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261212e';
+import { budgieGenes } from './core.js?v=20261212f';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -234,14 +234,14 @@ function recolorBudgie(c, raw, art) {
       piedClear = (x, y) => (y > Z.headBars.y1 - 20 || (Z.isWing && Z.isWing(x, y))) && !keep(x, y); }   // 飛行圖：舉高的翅膀也算
   }
   const inBack = (x, y) => ((x - Z.back.x) / Z.back.rx) ** 2 + ((y - Z.back.y) / Z.back.ry) ** 2 < 1;
-  const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, W, H), d = im.data, e = art.eye, er = (e.r + 4) ** 2;
+  const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, W, H), d = im.data, eyes = art.eyes || [art.eye];   // 正面圖有兩隻眼睛
   const sY = [BG.Y[0] - BG.M[0], BG.Y[1] - BG.M[1], BG.Y[2] - BG.M[2]], sYY = sY[0] ** 2 + sY[1] ** 2 + sY[2] ** 2;
   const near = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const x = (i / 4) % W, y = (i / 4 / W) | 0, p = [d[i], d[i + 1], d[i + 2]];
     let out = null;
-    if ((x - e.x) ** 2 + (y - e.y) ** 2 < er) {                             // 眼睛：ino 是紅眼
+    if (eyes.some(e => (x - e.x) ** 2 + (y - e.y) ** 2 < (e.r + 4) ** 2)) {                             // 眼睛：ino 是紅眼
       if (b.ino) { const l = lum(p); if (l < 140) out = mix(p, [214,72,84], Math.min(1, (140 - l) / 70)); }
     } else if (x >= Z.beak[0] && x <= Z.beak[1] && y >= Z.beak[2] && y <= Z.beak[3]) {
       // 嘴不換色
@@ -448,6 +448,52 @@ export async function sleepFrames(species, w, g) {
     if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
     thicken(c, S.outer ? need - S.line : (need - S.line) / 2, null, S.outer);
     return { img: shrink(c, w, Math.min(3, window.devicePixelRatio || 1)), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k };
+  })();
+  cache.set(key, job);
+  return job;
+}
+// 正面圖（12-12：ChatGPT 畫的虎皮正面，頭頂我照使用者紅線切成圓頂，ai-art/25）。跟站姿圖同比例（眼睛一樣大，量過）。
+// foot＝兩腳中間、腳底（原圖像素，量過）；eyes＝兩隻眼睛；歪頭版不另外存圖，程式把頭轉 tilt 度（往下到身體漸漸變 0，頭和身體才接得起來）。
+// 換色位置（量過）：嘴＝蠟膜到嘴尖；頭紋＝眼睛上面；翅膀＝兩邊肩膀露出的那一小段
+export const FRONT_ART = {
+  budgie: { src: 'art/24-budgie-front.webp', foot: { x: 761, y: 948 }, line: 13, outer: true, eyes: [{ x: 669, y: 281, r: 21 }, { x: 864, y: 281, r: 21 }],
+    tilt: { deg: 9, cx: 766, cy: 660, y0: 440, y1: 640 },
+    zones: { beak: [715, 820, 255, 400], headBars: { y1: 255, x0: 500, fx: 766, fy: 262 }, isWing: (x, y) => y > 400 && y < 560 && (x < 545 || x > 990),
+      back: { x: -9999, y: -9999, rx: 1, ry: 1 }, piedArea: [560, 980, 560, 860], piedBand: { x: 766, y: 660, rx: 330, ry: 70 } } },
+};
+// 頭往旁邊歪：y0 以上整個轉 deg 度（以身體中心 cx、cy 轉），y0～y1 慢慢變 0
+function twistHead(src, t) {
+  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data, out = new ImageData(W, H), o = out.data;
+  for (let y = 0; y < Math.min(H, t.y1); y++) {
+    let k = y <= t.y0 ? 1 : 1 - (y - t.y0) / (t.y1 - t.y0); k = k * k * (3 - 2 * k);
+    const a = -t.deg * Math.PI / 180 * k, ca = Math.cos(a), sa = Math.sin(a);
+    for (let x = 0; x < W; x++) {
+      const dx = x - t.cx, dy = y - t.cy, xs = t.cx + dx * ca - dy * sa, ys = t.cy + dx * sa + dy * ca, x0 = Math.floor(xs), y0 = Math.floor(ys);
+      if (x0 < 0 || y0 < 0 || x0 >= W - 1 || y0 >= H - 1) continue;
+      const fx = xs - x0, fy = ys - y0; let A = 0, r = 0, g = 0, b = 0;
+      for (const [ex, ey, w] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+        const j = ((y0 + ey) * W + x0 + ex) * 4, aw = d[j + 3] * w; A += aw; r += d[j] * aw; g += d[j + 1] * aw; b += d[j + 2] * aw; }
+      if (A <= 0) continue; const i = (y * W + x) * 4; o[i] = r / A; o[i + 1] = g / A; o[i + 2] = b / A; o[i + 3] = A;
+    }
+  }
+  const c = toCanvas(src), cx = c.getContext('2d');
+  cx.clearRect(0, 0, W, t.y1); const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; tmp.getContext('2d').putImageData(out, 0, 0);
+  cx.drawImage(tmp, 0, 0, W, t.y1, 0, 0, W, t.y1); return c;
+}
+// 正面圖：{ views: [{ open, closed }（正面）, { open, closed }（歪頭）], left, top, w }。放法跟睡覺圖一樣（腳對齊站姿圖的腳）
+export async function frontFrames(species, w, g) {
+  const F = FRONT_ART[species]; if (!F) return null;
+  const key = 'front@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
+    const c = toCanvas(img), k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (species === 'budgie' && g) recolorBudgie(c, g, F);
+    const shut = toCanvas(c), face = species === 'budgie' && g ? budgieFace(g) : A.face;
+    for (const e of F.eyes) closeEye(shut, e, face, need * .8);
+    const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, w, dpr); };
+    const views = [c, twistHead(c, F.tilt)].map((o, i) => ({ open: done(o), closed: done(i ? twistHead(shut, F.tilt) : shut) }));
+    return { views, w, left: A.foot.x * st.width * k - F.foot.x * k, top: A.foot.y * st.height * k - F.foot.y * k };
   })();
   cache.set(key, job);
   return job;

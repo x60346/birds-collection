@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261212e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, BIRD_ART } from './art.js?v=20261212e';
+import * as G from './core.js?v=20261212f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, BIRD_ART } from './art.js?v=20261212f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -96,7 +96,7 @@ function load() {
 }
 let state = load();
 // 測試用：網址加 ?debug&sleep → 每隻鳥一來就睡、不會醒（看睡覺圖用）
-const SLEEP_ALL = DEV && new URLSearchParams(location.search).has('sleep');
+const SLEEP_ALL = DEV && new URLSearchParams(location.search).has('sleep'), FRONT_ALL = DEV && new URLSearchParams(location.search).has('front');
 // 仰躺圖（art/22-sun-sleep-back.webp，1024 寬，讀進來放大回原圖 1536×1024，跟站姿圖同比例）：腳根以上切成兩張腳的圖層；cut＝腳根那段肚子的上緣（量過）、pivot＝腳根
 const LIE = { src: 'art/22-sun-sleep-back.webp', feet: [
   { x0: 655, x1: 792, cut: [[660, 393], [770, 407]], pivot: [715, 402] },
@@ -141,6 +141,11 @@ const LIE_AT = 4;
 function fallAsleep(b) {
   b.el.classList.add('sleep');
   if (b.lie && b.mode === 'stand') { b.walkI = LIE_AT; layoutBird(b); b.wrap.hidden = true; b.lie.hidden = false; }   // 用 hidden 不用 visibility：閉眼圖自己設了 visible，會透出來
+}
+// 轉過來看鏡頭（虎皮）：正面或歪頭，ms 毫秒後轉回側面。期間不走、不轉身（walking 擋住其他動作）
+function lookFront(b, ms) {
+  b.walking = true; b.el.dataset.fv = Math.random() < .5 ? 0 : 1; b.el.classList.add('front');
+  if (ms < 1e8) setTimeout(() => { b.el.classList.remove('front'); b.walking = false; flash(b.el, 'hop', 640); }, ms);
 }
 function wakeUp(b) {
   b.el.classList.remove('sleep');
@@ -289,8 +294,13 @@ async function addBird(v, fresh) {
     const zz = await sleepFrames(v.species, w, bird && bird.colors);   // 睡覺圖（平常藏著，睡著才換上）
     if (zz) { const d = document.createElement('div'); d.className = 'sleepimg'; Object.assign(d.style, { left: zz.left + 'px', top: zz.top + 'px', width: zz.w + 'px' });
       d.append(cloneCanvas(zz.img, '')); body.append(d); el.classList.add('has-sleep'); }
+    const ff = await frontFrames(v.species, w, bird && bird.colors);   // 正面圖（虎皮；正面、歪頭兩種，平常藏著）
+    if (ff) { const d = document.createElement('div'); d.className = 'frontimg'; Object.assign(d.style, { left: ff.left + 'px', top: ff.top + 'px', width: ff.w + 'px' });
+      ff.views.forEach((f, i) => { const vw = document.createElement('div'); vw.className = 'fv' + i; vw.append(cloneCanvas(f.open, 'f-open'), cloneCanvas(f.closed, 'f-closed')); d.append(vw); });
+      body.append(d); b.front = true; }
     if (v.species === 'sun' && fu.id === 'cupcake' && p.walk && p.walk.length > LIE_AT) { b.lie = await lieEl(b); b.lie.hidden = true; $('birds').append(b.lie); }   // 只有蛋糕屋頂夠平，能仰躺
     if (SLEEP_ALL) { b.stayAsleep = true; if (b.mode === 'stand') fallAsleep(b); }
+    if (FRONT_ALL && b.front && b.mode === 'stand') lookFront(b, 1e9);
   } catch (e) { toast(e.message); }
 }
 // 依 mode 擺鳥：
@@ -484,6 +494,7 @@ setInterval(() => {
     if (t > b.nextAct && !b.walking) {
       const r = Math.random();
       if (b.mode === 'stand' && !b.p.play && Math.random() < .08) fallAsleep(b);   // 偶爾打瞌睡（有玩法的位子不睡：鞦韆、梯子、窩門口、碗、水盆）
+      else if (b.front && b.mode === 'stand' && !b.p.play && r < .3) lookFront(b, 4000 + Math.random() * 5000);   // 虎皮：常常轉過來看人
       else if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
       else if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
       else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
