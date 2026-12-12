@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261211i';
+import { budgieGenes } from './core.js?v=20261212a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -11,44 +11,49 @@ export const SCREEN_LINE = 1.75;            // 畫面上的線寬標準（量過
 // headTop：頭（含冠羽）最上面的 y，鑽窩時用來決定露出多少。
 // scale：畫面寬度要乘多少，鳥身才跟舊的短尾圖一樣大（長尾圖比較寬）。
 export const BIRD_ART = {
-  tiel: { src: 'art/01-cockatiel.png', line: 15, eye: { x: 279, y: 486, r: 22 }, foot: { x: 449 / 1536, y: 1003 / 1024 }, headTop: 38, scale: 1.3, faceRegion: 'face',
+  // 12-12 玄鳳第 2 版（GPT：飛羽分層、尾巴往下、平背圓胸）；花紋範圍照新圖重量
+  tiel: { src: 'art/01-cockatiel-v2.webp', line: 15, eye: { x: 351, y: 383, r: 22 }, foot: { x: 472 / 1536, y: 796 / 1024 }, headTop: 14, scale: 1.55, faceRegion: 'face',
     // 花紋範圍（佔圖寬高比例，量過）。派特有三種樣式，每隻隨機：
     // 淡斑（灰身體上幾塊淡斑）、留灰翅（身體淡黃、翅膀留一塊灰，使用者家的玄鳳）、灰塊（身體淡黃、隨機留幾塊灰）
-    pied: { x0: .14, x1: .52, y0: .58, y1: .9, r0: .035, r1: .07, wing: { x: .43, y: .7, rx: .16, ry: .09 } }, pearl: { x0: .3, x1: .6, y0: .58, y1: .88, step: .035 } },
+    pied: { x0: .15, x1: .45, y0: .48, y1: .76, r0: .035, r1: .07, wing: { x: .40, y: .60, rx: .16, ry: .09 } }, pearl: { x0: .3, x1: .62, y0: .48, y1: .74, step: .035 } },
   // 虎皮（12-10 定稿，ChatGPT 第 6 張）。線寬、眼睛、腳量過；face＝閉眼時蓋眼睛用的臉色（黃臉罩）；
   // tail＝尾巴範圍：原圖尾巴外框很細，程式補咖啡色外框。花色換色還沒做（只有野生型綠）
-  budgie: { src: 'art/03-budgie.png', line: 13, eye: { x: 360, y: 258, r: 21 }, foot: { x: 476 / 1536, y: 792 / 1024 }, headTop: 65, scale: 1.25, faceRegion: 'face', face: [248,232,120],
+  budgie: { src: 'art/03-budgie.webp', line: 13, eye: { x: 360, y: 258, r: 21 }, foot: { x: 476 / 1536, y: 792 / 1024 }, headTop: 65, scale: 1.25, faceRegion: 'face', face: [248,232,120],
     tail: { x0: .47, x1: .8, y0: .6, y1: 1 }, outer: true,
     // 換色用的位置（原圖像素，量過）：嘴不換色；頭紋＝歐泊要拿掉的紋；臉罩＝黃臉用；腰＝翅膀下、肚子後面那塊（派特留綠、雙亮片留一點灰）
     zones: { beak: [205, 268, 285, 352], headBars: { y1: 345, x0: 370 }, wing: { x0: 480, y0: 330 }, back: { x: 690, y: 700, rx: 115, ry: 72 },
       piedArea: [230, 900, 380, 760] } },
   // 白腹凱克（12-11 ChatGPT 畫，下巴黃色我修過）。眼睛是粉紅眼圈裡的豆豆眼：閉眼時用眼圈的粉紅蓋住（face）。
   // 圖比玄鳳矮壯：scale 調到站起來跟玄鳳差不多高（size 1.22 × scale 1.15）。花色還沒做（只有原色）
-  caique: { src: 'art/08-caique.png', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [252,187,189] },
+  caique: { src: 'art/08-caique.webp', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [252,187,189] },
   // 小鸚（12-11 ChatGPT 畫，細白眼圈我拿掉了）＋兩種牡丹（同一張換色、加白色大眼圈，style-mockups/tools-art/lovebird.cjs）。
   // 位置都一樣；閉眼時小鸚用臉的粉紅蓋、牡丹用白眼圈的白蓋
-  love:    { src: 'art/12-lovebird.png', line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [252,162,146] },
-  fischer: { src: 'art/13-fischer.png',  line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
-  masked:  { src: 'art/14-masked.png',   line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
+  love:    { src: 'art/12-lovebird.webp', line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [252,162,146] },
+  fischer: { src: 'art/13-fischer.webp',  line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
+  masked:  { src: 'art/14-masked.webp',   line: 15, eye: { x: 621, y: 335, r: 30 }, foot: { x: 697 / 1536, y: 902 / 1024 }, headTop: 144, scale: 1.22, faceRegion: 'face', face: [250,248,244] },
+  // 金太陽（12-11 ChatGPT 第 3 張：飛羽分層、尾羽分根、尾巴照虎皮往下斜）。閉眼用灰白眼圈的顏色蓋；尾巴長，scale 照身體寬度算
+  sun:     { src: 'art/15-sunconure.webp', line: 15, eye: { x: 406, y: 270, r: 30 }, foot: { x: 519 / 1536, y: 870 / 1024 }, headTop: 57, scale: 1.35, faceRegion: 'face', face: [232,222,212] },
+  // 小太陽（12-11 ChatGPT 第 1 張，附金太陽定稿當參考）。閉眼用奶油白眼圈的顏色蓋
+  gcc:     { src: 'art/16-gcc.webp', line: 15, eye: { x: 400, y: 229, r: 30 }, foot: { x: 525 / 1536, y: 756 / 1024 }, headTop: 51, scale: 1.5, faceRegion: 'face', face: [236,224,210] },
   // 黑頭凱克：白腹凱克的圖換色做的（style-mockups/tools-art/bhcaique.cjs），位置都一樣；閉眼用灰色眼圈蓋
-  bhcaique: { src: 'art/10-bhcaique.png', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [178,172,186] },
+  bhcaique: { src: 'art/10-bhcaique.webp', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [178,172,186] },
 };
 // 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
 // foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
 export const SURF_ART = {
-  caique: { open: 'art/09-caique-surf.png', happy: 'art/09-caique-surf-happy.png', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },   // cheek＝臉頰貼地那點的 x（傾斜時用）
-  bhcaique: { open: 'art/11-bhcaique-surf.png', happy: 'art/11-bhcaique-surf-happy.png', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },
+  caique: { open: 'art/09-caique-surf.webp', happy: 'art/09-caique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },   // cheek＝臉頰貼地那點的 x（傾斜時用）
+  bhcaique: { open: 'art/11-bhcaique-surf.webp', happy: 'art/11-bhcaique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },
 };
 // 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
 // box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
 // eyeScale＝站姿圖眼睛直徑 ÷ 飛行圖眼睛直徑（41÷26），用來讓飛的鳥跟站著的一樣大；line＝原圖線寬。
 // 以下位置都是裁切後的座標（眼睛在 -box[0], -box[1]）。
 export const FLY_ART = {
-  tiel: { src: 'art/fly-cockatiel.png', line: 10, box: [-152, -372, 679, 477], eyes: [[178, 398], [1041, 398]], eyeScale: 41 / 26,
+  tiel: { src: 'art/fly-cockatiel.webp', line: 10, box: [-152, -372, 679, 477], eyes: [[178, 398], [1041, 398]], eyeScale: 41 / 26,
     eye: { x: 152, y: 372, r: 13 },
     pied: { x0: .11, x1: .4, y0: .51, y1: .67, r0: .041, r1: .082, wing: { x: .3, y: .58, rx: .187, ry: .069 } }, pearl: { x0: .15, x1: .45, y0: .5, y1: .68, step: .041 } },
   // 虎皮兩格翅膀位置不同，換色的區域各一份：翅膀往上＝頭後面整片是翅膀；往下＝身體下半是翅膀
-  budgie: { src: 'art/fly-budgie.png', line: 13, box: [-140, -367, 672, 529], eyes: [[199, 364], [1024, 366]], eyeScale: 40.5 / 26, outer: true,
+  budgie: { src: 'art/fly-budgie.webp', line: 13, box: [-140, -367, 672, 529], eyes: [[199, 364], [1024, 366]], eyeScale: 40.5 / 26, outer: true,
     eye: { x: 140, y: 367, r: 13 },
     frames: [
       { zones: { beak: [0, 80, 382, 437], headBars: { y1: 422, x0: 146, x1: 240, fy: 280, minN: 120 }, isWing: (x, y) => x > 240,
@@ -63,7 +68,6 @@ const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], ch
 export const SPECIES_COLORS = {
   tiel:   {},
   budgie: {},
-  sun:    { body: [252,196,96],  face: [252,214,104], cheek: [246,136,84], wing: [150,200,120] },
 };
 
 // 花色基因的顏色（v5 花色小樣量過；基因名單在 core.js COLOR_GENES）
@@ -88,8 +92,14 @@ function colorsOf(species, g) {
 
 const cache = new Map();
 const imgCache = new Map();
+// 遊戲裡的圖是縮小的 WebP（1024 寬，容量小）；座標都照 GPT 原圖量（鳥 1536×1024、飛行 1774×887），
+// 讀進來先放大回原圖大小，換色、加粗線條、眼睛位置照舊算，最後再縮成畫面大小
+const ART_SIZE = src => /\/fly-/.test(src) ? [1774, 887] : [1536, 1024];
 function loadImage(src) {
-  if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
+  if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, bad) => { const i = new Image();
+    i.onload = () => { const [W, H] = ART_SIZE(src); if (i.width === W) return ok(i);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, W, H); ok(c); };
+    i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
   return imgCache.get(src);
 }
 

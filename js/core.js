@@ -83,7 +83,9 @@ export const SPECIES = {
   caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
   // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
   bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子的凱克，脾氣跟白腹凱克一樣調皮：踢正步、頭貼地滑行，樣樣都來。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
-  sun:    { name: '太陽鸚鵡', region: '南美', short: '太陽', intro: '全身亮晶晶的，像一顆小太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
+  // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
+  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去，玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
 };
 
 // ---------- 培育室（需求 H1～H5） ----------
@@ -100,7 +102,7 @@ export const GENES = {
 // 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
-export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'masked', 'green+warm': 'caique', 'peach+warm': 'bhcaique', 'warm+warm': 'sun' };
+export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'masked', 'green+warm': 'caique', 'peach+warm': 'bhcaique', 'warm+warm': 'sun', 'crest+warm': 'gcc' };
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
 // ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、要喜歡的家具＋食物才來、羽毛 ×2（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美'];

@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261211i';
-import { birdFrames, flyFrames, surfFrames, BIRD_ART } from './art.js?v=20261211i';
+import * as G from './core.js?v=20261212a';
+import { birdFrames, flyFrames, surfFrames, BIRD_ART } from './art.js?v=20261212a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -25,20 +25,20 @@ const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻
 const ART = {
   perch:   { box: { w: 140, h: 16 }, birds: [{ dx: -34, dy: 1, w: 64, faceR: true, walk: [[-56, 1], [-45, 1], [-34, 1], [-23, 1], [-12, 1]] },   // 各走自己那半邊，不會撞在一起
                                             { dx: 34, dy: 1, w: 64, faceR: false, walk: [[12, 1], [23, 1], [34, 1], [45, 1], [56, 1]] }] },
-  cupcake: { src: 'art/02-cupcake-house.png', img: { w: 1312, h: 1199 }, size: 230, solid: [227, 66, 1063, 1137],
+  cupcake: { src: 'art/02-cupcake-house.webp', img: { w: 1312, h: 1199 }, size: 230, solid: [227, 66, 1063, 1137],
     birds: [{ ix: 932, iy: 394, w: 72, faceR: false,                                                // 屋頂奶油上；walk＝可以走的路（奶油上緣往下約 28px，量過）
               walk: [[340, 430], [400, 384], [460, 318], [520, 290], [800, 290], [860, 330], [932, 394], [970, 450]], leap: [3, 4] },   // 3↔4 中間是櫻桃：跳過去
             { ix: 498, iy: 1043, w: 64, faceR: false, play: 'nest', // 門洞裡面深色的部分（量過，不含門框線和左邊木頭側面），底下切在前面的墊料，鳥看起來坐在墊料裡
               nest: [[480, 925], [480, 880], [486, 850], [495, 822], [505, 802], [522, 786], [546, 776], [570, 773], [598, 776], [622, 786], [638, 802], [652, 822], [664, 850], [673, 878], [677, 925]] }] },   // 門口站棍 ↔ 窩裡
-  swing:   { src: 'art/03-donut-swing.png', img: { w: 1312, h: 1199 }, size: 130, anchor: [640, 900], solid: [158, 12, 1132, 1182], mount: [658, 50], pivot: [660, 30], bell: [1060, 1010],
+  swing:   { src: 'art/03-donut-swing.webp', img: { w: 1312, h: 1199 }, size: 130, anchor: [640, 900], solid: [158, 12, 1132, 1182], mount: [658, 50], pivot: [660, 30], bell: [1060, 1010],
     birds: [{ ix: 640, iy: 900, w: 62, faceR: false, play: 'swing', hang: 950 }] },
-  teacup:  { src: 'art/04-teacup-bowl.png', img: { w: 1536, h: 1024 }, size: 200, anchor: [720, 850], solid: [234, 190, 1254, 860],
+  teacup:  { src: 'art/04-teacup-bowl.webp', img: { w: 1536, h: 1024 }, size: 200, anchor: [720, 850], solid: [234, 190, 1254, 860],
     birds: [{ ix: 405, iy: 335, w: 60, faceR: true, play: 'eat', seeds: [650, 320] },             // 杯緣左邊，面向杯子
             { ix: 385, iy: 765, w: 58, faceR: true, play: 'eat', seeds: [470, 720] }] },           // 盤子左前方
-  ladder:  { src: 'art/05-biscuit-ladder.png', img: { w: 1024, h: 1536 }, size: 140, anchor: [478, 854], solid: [126, 82, 864, 1460],
+  ladder:  { src: 'art/05-biscuit-ladder.webp', img: { w: 1024, h: 1536 }, size: 140, anchor: [478, 854], solid: [126, 82, 864, 1460],
     birds: [{ ix: 441, iy: 1088, w: 58, faceR: false, play: 'climb', rungs: [[572, 372], [525, 612], [478, 856], [441, 1090]] }] },
   rack:    { box: { w: 120, h: 92 }, html: '<span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span>', birds: [] },
-  bath:    { src: 'art/06-jelly-bath.png', img: { w: 1536, h: 1024 }, size: 240, anchor: [760, 867], solid: [216, 118, 1316, 878],
+  bath:    { src: 'art/06-jelly-bath.webp', img: { w: 1536, h: 1024 }, size: 240, anchor: [760, 867], solid: [216, 118, 1316, 878],
     birds: [{ ix: 370, iy: 440, w: 62, faceR: true,                                                 // 盆邊；walk＝沿前面的盆緣走（盆緣中線，量過）
               walk: [[345, 445], [360, 530], [460, 605], [610, 642], [780, 652], [950, 642], [1095, 608], [1215, 550], [1250, 470]] },
             { ix: 720, iy: 540, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
@@ -1433,8 +1433,8 @@ function renderPlanet() {
     if (!it) return; const [x, y] = SLOT_XY[i], w = 112, h = w * 1024 / 1536;
     pLayer.append(svgEl('image', { href: ART.teacup.src, x: x - w / 2, y: y + 8 - h * .83, width: w, height: h, class: 'p-furn' }));
   });
-  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.png', x: x - 96, y: y - 52, width: 50, height: 57, class: 'p-alien' })); }
-  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const x = bb && bb.width ? bb.x : 706, y = bb && bb.height ? bb.y + bb.height : 470; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.png', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
+  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 96, y: y - 52, width: 50, height: 57, class: 'p-alien' })); }
+  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const x = bb && bb.width ? bb.x : 706, y = bb && bb.height ? bb.y + bb.height : 470; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
   r.drops.forEach((d, k) => {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
