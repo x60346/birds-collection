@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261212a';
-import { birdFrames, flyFrames, surfFrames, BIRD_ART } from './art.js?v=20261212a';
+import * as G from './core.js?v=20261212d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, BIRD_ART } from './art.js?v=20261212d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -48,6 +48,12 @@ for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
 const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
 
 // ---------- 存檔 ----------
+// 進度清空（12-12 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
+const RESET_TAG = '20261212', RESET_KEY = 'birds-collection-reset';
+if (localStorage.getItem(RESET_KEY) !== RESET_TAG) {
+  for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', 'birds-roster-seen']) localStorage.removeItem(k);
+  localStorage.setItem(RESET_KEY, RESET_TAG);
+}
 function load() {
   const raw = localStorage.getItem(G.SAVE_KEY);
   if (raw) {
@@ -63,6 +69,58 @@ function load() {
   return s;
 }
 let state = load();
+// 測試用：網址加 ?debug&sleep → 每隻鳥一來就睡、不會醒（看睡覺圖用）
+const SLEEP_ALL = DEV && new URLSearchParams(location.search).has('sleep');
+// 仰躺圖（art/22-sun-sleep-back.webp，1024 寬，讀進來放大回原圖 1536×1024，跟站姿圖同比例）：腳根以上切成兩張腳的圖層；cut＝腳根那段肚子的上緣（量過）、pivot＝腳根
+const LIE = { src: 'art/22-sun-sleep-back.webp', feet: [
+  { x0: 655, x1: 792, cut: [[660, 393], [770, 407]], pivot: [715, 402] },
+  { x0: 830, x1: 978, cut: [[830, 433], [920, 508]], pivot: [872, 468] }] };
+// 仰躺圖切好的圖層（原圖像素）：身體一張、兩隻腳各一張；只算一次
+let lieArt = null;
+function loadLie() {
+  return lieArt || (lieArt = (async () => {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('圖片讀不到：' + LIE.src)); i.src = LIE.src; });
+    const W0 = 1536, H0 = 1024, full = document.createElement('canvas'); full.width = W0; full.height = H0;
+    const fx = full.getContext('2d'); fx.imageSmoothingQuality = 'high'; fx.drawImage(img, 0, 0, W0, H0);
+    const im = fx.getImageData(0, 0, W0, H0), d = im.data;
+    const feet = LIE.feet.map(F => { const c = document.createElement('canvas'); c.width = W0; c.height = H0; return { F, c, im: c.getContext('2d').createImageData(W0, H0) }; });
+    let X0 = 1e9, Y0 = 1e9, X1 = 0, Y1 = 0;
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const i = (y * W0 + x) * 4; if (d[i + 3] > 128) { X0 = Math.min(X0, x); X1 = Math.max(X1, x); Y0 = Math.min(Y0, y); Y1 = Math.max(Y1, y); }
+      if (!d[i + 3]) continue;
+      for (const ft of feet) { const { x0, x1, cut: [[ax, ay], [bx, by]] } = ft.F;
+        if (x < x0 || x > x1 || y >= ay + (by - ay) * (x - ax) / (bx - ax)) continue;   // 腳根線以上才是腳
+        for (let k = 0; k < 4; k++) ft.im.data[i + k] = d[i + k]; d[i + 3] = 0; }
+    }
+    fx.putImageData(im, 0, 0); for (const ft of feet) ft.c.getContext('2d').putImageData(ft.im, 0, 0);
+    return { full, feet, box: [X0, Y0, X1, Y1] };
+  })());
+}
+// 金太陽睡在蛋糕屋頂：躺在櫻桃右邊奶油平的那段（walk[4]），跟站姿圖同一個比例；放在鳥層，平常藏著
+async function lieEl(b) {
+  const { full, feet, box: [X0, Y0, X1, Y1] } = await loadLie();
+  const k = b.w / 1536, dpr = Math.min(3, devicePixelRatio || 1), W = (X1 - X0) * k, H = (Y1 - Y0) * k;
+  const layer = (src, cls) => { const c = document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); if (cls) c.className = cls;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, c.width, c.height);
+    Object.assign(c.style, { left: 0, top: 0, width: W + 'px', height: H + 'px' }); return c; };
+  const lie = document.createElement('div'); lie.className = 'lie';
+  const [cx, by] = b.p.walk[LIE_AT];
+  Object.assign(lie.style, { left: (cx - W / 2) + 'px', top: (by - H * .97) + 'px', width: W + 'px', height: H + 'px' });
+  lie.append(layer(full));
+  for (const ft of feet) { const c = layer(ft.c, 'toe'); c.style.transformOrigin = ((ft.F.pivot[0] - X0) * k) + 'px ' + ((ft.F.pivot[1] - Y0) * k) + 'px'; lie.append(c); }
+  return lie;
+}
+const LIE_AT = 4;
+// 睡覺：有睡覺圖就換圖（CSS .has-sleep）；金太陽在蛋糕屋頂改成仰躺（鳥藏起來，躺的圖放在屋頂上）
+function fallAsleep(b) {
+  b.el.classList.add('sleep');
+  if (b.lie && b.mode === 'stand') { b.walkI = LIE_AT; layoutBird(b); b.wrap.hidden = true; b.lie.hidden = false; }   // 用 hidden 不用 visibility：閉眼圖自己設了 visible，會透出來
+}
+function wakeUp(b) {
+  b.el.classList.remove('sleep');
+  if (b.lie && !b.lie.hidden) { b.lie.hidden = true; b.wrap.hidden = false; }
+  flash(b.el, 'arrive', 600);
+}
 const save = () => { try { localStorage.setItem(G.SAVE_KEY, G.serialize(state)); } catch { toast('存不了檔（瀏覽器空間滿了？）'); } };
 
 // ---------- 小提示 ----------
@@ -202,6 +260,11 @@ async function addBird(v, fresh) {
     const sf = await surfFrames(v.species, w);                 // 凱克：頭貼地滑行的姿勢圖（平常藏著）
     if (sf) { const d = document.createElement('div'); d.className = 'surf'; Object.assign(d.style, { left: sf.left + 'px', top: sf.top + 'px', width: sf.w + 'px', transformOrigin: sf.originX + '% ' + sf.originY + '%' }); b.surfHead = sf.head;
       d.append(cloneCanvas(sf.open, 's-open'), cloneCanvas(sf.happy, 's-happy')); body.append(d); b.quirks = true; }   // 不叫 open／closed：眨眼的規則才不會蓋到
+    const zz = await sleepFrames(v.species, w, bird && bird.colors);   // 睡覺圖（平常藏著，睡著才換上）
+    if (zz) { const d = document.createElement('div'); d.className = 'sleepimg'; Object.assign(d.style, { left: zz.left + 'px', top: zz.top + 'px', width: zz.w + 'px' });
+      d.append(cloneCanvas(zz.img, '')); body.append(d); el.classList.add('has-sleep'); }
+    if (v.species === 'sun' && fu.id === 'cupcake' && p.walk && p.walk.length > LIE_AT) { b.lie = await lieEl(b); b.lie.hidden = true; $('birds').append(b.lie); }   // 只有蛋糕屋頂夠平，能仰躺
+    if (SLEEP_ALL) { b.stayAsleep = true; if (b.mode === 'stand') fallAsleep(b); }
   } catch (e) { toast(e.message); }
 }
 // 依 mode 擺鳥：
@@ -372,7 +435,7 @@ function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.w
 
 function syncBirds(fresh) {
   const alive = new Set(state.visitors.map(v => v.uid));
-  for (const [uid, b] of birdEls) if (!alive.has(uid)) { b.wrap.style.transition = 'opacity .5s'; b.wrap.style.opacity = 0; setTimeout(() => b.wrap.remove(), 500); birdEls.delete(uid); }
+  for (const [uid, b] of birdEls) if (!alive.has(uid)) { b.wrap.style.transition = 'opacity .5s'; b.wrap.style.opacity = 0; setTimeout(() => { b.wrap.remove(); if (b.lie) b.lie.remove(); }, 500); birdEls.delete(uid); }
   for (const v of state.visitors) if (!birdEls.has(v.uid)) addBird(v, fresh);
 }
 
@@ -381,6 +444,10 @@ setInterval(() => {
   const t = performance.now();
   for (const b of birdEls.values()) {
     if (!b.ratio) continue;   // 圖還沒好
+    if (b.el.classList.contains('sleep') && b.mode !== 'nest') {   // 在家具上睡：每次有 3 成機會醒來（平均睡半分鐘左右）
+      if (t > b.nextAct) { if (!b.stayAsleep && Math.random() < .3) wakeUp(b); b.nextAct = t + 5000 + Math.random() * 6000; }
+      continue;
+    }
     if (b.p.play && t > b.nextAct && PLAY[b.p.play](b, Math.random()) !== false) b.nextAct = t + 4000 + Math.random() * 5000;
     if (b.el.classList.contains('sleep')) continue;
     if (t > b.nextBlink) {
@@ -390,7 +457,8 @@ setInterval(() => {
     }
     if (t > b.nextAct && !b.walking) {
       const r = Math.random();
-      if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
+      if (b.mode === 'stand' && !b.p.play && Math.random() < .08) fallAsleep(b);   // 偶爾打瞌睡（有玩法的位子不睡：鞦韆、梯子、窩門口、碗、水盆）
+      else if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
       else if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
       else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }
       else { flash(b.el, 'hop', 640); dipShelf(b, 480); }
@@ -1461,3 +1529,4 @@ renderPlanet();
 $('backShip').onclick = e => { e.stopPropagation(); showView('room'); };
 $('outBtn').onclick = goOut;
 renderDock();
+

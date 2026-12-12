@@ -234,6 +234,19 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird canvas.closed { position: absolute; left: 0; top: 0; visibility: hidden; }
 .bird.blink canvas.closed, .bird.sleep canvas.closed { visibility: visible; }
 .bird.blink canvas.open, .bird.sleep canvas.open { visibility: hidden; }
+/* 睡覺圖（12-12）：有睡覺圖的鳥睡著時換成頭埋在背上的圖（main.js sleepFrames）；呼吸變慢。窩裡只露頭，照舊用閉眼圖 */
+.bird .sleepimg { position: absolute; display: none; }
+.bird .sleepimg canvas { display: block; width: 100%; }
+.bird.sleep.has-sleep:not(.in-nest) .sleepimg { display: block; }
+.bird.sleep.has-sleep:not(.in-nest) .body > canvas { visibility: hidden; }
+.bird.sleep { animation-duration: 4.2s; }
+/* 仰躺睡（12-12，金太陽，只在蛋糕屋頂）：背貼著，呼吸＝肚子往上鼓；兩隻腳各自偶爾前後晃一下（腳是另外切出來的圖層，以腳根為中心轉） */
+.lie { position: absolute; pointer-events: none; transform-origin: 50% 100%; animation: breatheLie 2.8s ease-in-out infinite; }
+.lie canvas { position: absolute; }
+.lie .toe { animation: toe 5.3s ease-in-out infinite; }
+.lie .toe + .toe { animation-duration: 7.1s; animation-delay: -2.4s; }
+@keyframes breatheLie { 50% { transform: scale(1.008, 1.03); } }
+@keyframes toe { 0%, 78%, 100% { rotate: 0deg; } 84% { rotate: -7deg; } 90% { rotate: 5deg; } 95% { rotate: -2deg; } }
 /* 飛行（船員名單飛進飛出）：站姿圖藏起來，兩格飛行圖輪流出現＝拍翅膀 */
 .bird .fly { position: absolute; display: none; pointer-events: none; }
 .bird .fly canvas { position: absolute; left: 0; top: 0; }

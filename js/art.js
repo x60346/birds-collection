@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261212a';
+import { budgieGenes } from './core.js?v=20261212d';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -43,6 +43,25 @@ export const BIRD_ART = {
 export const SURF_ART = {
   caique: { open: 'art/09-caique-surf.webp', happy: 'art/09-caique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },   // cheek＝臉頰貼地那點的 x（傾斜時用）
   bhcaique: { open: 'art/11-bhcaique-surf.webp', happy: 'art/11-bhcaique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },
+};
+// 睡覺圖（12-12 ChatGPT 畫：頭轉到背後、臉朝右埋在背上、單腳）。跟站姿圖同比例（附站姿圖給 GPT 畫，線寬量過差不多）。
+// foot＝看得到的那隻腳的腳底（原圖像素，量過），對齊站姿圖的腳。牡丹、黑頭凱克是換色做的（tools-art/lovebird.cjs、bhcaique.cjs 加 sleep）；
+// 凱克那張的黃和線條也統一成站姿圖的顏色（bhcaique.cjs sleep-fix）。金太陽是仰躺，只在蛋糕屋頂睡（main.js）。
+// 玄鳳的派特、珍珠範圍，虎皮的換色位置，照睡覺圖重量
+export const SLEEP_ART = {
+  tiel: { src: 'art/17-tiel-sleep.webp', foot: { x: 436, y: 809 }, line: 15,
+    pied: { x0: .18, x1: .42, y0: .45, y1: .74, r0: .035, r1: .07, wing: { x: .365, y: .51, rx: .16, ry: .09 } }, pearl: { x0: .25, x1: .56, y0: .42, y1: .66, step: .035 } },
+  // 虎皮：臉朝右，額頭在右邊（頭紋從後腦往額頭留，fx、fy＝額頭）；翅膀＝頭下面整片黃黑紋；喉嚨點在左下不算翅膀
+  budgie: { src: 'art/19-budgie-sleep.webp', foot: { x: 409, y: 780 }, line: 13, outer: true, eye: { x: 0, y: 0, r: 0 },
+    tail: { x0: .45, x1: .85, y0: .66, y1: 1 }, tailLine: [60, 78, 82],
+    zones: { beak: [610, 700, 295, 345], headBars: { y1: 300, x0: 200, fx: 620, fy: 230 }, isWing: (x, y) => (y > 345 && x > 440) || y > 420,
+      back: { x: 600, y: 650, rx: 90, ry: 60 }, piedArea: [240, 880, 400, 740] } },
+  love:     { src: 'art/20-lovebird-sleep.webp', foot: { x: 559, y: 884 }, line: 15 },
+  fischer:  { src: 'art/20-fischer-sleep.webp',  foot: { x: 559, y: 884 }, line: 15 },
+  masked:   { src: 'art/20-masked-sleep.webp',   foot: { x: 559, y: 884 }, line: 15 },
+  caique:   { src: 'art/21-caique-sleep.webp',   foot: { x: 551, y: 889 }, line: 15 },
+  bhcaique: { src: 'art/21-bhcaique-sleep.webp', foot: { x: 551, y: 889 }, line: 15 },
+  gcc:      { src: 'art/23-gcc-sleep.webp',      foot: { x: 433, y: 807 }, line: 15 },
 };
 // 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
 // box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
@@ -273,7 +292,7 @@ function headBars(c, art) {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = jx + dx, ny = jy + dy, k = ny * W + nx;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || !inZ(nx, ny) || lab[k]) continue; if (tOf(k) < .95) { lab[k] = id; q.push(k); } } }
     comps.push({ id, n, x: sx / n, y: sy / n }); }
-  const big = comps.filter(o => o.n > (Z.minN || 300)), fx = Z.x0 - 40, fy = Z.fy || 120;   // 額頭位置
+  const big = comps.filter(o => o.n > (Z.minN || 300)), fx = Z.fx ?? Z.x0 - 40, fy = Z.fy || 120;   // 額頭位置（睡覺圖臉朝右，另外給 fx）
   big.sort((a, b) => ((b.x - fx) ** 2 + (b.y - fy) ** 2) - ((a.x - fx) ** 2 + (a.y - fy) ** 2));
   const rank = new Int32Array(id + 1).fill(-1); big.forEach((o, r) => { rank[o.id] = r; });
   for (let k = 1; k <= id; k++) if (rank[k] < 0) rank[k] = -1;
@@ -402,6 +421,33 @@ export async function surfFrames(species, w) {
     const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
     return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
       head: (S.foot.x - S.cheek) * k, originX: S.foot.x / o.width * 100, originY: S.foot.y / o.height * 100 };   // head＝腳到臉頰的畫面距離；origin＝以腳為中心轉
+  })();
+  cache.set(key, job);
+  return job;
+}
+
+// 範圍 t 裡接近顏色 col 的像素改成線條色（反鋸齒照接近程度混）
+function lineToBrown(c, t, col) {
+  const W = c.width, H = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  for (let Y = Math.floor(H * t.y0); Y < Math.min(H, Math.ceil(H * t.y1)); Y++) for (let X = Math.floor(W * t.x0); X < Math.min(W, Math.ceil(W * t.x1)); X++) {
+    const p = (Y * W + X) * 4; if (!d[p + 3]) continue;
+    const e = Math.hypot(d[p] - col[0], d[p + 1] - col[1], d[p + 2] - col[2]), k = Math.max(0, Math.min(1, (40 - e) / 20)); if (!k) continue;
+    for (let j = 0; j < 3; j++) d[p + j] = d[p + j] + (LINE[j] - d[p + j]) * k;
+  }
+  x.putImageData(im, 0, 0);
+}
+// 睡覺圖：{ img, left, top, w }。w＝站姿圖的畫面寬；left、top＝放在站姿圖的哪裡，腳才會對齊。換色跟站姿圖一樣（同一組基因）
+export async function sleepFrames(species, w, g) {
+  const S = SLEEP_ART[species]; if (!S) return null;
+  const key = 'sleep@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(S.src), loadImage(A.src)]);
+    const c = toCanvas(img), k = w / st.width, need = SCREEN_LINE / k;
+    if (S.tailLine) lineToBrown(c, S.tail, S.tailLine);   // 睡覺圖尾巴的框是深灰藍（不是咖啡色），先改成線條色，換色時才不會跟著變淺、變成一點一點的
+    if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
+    thicken(c, S.outer ? need - S.line : (need - S.line) / 2, null, S.outer);
+    return { img: shrink(c, w, Math.min(3, window.devicePixelRatio || 1)), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k };
   })();
   cache.set(key, job);
   return job;
