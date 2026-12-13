@@ -1,4 +1,4 @@
-// 開場劇情的畫面工具（12-13，新手劇情.md）：對話框、教學指引圈、提示、等條件、黑幕。
+// 開場劇情的畫面工具（12-13，新手劇情.md）：對話框、教學指引圈、提示、拖曳箭頭、等條件、黑幕。
 // 劇情順序本身寫在 main.js 最後的「開場劇情」那段；這裡只管畫面元件，不碰遊戲資料
 export function makeStory(phone, { avatar }) {
   const layer = document.createElement('div'); layer.className = 'story'; phone.append(layer);
@@ -7,7 +7,8 @@ export function makeStory(phone, { avatar }) {
   const box = el => { const P = phone.getBoundingClientRect(), r = el.getBoundingClientRect(), s = k();
     return { l: (r.left - P.left) / s, t: (r.top - P.top) / s, w: r.width / s, h: r.height / s }; };
   const wait = ms => new Promise(ok => setTimeout(ok, ms));
-  const until = (cond, every = 250) => new Promise(ok => { const t = setInterval(() => { if (cond()) { clearInterval(t); ok(); } }, every); if (cond()) { clearInterval(t); ok(); } });
+  const until = (cond, every = 250) => new Promise(ok => { if (cond()) return ok(); const t = setInterval(() => { if (cond()) { clearInterval(t); ok(); } }, every); });
+  const block = () => { const b = document.createElement('div'); b.className = 'st-block'; layer.append(b); return b; };
 
   // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）或 'me'（主角心裡話，淡色小字）。對話時整個畫面點哪裡都是下一句
   async function talk(lines) {
@@ -24,26 +25,46 @@ export function makeStory(phone, { avatar }) {
     }
     catcher.remove(); t.remove();
   }
-  // 指引圈：圈住要點的東西，旁邊一句話。目標會動（捲動、換畫面）就跟著；看不到就藏起來。回傳 stop()
-  function coach(target, text, place = 'above') {
+  // 指引圈：圈住要點的東西，旁邊一句話。目標會動（捲動、換畫面）就跟著。回傳 stop()
+  // lock＝只能點圈起來的地方（12-14 使用者：教學時玩家會到處亂按，跑到奇怪的地方）；四塊透明板擋住圈外。目標看不到時不擋，免得卡死
+  function coach(target, text, place = 'above', lock = true) {
     const ring = document.createElement('div'); ring.className = 'st-ring';
-    const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text;
+    const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;
     layer.append(ring, tip);
+    const walls = lock ? [block(), block(), block(), block()] : [];
     const put = () => {
       const el = typeof target === 'function' ? target() : target;
       const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-      ring.hidden = tip.hidden = !ok; if (!ok) return;
-      const b = box(el), pad = 6;
-      Object.assign(ring.style, { left: b.l - pad + 'px', top: b.t - pad + 'px', width: b.w + pad * 2 + 'px', height: b.h + pad * 2 + 'px' });
-      const cx = Math.min(390 - 90, Math.max(90, b.l + b.w / 2));
-      tip.style.left = cx + 'px';
-      tip.style.top = (place === 'above' ? b.t - pad - 12 : b.t + b.h + pad + 12) + 'px';
+      ring.hidden = !ok; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
+      if (!ok) return;
+      const b = box(el), pad = 6, L = b.l - pad, T = b.t - pad, R = b.l + b.w + pad, B = b.t + b.h + pad;
+      Object.assign(ring.style, { left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
+      if (walls.length) [[0, 0, 390, T], [0, B, 390, 844 - B], [0, T, L, B - T], [R, T, 390 - R, B - T]].forEach(([x, y, w, h], i) =>
+        Object.assign(walls[i].style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' }));
+      tip.style.left = Math.min(390 - 90, Math.max(90, b.l + b.w / 2)) + 'px';
+      tip.style.top = (place === 'above' ? T - 12 : B + 12) + 'px';
     };
     put(); const t = setInterval(put, 120);
-    return () => { clearInterval(t); ring.remove(); tip.remove(); };
+    return () => { clearInterval(t); ring.remove(); tip.remove(); walls.forEach(w => w.remove()); };
   }
   // 指引直到條件成立
-  async function guide(target, text, cond, place) { const stop = coach(target, text, place); await until(cond); stop(); }
+  async function guide(target, text, cond, place, lock = true) { const stop = coach(target, text, place, lock); await until(cond); stop(); }
+  // 整個畫面先擋住（等東西的時候不讓玩家跑掉）。回傳解除
+  function lockAll() { const b = block(); Object.assign(b.style, { left: 0, top: 0, width: '390px', height: '844px' }); return () => b.remove(); }
+  // 拖曳示意：從 from（元素）到 to（手機畫面座標 [x, y]）一條虛線箭頭，一顆手指圓點沿著線一直滑過去。回傳 stop()
+  function dragHint(from, to) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'st-drag'); svg.setAttribute('viewBox', '0 0 390 844');
+    layer.append(svg);
+    const draw = () => {
+      const el = typeof from === 'function' ? from() : from; if (!el || !el.isConnected) { svg.innerHTML = ''; return; }
+      const b = box(el), x1 = b.l + b.w / 2, y1 = b.t + b.h / 2, [x2, y2] = to, mx = (x1 + x2) / 2 - 40, my = Math.min(y1, y2) - 30;
+      const d = `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`;
+      if (svg.dataset.d === d) return; svg.dataset.d = d;
+      svg.innerHTML = `<path class="line" d="${d}"/><circle class="goal" cx="${x2}" cy="${y2}" r="16"/><circle class="dot" r="11"><animateMotion dur="1.6s" repeatCount="indefinite" path="${d}" keyPoints="0;1;1" keyTimes="0;.75;1" calcMode="linear"/></circle>`;
+    };
+    draw(); const t = setInterval(draw, 200);
+    return () => { clearInterval(t); svg.remove(); };
+  }
   // 沒有目標的提示（畫面中間偏下的一條字）
   function hint(text) { const h = document.createElement('div'); h.className = 'st-hint'; h.textContent = text; layer.append(h); return () => h.remove(); }
   // 黑幕淡入淡出
@@ -54,5 +75,5 @@ export function makeStory(phone, { avatar }) {
     await wait(ms);
     if (!on) c.remove();
   }
-  return { layer, talk, coach, guide, hint, black, until, wait, box };
+  return { layer, talk, coach, guide, lockAll, dragHint, hint, black, until, wait, box };
 }

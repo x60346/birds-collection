@@ -59,7 +59,7 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 // 還沒輪到的系統不開放：選單格子暗著、按鈕不出現。舊存檔（沒有 story）當作劇情走完、全部開放
 export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'food', 'visit', 'free'];
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin'];   // cabin＝艙房擴建（先不開）
-export const FIRST_EGG = 30 * 1000;   // 第一顆蛋只要 30 秒（教學不乾等）
+export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
 export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
 export const isOpen = (s, k) => !!s.open[k];
 export const hasBlueprint = (s, id) => !!s.blueprints[id];
@@ -275,8 +275,20 @@ export function newSave(now, seed = Date.now()) {
 // 12-11 控制台：星圖上的星球。第一版只開放叢林星，其他是 UNKNOWN（之後再加）。
 // state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
 export const PLANETS = {
-  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。' },
+  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000 },   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
+// 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
+export function startFlight(s, id, now) {
+  if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };
+  if (s.travel) return { ok: false, reason: '正在航行' };
+  s.docked = null; s.travel = { to: id, startAt: now, arriveAt: now + PLANETS[id].fly };
+  return { ok: true, arriveAt: s.travel.arriveAt };
+}
+// 到了就停靠；回傳 true＝這次剛到
+export function landCheck(s, now) {
+  if (!s.travel || now < s.travel.arriveAt) return false;
+  s.docked = s.travel.to; s.travel = null; return true;
+}
 export function dockAt(s, id) {
   if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };
   s.docked = id;
