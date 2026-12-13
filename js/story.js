@@ -27,7 +27,8 @@ export function makeStory(phone, { avatar }) {
   }
   // 指引圈：圈住要點的東西，旁邊一句話。目標會動（捲動、換畫面）就跟著。回傳 stop()
   // lock＝只能點圈起來的地方（12-14 使用者：教學時玩家會到處亂按，跑到奇怪的地方）；四塊透明板擋住圈外。目標看不到時不擋，免得卡死
-  function coach(target, text, place = 'above', lock = true) {
+  // showRing＝false：不畫圈（例如整個培育室都能點，只擋住別的地方）
+  function coach(target, text, place = 'above', lock = true, showRing = true) {
     const ring = document.createElement('div'); ring.className = 'st-ring';
     const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;
     layer.append(ring, tip);
@@ -35,7 +36,7 @@ export function makeStory(phone, { avatar }) {
     const put = () => {
       const el = typeof target === 'function' ? target() : target;
       const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-      ring.hidden = !ok; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
+      ring.hidden = !ok || !showRing; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
       if (!ok) return;
       const b = box(el), pad = 6, L = b.l - pad, T = b.t - pad, R = b.l + b.w + pad, B = b.t + b.h + pad;
       Object.assign(ring.style, { left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
@@ -48,7 +49,7 @@ export function makeStory(phone, { avatar }) {
     return () => { clearInterval(t); ring.remove(); tip.remove(); walls.forEach(w => w.remove()); };
   }
   // 指引直到條件成立
-  async function guide(target, text, cond, place, lock = true) { const stop = coach(target, text, place, lock); await until(cond); stop(); }
+  async function guide(target, text, cond, place, lock = true, showRing = true) { const stop = coach(target, text, place, lock, showRing); await until(cond); stop(); }
   // 整個畫面先擋住（等東西的時候不讓玩家跑掉）。回傳解除
   function lockAll() { const b = block(); Object.assign(b.style, { left: 0, top: 0, width: '390px', height: '844px' }); return () => b.remove(); }
   // 拖曳示意：從 from（元素）到 to（手機畫面座標 [x, y]）一條虛線箭頭，一顆手指圓點沿著線一直滑過去。回傳 stop()

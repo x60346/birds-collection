@@ -57,7 +57,10 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 // ---------- 開場劇情與系統開放（12-13 使用者，新手劇情.md）----------
 // story.step＝劇情走到哪（照 STORY_STEPS 的順序）；open＝已經開放的系統；blueprints＝有設計圖的家具（設計室沒有的是黑影）
 // 還沒輪到的系統不開放：選單格子暗著、按鈕不出現。舊存檔（沒有 story）當作劇情走完、全部開放
-export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'food', 'visit', 'free'];
+// 圖鑑研究：孵 1 隻看得到名字、介紹、產地；2 隻解開喜歡和外型資料；3 隻全開
+export const RESEARCH_FULL = 3;
+export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
+export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'food', 'visit', 'second', 'free'];   // second＝放好家具後孵第 2 隻（12-14）
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin'];   // cabin＝艙房擴建（先不開）
 export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
 export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
@@ -272,6 +275,7 @@ export function newSave(now, seed = Date.now()) {
     recipes: {},          // 試過的組合：'a+b' → 品種 id 或 'fail'
     seenColors: {},       // 圖鑑：每種鳥收集到的花色 { 品種: { 花色名: 第一次孵出的時間 } }
     seenFurniture: {},    // 圖鑑：放過的家具 { 家具 id: 第一次放的時間 }
+    research: {},         // 圖鑑研究資料：每種鳥孵過幾隻 { 品種: 數量 }（12-14：孵越多，圖鑑的黑塊解開越多，RESEARCH_FULL 隻全開）
   };
 }
 
@@ -449,6 +453,8 @@ export function deserialize(text) {
     for (const b of [...s.birds, ...s.departed]) addSeenColor(s, b, b.bornAt || 0);
     for (const f of s.room.furniture) if (!(f.id in s.seenFurniture)) s.seenFurniture[f.id] = s.createdAt || 0;
   }
+  // 12-14：圖鑑研究資料。舊存檔（沒有 research）當作全部看過的鳥都研究完
+  if (!s.research) { s.research = {}; for (const id in s.seen) s.research[id] = RESEARCH_FULL; }
   // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
   // 12-13：開場劇情。舊存檔當作走完了，系統全開、設計圖全有
@@ -672,6 +678,7 @@ export function hatch(s, now) {
   addSeenColor(s, bird, now);
   s.recipes[recipeKey(a, b)] = species;
   if (!(species in s.seen)) s.seen[species] = now;
+  s.research[species] = (s.research[species] || 0) + 1;
   s.incubator = null;
   log(s, now, `孵出了${colorName(species, bird.colors)}${SPECIES[species].name}`);
   return { ok: true, bird };

@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261214d';
-import { makeStory } from './story.js?v=20261214d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214d';
+import * as G from './core.js?v=20261214h';
+import { makeStory } from './story.js?v=20261214h';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214h';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -76,7 +76,7 @@ const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>
 
 // ---------- 存檔 ----------
 // 進度清空（12-12、12-14 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
-const RESET_TAG = '20261214', RESET_KEY = 'birds-collection-reset';
+const RESET_TAG = '20261214b', RESET_KEY = 'birds-collection-reset';
 if (localStorage.getItem(RESET_KEY) !== RESET_TAG) {
   for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', 'birds-roster-seen']) localStorage.removeItem(k);
   localStorage.setItem(RESET_KEY, RESET_TAG);
@@ -1034,6 +1034,7 @@ const fileNo = n => '<span class="no">No.' + String(n).padStart(3, '0') + '</spa
 function typeIn(box) {
   let at = 200;
   for (const el of box.querySelectorAll('.facts, p, h4')) {
+    if (el.querySelector('.redact')) continue;   // 蓋黑塊的不打字（打字會把黑塊洗掉）
     const full = el.textContent; el.textContent = ''; el.classList.add('typing');
     const start = at; at += full.length * 16 + 120;
     setTimeout(() => { let i = 0; const iv = setInterval(() => { el.textContent = full.slice(0, ++i); if (i >= full.length) { clearInterval(iv); el.classList.remove('typing'); } }, 16); }, start);
@@ -1124,27 +1125,30 @@ document.addEventListener('click', e => {
   if (b) { e.stopPropagation(); if (!was) b.classList.add('show'); }
 }, true);
 const BOOK = '<svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z" class="s"/></svg>';
+// 12-14 使用者：研究資料不夠的地方蓋黑塊，孵越多隻解開越多（G.researchOf：1～3）
+const redact = (lv, need, html, len = 6) => lv >= need ? html : `<span class="redact" style="width:${len}em" aria-label="資料不足"></span>`;
+const researchNote = lv => lv >= G.RESEARCH_FULL ? '' : `<p class="research">研究資料 ${lv}/${G.RESEARCH_FULL}・再孵 ${G.RESEARCH_FULL - lv} 隻，解開更多資料</p>`;
 function openDexBird(id) {
-  const sp = G.SPECIES[id], colors = state.seenColors[id] || {};
+  const sp = G.SPECIES[id], colors = state.seenColors[id] || {}, lv = G.researchOf(state, id);
   const recs = Object.entries(state.recipes).filter(([, v]) => v === id).map(([k]) => k.split('+'));
   openDex('PARROT', sp.name, `<div class="big">${corners([ico(ICO.size(G.SIZE_CLASSES.indexOf(sp.sizeClass)), '體型：' + sp.sizeClass)], [ico(ICO.date(fmtDate(state.seen[id])), '第一次見到：' + fmtFull(state.seen[id]), 'date')])}</div>
     <p>${sp.intro}</p>
     <button class="wiki-btn" id="wikiBtn">${BOOK}詳細資料</button>
     <div class="row"><h4>產地・配出難度</h4><div class="chips"><span class="tag">${sp.region}</span><span class="tag">${STARS(sp)}</span></div></div>
-    <div class="row"><h4>喜歡</h4><div class="chips"><span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span></div></div>
+    <div class="row"><h4>喜歡</h4><div class="chips">${redact(lv, 2, `<span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span>`, 9)}</div></div>
     <div class="row"><h4>配方</h4><div class="chips">${recs.length ? recs.map(([a, b]) => `<span class="rec">${geneChip(a)}＋${geneChip(b)}</span>`).join('') : '<span class="none">還沒試出來</span>'}</div></div>
-    <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>`);
+    <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>${researchNote(lv)}`);
   $('wikiBtn').onclick = () => openDexWiki(id);
   showBigBird(id, undefined);
 }
 // 詳細資料：像百科一樣的正經介紹
 function openDexWiki(id) {
-  const sp = G.SPECIES[id], w = sp.wiki;
-  const line = (k, v) => `<div class="kv"><b>${k}</b><span>${v}</span></div>`;
+  const sp = G.SPECIES[id], w = sp.wiki, lv = G.researchOf(state, id);
+  const line = (k, v, need = 1) => `<div class="kv"><b>${k}</b><span>${redact(lv, need, v, 5)}</span></div>`;
   $('dd').innerHTML = `<button class="back" id="wikiBack">‹ 返回</button>
     <div class="wiki"><h4>ENCYCLOPEDIA</h4>
-      ${w.name2 ? line('又叫', w.name2) : ''}${line('學名', '<i>' + w.sci + '</i>')}${line('分類', w.family)}${line('原產地', w.home)}${line('全長', sp.len)}${line('體重', sp.g)}${line('體型', sp.sizeClass)}${line('壽命', w.life)}${line('食物', w.food)}</div>
-    <div class="row"><h4>習性</h4><p class="habit">${w.habit}</p></div>`;
+      ${w.name2 ? line('又叫', w.name2) : ''}${line('學名', '<i>' + w.sci + '</i>')}${line('分類', w.family)}${line('原產地', w.home)}${line('全長', sp.len, 2)}${line('體重', sp.g, 2)}${line('體型', sp.sizeClass, 2)}${line('壽命', w.life, 3)}${line('食物', w.food, 3)}</div>
+    <div class="row"><h4>習性</h4><p class="habit">${redact(lv, 3, w.habit, 14)}</p></div>${researchNote(lv)}`;
   $('wikiBack').onclick = () => openDexBird(id);
   typeIn($('dd'));
   $('dd').querySelectorAll('.kv').forEach((r, i) => r.style.animationDelay = (.15 + i * .08) + 's');
@@ -1428,7 +1432,7 @@ holo.onclick = e => { e.stopPropagation(); if (!state.story.bird) return; aiSide
   awakeUntil = performance.now() + 8000; };
 document.addEventListener('click', e => { if (!aiSide.contains(e.target)) aiSide.classList.remove('open'); });
 for (const id of ['foodBtn', 'editBtn']) document.getElementById(id).addEventListener('click', () => aiSide.classList.remove('open'));
-setInterval(() => aiSide.classList.toggle('hungry', document.getElementById('foodLeft').textContent === '—'), 1000);
+setInterval(() => aiSide.classList.toggle('hungry', G.isOpen(state, 'food') && document.getElementById('foodLeft').textContent === '—'), 1000);   // 食物還沒開放前不顯示（12-14）
 
 // 換造型：三種樣子 × 四種顏色
 const lookEl = document.getElementById('look');
@@ -1591,17 +1595,17 @@ const LOBBY_ICON = {
   seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
 };
 const LOBBY_SAY = {
-  feathers: [['ai', '撿到 120 根羽毛！'], ['ai', '剛好夠印一個茶杯。']],
-  blueprint: [['ai', '是茶杯的設計圖！'], ['ai', '設計室裡的茶杯，現在可以印了。']],
-  moon: [['ai', '這是……基因？'], ['ai', '這不是地球的基因……是誰留在這裡的？'], ['ai', '銀銀的，像月光一樣。就叫它「月塵」吧，先放進培育室。']],
-  seed: [['ai', '是種子！'], ['ai', '船上還沒有能種東西的地方，先收好。']],
+  feathers: [['ai', '回收羽毛：120 根。'], ['ai', '足夠列印一個茶杯，不多不少。']],
+  blueprint: [['ai', '取得設計圖：茶杯食盆。'], ['ai', '已同步到設計室，可以列印了。']],
+  moon: [['ai', '偵測到基因樣本。'], ['ai', '比對結果：不屬於地球，來源不明。'], ['ai', '灰銀色，反光很像月光。暫時命名為「月塵」，已存進培育室。']],
+  seed: [['ai', '取得種子：3 顆。'], ['ai', '船上目前沒有栽種設施。先由我保管。']],
 };
 let lobbyTalking = false;
 async function openLobby() {
   $('lobby').hidden = false; renderLobby();
   if (state.lobby && Object.keys(state.lobby).length) return;
   lobbyTalking = true;
-  await ST.talk([['me', '……好暗。'], ['ai', '好像很久很久沒有人來過了。'], ['ai', '地上有東西在發光，撿起來看看！']]);
+  await ST.talk([['me', '好暗。'], ['ai', '最後一筆進出紀錄，是很久以前。'], ['ai', '地面有 4 個發光反應。請小心碎片。']]);
   lobbyTalking = false;
 }
 function renderLobby() {
@@ -1622,12 +1626,15 @@ async function pickLobbyItem(k, b) {
   lobbyTalking = true;
   await ST.talk(LOBBY_SAY[k]);
   if (r.all) {   // 撿完：AI 掃描整座太空站 → 修理清單
-    await ST.talk([['ai', '我來掃描一下這座太空站。']]);
+    await ST.talk([['ai', '開始掃描太空站結構。']]);
     const lb = $('lobby'); lb.classList.add('scanning');
     await ST.wait(3300); lb.classList.remove('scanning');
-    await ST.talk([['ai', '掃描完了！太空站還能用。'], ['ai', '有三個地方要修：太陽能板倒了、圓頂破了一個洞、主電池不見了。'], ['ai', '修好就能讓鳥鳥住進來！']]);
+    await ST.talk([['ai', '掃描完成。主結構完好，可以修復。'], ['ai', '需要修理 3 處：太陽能板倒塌、圓頂破損、主電池遺失。'], ['ai', '修好以後，鳥鳥就能住進來。你也會多一個地方可以去。']]);
     G.scanStation(state); save();
     lb.hidden = true; renderPlanet(); stationCard();
+    lobbyTalking = false;
+    if (!storyBusy) { storyBusy = true; stTeacup().finally(() => storyBusy = false); }
+    return;
   }
   lobbyTalking = false;
 }
@@ -1698,6 +1705,7 @@ function applyGates() {
   gate(document.querySelector('.top .plus'), 'cabin');   // 取得羽毛：先不開
   for (const [id, k] of [['foodBtn', 'food'], ['editBtn', 'edit'], ['lightBtn', 'light'], ['lookBtn', 'look'], ['outBtn', 'out'], ['cabinBtn', 'roster']]) gate($(id), k);
   gate(document.querySelector('.stabs [data-stab="cabin"]'), 'cabin');   // 艙房擴建：先不開
+  $('monitor').classList.toggle('off', !o('roster'));   // 牆上螢幕：介紹船員之前是黑的（12-14 使用者）
   if (shopTab === 'cabin' && !o('cabin')) shopTab = 'furn';
   phone.classList.toggle('st-noai', !state.story.bird && !G.storyAt(state, 'lonely') && !aiShown);
 }
@@ -1741,7 +1749,7 @@ async function stCryo() {
   await ST.wait(400);
   c.classList.add('open');   // 艙蓋打開
   await ST.wait(1200); c.remove();
-  await ST.talk([['me', '……好冷。'], ['me', '這裡是……哪裡？']]);
+  await ST.talk([['me', '……好冷。'], ['me', '這裡是哪裡？']]);
   setStep('meet');
 }
 // 第 2 段：左右滑動看看四周 → 一顆像素光點飄過來，是船上的 AI
@@ -1758,14 +1766,16 @@ async function stMeet() {
   awakeUntil = performance.now() + 60000;
   flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover');
   await ST.wait(2000);
-  await ST.talk([['ai', '啊！有人醒了！'], ['ai', '我是這艘船的 AI。'], ['ai', '我們已經在宇宙漂流很久了……多久，我也記不清了。']]);
+  // 12-14 使用者：AI 知道船上只有主角一個人、知道主角一直在冷凍艙睡覺；它是電腦，知道時間
+  await ST.talk([['ai', '偵測到生命跡象。你醒了。'], ['ai', '早安。你在冷凍艙裡睡了很久，體溫還偏低。請慢慢起身。'], ['me', '你是？'],
+    ['ai', '我是這艘船的主電腦，也是你的 AI 助理。'], ['ai', '從我被喚醒到現在，船一直在漂流。']]);
   setStep('lonely');
 }
-// 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭
+// 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室
 async function stLonely() {
   phone.classList.add('st-dark'); aiShown = true; applyGates();
   { const v = holoView(); if (HB.mode !== 'fly' && !inView(HB)) { HB.x = v.r + 60; HB.y = 300; } flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 光點飄在畫面中間
-  await ST.talk([['me', '船上……只有我一個人嗎？'], ['me', '好安靜。']]);
+  await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '……沒有。船上的生命反應，只有你一個。'], ['me', '這樣啊。'], ['me', '好安靜。']]);
   phone.classList.add('st-down'); await ST.wait(1400);
   awakeUntil = performance.now() + 60000;
   await ST.talk([['ai', '……']]);
@@ -1779,26 +1789,29 @@ async function stLonely() {
   phone.classList.add('st-noai'); aiShown = false; ST.layer.append(sh);
   sh.animate([{ transform: 'translate(170px,-260px) scale(.35)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,.7,.4,1)' });
   await ST.wait(1600);
-  await ST.talk([['me', '……謝謝你。'], ['me', '如果有更多小鳥……'], ['me', '被小鳥圍著，就不會孤單了吧。']]);
+  await ST.talk([['me', '謝謝你。']]);
+  sh.classList.add('st-ghost');   // 手指穿過去：小鳥一下變透明
+  await ST.talk([['me', '（伸出手指輕輕一碰，穿過去了。）'], ['me', '……可惜摸不到你。']]);
+  sh.classList.remove('st-ghost');
+  await ST.talk([['ai', '……！'], ['ai', '請跟我來。有個地方，你也許會需要。']]);
   sh.remove(); aiShown = true; phone.classList.remove('st-noai');
   setStep('lab');
 }
-// 第 4 段：抬頭，走到培育室。翻櫃子找到翠羽
+// 第 4 段：AI 帶路到培育室，示意翻倉庫 → 找到翠羽
 async function stLab() {
   await ST.black(true, 700);
   phone.classList.remove('st-down', 'st-dark');
   HB.x = SILL.x; HB.y = SILL.y; HB.mode = 'perch';
   openSys('lab'); showView('lab');
   await ST.black(false, 900);
-  await ST.talk([['me', '……咦？走著走著，到了一扇門前。'], ['me', '培育室？']]);
+  await ST.talk([['ai', '這裡是培育室。'], ['ai', '倉庫的紀錄是空的，但實體還沒檢查過。翻翻看。']]);
   if (!state.genes.green) {
     const bank = document.querySelector('.bank'); let n = 0;
-    bank.onanimationend = () => bank.classList.remove('st-shake');   // 搖完就拿掉（12-14：不然每次進培育室都會再搖一次）
-    const stop = ST.coach(bank, '翻翻看櫃子（點幾下）');
+    const stop = ST.coach(bank, '翻翻看倉庫（點幾下）');
     await new Promise(ok => { bank.onclick = () => { bank.classList.remove('st-shake'); void bank.offsetWidth; bank.classList.add('st-shake'); setTimeout(() => bank.classList.remove('st-shake'), 450); if (++n >= 3) { bank.onclick = null; ok(); } }; });
     stop();
     state.genes.green = -1; save(); renderLab();
-    await ST.talk([['me', '找到了……一管基因？'], ['ai', '這是地球鸚鵡的基因「翠羽」。']]);
+    await ST.talk([['me', '找到了，一管基因？'], ['ai', '確認：地球鸚鵡基因「翠羽」。'], ['ai', '用它，可以孵出真正的小鳥。'], ['me', '真的小鳥？摸得到的那種？'], ['ai', '是的。摸得到。']]);
   }
   setStep('egg');
 }
@@ -1808,7 +1821,7 @@ async function stEgg() {
   if (!state.incubator && !state.birds.length) {
     await ST.guide(() => $('genes').querySelector('.gene'), '點兩下翠羽，放進上面兩格', () => (mix[0] && mix[1]) || state.incubator);
     await ST.guide($('labGo'), '按「融合」', () => state.incubator);
-    await ST.talk([['ai', '培養液的狀況很好，大概十秒就會孵出來！'], ['ai', '我們一起等牠！']]);
+    await ST.talk([['ai', '培養液狀態良好。預計 10 秒後孵化。'], ['me', '我們一起等牠吧。']]);
   }
   if (state.incubator) {
     const free = ST.lockAll();   // 等蛋的時候先不讓玩家跑掉
@@ -1817,47 +1830,48 @@ async function stEgg() {
     if (view !== 'lab') showView('lab');
     await ST.guide($('labGo'), '蛋好了！按「孵化」', () => !state.incubator);
   }
-  // 孵化卡片要等鳥的圖畫好才打開（手機上要一兩秒）：先等它出現，再等玩家按「放進房間」（12-14 修：原本卡片還沒出現劇情就往下走，卡住）
+  // 孵化卡片要等鳥的圖畫好才打開（手機上要一兩秒）：先等它出現，再等玩家按「放進房間」
   await Promise.race([ST.until(() => $('veil').classList.contains('show')), ST.wait(8000)]);
   if ($('veil').classList.contains('show')) await ST.guide($('hatchOk'), '', () => !$('veil').classList.contains('show'));
   if (view !== 'room') showView('room');
   setStep('palms');
 }
-// 第 4 段（續）：回到房間，小鳥停在雙手掌心，抖下羽毛；AI 又找到兩種基因；圖鑑開放
+// 第 4 段（續）：回到房間，小鳥停在雙手掌心 → 問 AI 這是什麼鳥 → 圖鑑開放
 let palEl = null;
 async function showPalms() {
   if (view !== 'room') showView('room');
   const pal = document.createElement('div'); pal.className = 'st-palms'; pal.innerHTML = HANDS; ST.layer.append(pal);
   const b = state.birds[0];
-  if (b) makeShowcase(b.species, b.colors, 150).then(sc => { sc.el.style.left = 195 - 150 * sc.foot.x + 'px'; sc.el.style.top = 508 - sc.h * sc.foot.y + 'px'; pal.append(sc.el); setTimeout(sc.hop, 300); }).catch(() => {});
+  if (b) makeShowcase(b.species, b.colors, 150).then(sc => { sc.el.style.left = 195 - 150 * sc.foot.x + 'px'; sc.el.style.top = 508 - sc.h * sc.foot.y + 'px'; pal.append(sc.el); pal.sc = sc; setTimeout(sc.hop, 300); }).catch(() => {});
   return pal;
 }
 async function stPalms() {
   palEl = await showPalms();
   await ST.wait(1200);
-  for (const [l, d] of [[150, 0], [210, 500], [180, 900]]) { const f = document.createElement('div'); f.innerHTML = FEATHER_SVG(26); const s = f.firstChild; s.style.left = l + 'px'; s.style.top = '420px'; s.style.animationDelay = d + 'ms'; palEl.append(s); }
-  await ST.talk([['me', '好小……好溫暖。']]);
-  if (!state.genes.crest) {
-    await ST.talk([['ai', '我在櫃子深處，又找到兩種基因！']]);
-    state.genes.crest = -1; state.genes.peach = -1; save();
-    await ST.talk([['ai', '「冠羽」和「蜜桃」。不同的基因，會孵出不一樣的鳥。'], ['ai', '我們一起孵出更多小鳥吧！']]);
-  }
+  await ST.talk([['me', '好小，好可愛。'], ['me', '這是什麼鳥？'], ['ai', '比對資料庫：來自太陽系第三顆行星「地球」的虎皮鸚鵡。']]);
   openSys('dex');
-  const stop = ST.coach($('navDex'), '圖鑑在這裡', 'above', false);   // 帶一下圖鑑在哪（對話時整個畫面本來就擋著）
-  await ST.talk([['ai', '還有，我幫這隻小虎皮記在「圖鑑」裡了。']]);
+  const stop = ST.coach($('navDex'), '', 'above', false);   // 只圈圖鑑，不放字（12-14：字和對話框疊在一起）
+  await ST.talk([['ai', '部分資料已記錄到「圖鑑」，在下面。'], ['ai', '研究資料還不完整。取得更多樣本，也許會有新的發現。']]);
   stop();
   setStep('print');
 }
-// 第 5 段：拿著羽毛，靈光一閃 → 設計室印棚架
+// 第 5 段：沒有地方給牠休息 → 抖下羽毛 → 靈光一閃 → AI 帶去設計室印棚架
 async function stPrint() {
   if (!palEl) palEl = await showPalms();
-  await ST.talk([['me', '牠沒有地方站……'], ['me', '手上還有牠抖下來的羽毛。'], ['me', '對了，剛剛好像看到一台印表機？']]);
-  palEl.remove(); palEl = null;
+  await ST.talk([['me', '可是，這裡沒有地方給小毛球休息。']]);
+  if (palEl.sc) palEl.sc.hop();
+  for (const [l, d] of [[150, 0], [210, 400], [180, 800]]) { const f = document.createElement('div'); f.innerHTML = FEATHER_SVG(26); const s = f.firstChild; s.style.left = l + 'px'; s.style.top = '420px'; s.style.animationDelay = d + 'ms'; palEl.append(s); }
+  await ST.wait(1200);
+  await ST.talk([['me', '哇，牠抖掉了一些羽毛。'], ['me', '……']]);
+  const bulb = document.createElement('div'); bulb.className = 'st-idea'; bulb.textContent = '💡'; ST.layer.append(bulb);
+  await ST.wait(900);
+  await ST.talk([['me', '對了！我可以用這些羽毛做點什麼！'], ['me', '船上有放工具的地方嗎？'], ['ai', '有。設計室有一台 3D 列印機。請跟我來。']]);
+  bulb.remove(); palEl.remove(); palEl = null;
   if (!G.isOpen(state, 'feathers')) { state.feathers += G.FURNITURE.perch.price; openSys('feathers', 'shop'); renderHud(); }
   if (!(state.owned.perch > 0)) {
     await ST.guide($('navShop'), '去設計室', () => view === 'shop');
     shopTab = 'furn'; shopSel.furn = 'perch'; renderShop();
-    await ST.talk([['ai', '這是船上的 3D 列印機，把羽毛倒進去就能印。'], ['ai', '現在只有「浮空棚架」的設計圖，先來做一個吧！']]);
+    await ST.talk([['ai', '把羽毛放進去，就能列印。'], ['ai', '目前只有「浮空棚架」的設計圖。先做這個吧。']]);
     // 列印要按兩下（第一下變「確定列印？」）：兩步都圈出按鈕
     while (!(state.owned.perch > 0)) {
       await ST.guide(() => $('padBuy').querySelector('.buy'), '按這裡列印', () => armed === 'f:perch' || state.owned.perch > 0, 'below');
@@ -1888,7 +1902,7 @@ async function stPlace() {
 async function stFood() {
   openSys('food');
   if (!G.activeFoods(state, now()).length) {
-    await ST.talk([['ai', '鳥鳥肚子餓了，就會來找吃的。'], ['ai', '放一點飼料吧！']]);
+    await ST.talk([['ai', '鳥鳥餓了，會來找食物。'], ['ai', '建議放一點飼料。']]);
     while (!G.activeFoods(state, now()).length) {
       if (!$('sheet').classList.contains('show')) await ST.guide(holo, '點 AI 小鳥', () => aiSide.classList.contains('open') || $('sheet').classList.contains('show'), 'below');
       if (!$('sheet').classList.contains('show')) await ST.guide($('foodBtn'), '食物', () => $('sheet').classList.contains('show') || !aiSide.classList.contains('open'));
@@ -1904,7 +1918,7 @@ async function stVisit() {
     state.visitors.push({ uid: state.nextUid++, birdUid: b.uid, species: b.species, furnitureUid: f.uid, spot: 0, arrivedAt: t, leaveAt: t + 60 * 1000, favFurniture: false, favFood: false });
     save(); tick(false);
     await ST.wait(1600);
-    await ST.talk([['ai', '牠來了！'], ['ai', '鳥鳥玩完離開的時候，會留下羽毛。']]);
+    await ST.talk([['ai', '偵測到鳥鳥接近。牠來了。'], ['me', '牠好像很喜歡！'], ['ai', '鳥鳥玩完離開時，會留下羽毛。']]);
   }
   const v = b && state.visitors.find(x => x.birdUid === b.uid);   // 說完就飛走（12-14 使用者：不要讓玩家等）
   if (v) { v.leaveAt = Math.min(v.leaveAt, now() + 1200); save(); }
@@ -1912,7 +1926,25 @@ async function stVisit() {
   await ST.until(() => state.drops.length > 0);
   free();
   await ST.guide(() => $('drops').querySelector('.fdrop:not(.gone)'), '點羽毛撿起來', () => !state.drops.length);
-  await ST.talk([['ai', '羽毛可以拿去列印家具。'], ['ai', '也可以去培育室，再孵一隻新朋友！']]);
+  await ST.talk([['ai', '羽毛可以用來列印家具。']]);
+  setStep('second');
+}
+// 第 5 段（續）：放好家具後，再去培育室孵第 2 隻（12-14 使用者：教學不要斷掉）。這次基因自己選，孵比較久 → 趁等的時候逛逛
+async function stSecond() {
+  if (!state.incubator && state.birds.length < 2) {
+    await ST.talk([['ai', '觀察結果：小虎皮獨處時，叫聲變少了。牠可能會寂寞。'], ['ai', '建議再孵一隻。']]);
+    await ST.guide($('navLab'), '去培育室', () => view === 'lab');
+    if (!state.genes.crest) {
+      await ST.talk([['ai', '補充報告：倉庫深處，找到另外兩種基因。']]);
+      state.genes.crest = -1; state.genes.peach = -1; save(); renderLab();
+      await ST.talk([['ai', '「冠羽」和「蜜桃」。組合不同，孵出的鳥也不同。'], ['ai', '這次，由你決定。']]);
+    }
+    while (!state.incubator) {   // 選到沒反應的組合也沒關係，再選一次
+      if (view !== 'lab') await ST.guide($('navLab'), '去培育室', () => view === 'lab');
+      await ST.guide(() => document.querySelector('#lab .stage') || $('lab'), '', () => state.incubator || view !== 'lab', 'above', true, false);
+    }
+    await ST.talk([['ai', '預計需要一段時間。'], ['ai', '等待期間，建議在船上走走。一直待在同一個地方，對你不好。']]);
+  }
   setStep('free');
 }
 // 第 6 段：自己玩。第 2 隻鳥 → 船員名單；第 3 隻鳥 → AI 想換造型（開關燈在第一次天黑，見 applyLight）
@@ -1921,30 +1953,74 @@ let storyBusy = false;
 function storyFree() {
   if (!at('free') || storyBusy) return;
   const say = (k, lines) => { storyBusy = true; openSys(k); ST.talk(lines).then(() => storyBusy = false); };
-  if (state.birds.length >= 2 && !G.isOpen(state, 'roster')) say('roster', [['ai', '船上的鳥，我都記在牆上的溫度螢幕裡了。'], ['ai', '點螢幕就看得到。船上最多住 12 隻喔。']]);
+  if (state.birds.length >= 2 && !G.isOpen(state, 'roster')) say('roster', [['ai', '船上鳥鳥的資料，已顯示在牆上的螢幕。'], ['ai', '點螢幕就能查看。船艙最多可以住 12 隻。']]);
   else if (G.isOpen(state, 'roster') && !G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stPlanet().finally(() => storyBusy = false); }
   else if (state.docked && !G.isOpen(state, 'out')) { storyBusy = true; stArrive().finally(() => storyBusy = false); }
-  else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '我也想換個樣子看看！'], ['ai', '點我，就可以幫我挑造型。']]);
+  else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '我也想試試其他外型。'], ['ai', '點我，可以幫我選造型。只是試試看。']]);
+  else repairNudge();
 }
 async function stPlanet() {
   phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake');   // 船晃一下
   await ST.wait(900);
-  await ST.talk([['ai', '咦？雷達有反應！'], ['ai', '附近有一顆星球！很近，飛過去大概 1 分鐘。'], ['ai', '去控制台看看吧！']]);
+  await ST.talk([['ai', '注意：雷達偵測到反應。'], ['ai', '附近有一顆星球。距離很近，航行時間約 1 分鐘。'], ['ai', '請到控制台確認。']]);
   openSys('bridge');
   await ST.guide($('navBridge'), '控制台', () => view === 'bridge');
   mapSel = 'jungle'; renderBridge();
-  await ST.talk([['ai', '這是星圖。亮亮的那顆就是剛剛偵測到的星球。'], ['ai', '其他的訊號太弱，還看不清楚。']]);
+  await ST.talk([['ai', '這是星圖。發亮的那顆，就是剛才偵測到的星球。'], ['ai', '其他訊號太弱，無法辨識。']]);
   await ST.guide(() => $('goBtn'), '按「前往」', () => state.travel || state.docked, 'above');
-  await ST.talk([['ai', '出發！1 分鐘就到。'], ['ai', '路上可以去看看鳥鳥，到了我再叫你。']]);
+  await ST.talk([['ai', '航線確認。預計 60 秒後抵達。'], ['ai', '這段時間可以去看看鳥鳥。抵達時，我會通知你。']]);
 }
 async function stArrive() {
-  await ST.talk([['ai', '到了！這是一顆暖呼呼的綠色星球。'], ['ai', '外面……好像有一座太空站，看起來很久沒人了。']]);
+  await ST.talk([['ai', '已抵達。地表溫度 26°C，適合活動。'], ['ai', '地表有一座太空站。沒有生命反應，看起來廢棄很久了。']]);
   openSys('out');
   if (view === 'bridge') await ST.guide(() => $('goBtn'), '按「外出」', () => view === 'planet', 'above');
   else { if (view !== 'room') showView('room'); await ST.guide($('outBtn'), '下去看看', () => view === 'planet', 'above'); }
 }
+// ---------- 第 9 段：修太空站（新手劇情.md 31～35，沿用原本的修理做法）----------
+// 羽毛只撿到 120 根，剛好印茶杯：所以先放茶杯引湯圓芽，支架（40）、玻璃片（100）等鳥鳥的羽毛存夠了再提醒
+const r9 = () => state.story.r9 || (state.story.r9 = {});
+async function stTeacup() {
+  if (r9().teacup) return;
+  const placed = () => rp().slots.some(x => x && x.id === 'teacup');
+  if (!placed()) {
+    await ST.talk([['ai', '撿到的羽毛，可以先列印一個茶杯。'], ['ai', '放在外面的空地上，也許會吸引當地的生物。']]);
+    if (!(G.planetSpare(state, 'teacup') > 0)) {
+      if (state.feathers < G.FURNITURE.teacup.price) { await ST.talk([['ai', '羽毛不足。等鳥鳥留下羽毛，存到 120 根再列印。']]); return; }
+      await ST.guide($('navShop'), '去設計室', () => view === 'shop');
+      shopTab = 'furn'; shopSel.furn = 'teacup'; renderShop();
+      while (!(G.planetSpare(state, 'teacup') > 0)) {
+        await ST.guide(() => $('padBuy').querySelector('.buy'), '按這裡列印', () => armed === 'f:teacup' || G.planetSpare(state, 'teacup') > 0, 'below');
+        if (!(G.planetSpare(state, 'teacup') > 0)) await ST.guide(() => $('padBuy').querySelector('.buy'), '再按一次，確定列印', () => G.planetSpare(state, 'teacup') > 0 || armed !== 'f:teacup', 'below');
+      }
+    }
+    while (!placed()) {
+      if (view !== 'planet') {
+        if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room' || view === 'planet');
+        if (view === 'room') await ST.guide($('outBtn'), '外出', () => view === 'planet', 'above');
+      }
+      if (!$('pinfo').querySelector('[data-put]')) await ST.guide(() => document.querySelector('.pslot'), '點空地', () => !!$('pinfo').querySelector('[data-put]') || view !== 'planet', 'above', false);
+      if ($('pinfo').querySelector('[data-put]')) await ST.guide(() => $('pinfo').querySelector('[data-put]'), '放茶杯', () => placed() || !$('pinfo').querySelector('[data-put]'), 'above', false);
+    }
+    await ST.talk([['ai', '茶杯已放置，溫度適中。等等看會有誰來。'], ['me', '太陽能板和圓頂呢？'], ['ai', '零件需要用羽毛列印。羽毛足夠時，我會提醒你。']]);
+  }
+  r9().teacup = 1; save();
+}
+// 修理途中的提醒：每件事只說一次（state.story.r9）
+function repairNudge() {
+  if (!G.lobbyDone(state) || storyBusy) return;
+  const f = r9(), R = rp(), lv = G.chargeLevel(state, now());
+  const once = (k, lines) => { f[k] = 1; save(); storyBusy = true; ST.talk(lines).then(() => storyBusy = false); };
+  const calm = view === 'room' || view === 'planet' || view === 'lab';
+  if (!f.teacup) { if (view === 'room' || view === 'planet') { storyBusy = true; stTeacup().finally(() => storyBusy = false); } return; }
+  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下了一顆種子。分析結果：叢林星的基因「暖芽」。'], ['ai', '和地球基因組合，也許能孵出新的鳥。']]);
+  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛達到 40 根。'], ['ai', '可以到設計室的「太空站零件」，列印太陽能板支架。']]);
+  if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛達到 100 根。'], ['ai', '可以列印圓頂玻璃片，修補破洞。']]);
+  if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['ai', '確認：主電池。原來是湯圓芽一直保管著。'], ['me', '謝謝你，湯圓芽。']]);
+  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三處修理完成，開始充電。'], ['ai', '電力會逐格恢復。充滿需要一點時間。']]);
+  if (!f.power && lv === 1 && view === 'planet') return once('power', [['ai', '太空站恢復供電。做得很好。'], ['me', '燈亮起來了，湯圓芽在門口唱歌呢。']]);
+}
 setInterval(storyFree, 1500);
-const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit };
+const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit, second: stSecond };
 async function runStory() {
   applyGates();
   if (!at('lab') && view !== 'room') showView('room');
