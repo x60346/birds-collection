@@ -1,6 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261213e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261213e';
+import * as G from './core.js?v=20261214a';
+import { makeStory } from './story.js?v=20261214a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -88,11 +89,7 @@ function load() {
     localStorage.setItem(G.SAVE_KEY + '-broken', raw);      // 壞掉的先留著，不要直接丟
     setTimeout(() => toast('存檔讀不到（' + r.reason + '），重新開始'), 500);
   }
-  const t = now(), s = G.newSave(t);
-  G.placeFurniture(s, 'perch', t);
-  G.placeFurniture(s, 'cupcake', t);
-  G.placeFurniture(s, 'rack', t, { x: 90, y: 380 });
-  return s;
+  return G.newSave(now());   // 12-13：開局房間沒有家具（開場劇情裡自己印棚架）
 }
 let state = load();
 // 測試用（12-12）：網址加 ?debug&love → 棚架上放兩隻愛情鳥（小鸚＋隨機一種）；?snug → 愛情鳥一有機會就貼貼（看貼貼用）
@@ -792,7 +789,7 @@ $('navRoom').onclick = () => showView('room');
 $('navDex').onclick = () => showView('dex');
 $('navShop').onclick = () => showView('shop');
 $('navBridge').onclick = () => showView('bridge');
-$('dockPill').onclick = () => showView('bridge');
+$('dockPill').onclick = () => { if (G.isOpen(state, 'bridge')) showView('bridge'); };
 const geneChip = id => `<span class="chip">${vialSVG(id, 22)}${G.GENES[id].name}</span>`;
 const birdChip = sp => `<span class="chip"><b class="spark">✦</b>${G.SPECIES[sp].short}</span>`;
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + mm + ':' + ss : mm + ':' + ss; };
@@ -863,7 +860,7 @@ function renderMonitor() {   // 房間溫度螢幕：船上有幾隻鳥（點了
   $('monN').textContent = state.birds.length + '/' + state.cabin;
   $('monitor').classList.toggle('new', state.birds.length > Number(localStorage.getItem('birds-roster-seen') || 0));
 }
-$('monitor').onclick = () => { if (!arranging) openRoster(); };
+$('monitor').onclick = () => { if (!arranging && G.isOpen(state, 'roster')) openRoster(); };   // 船員名單：第 2 隻鳥孵出才開放
 const crew = $('crew'), DESK = { x: 175, y: 480 };   // 鳥站的地方＝桌上投影機的圓盤（面板座標）
 let crewList = [], crewIdx = 0, crewBird = null, crewBusy = false;
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -1008,7 +1005,7 @@ $('rosterClose').onclick = async () => {
   $('rosterVeil').classList.remove('show'); crewBusy = false;
 };
 
-$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); toast(state.room.foods.length ? '牠會來房間玩' : '放食物，鳥鳥就會來玩'); };
+$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast(state.room.foods.length ? '牠會來房間玩' : '放食物，鳥鳥就會來玩'); };   // 劇情中由劇情接手
 
 // ---------- 圖鑑（需求 D1～D3）：沒見過的是黑影；點開看介紹、配方、收集到的花色 ----------
 let dexTab = 'bird';
@@ -1186,7 +1183,7 @@ function buyBtn(key, price, onBuy) {
 // 點下面的設計稿 → 列印機上出現立體光線投影；按列印 → 照著投影一層一層印出實物（使用者 12-11）
 const shopSel = { furn: 'perch', cabin: 'cabin', part: 'stand' };
 const CABIN_ICON = w => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.2"/></svg>`;
-const ready = id => G.FURNITURE[id].price && ART[id];
+const ready = id => G.FURNITURE[id].price && ART[id] && G.hasBlueprint(state, id);   // 有設計圖才能印（12-13：沒有的是黑影）
 // 用單引號：這個網址會放進 style="…" 裡，雙引號會把屬性截斷（12-11 修：船艙改造、未取得家具、零件的投影原本都變成方塊）
 const svgUrl = s => "url('data:image/svg+xml;utf8," + encodeURIComponent(s.includes('xmlns') ? s : s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')).replace(/'/g, '%27') + "')";
 // 立體投影：用東西本身的形狀當遮罩，裡面是縱橫交錯的光線；棚架、試管架不是圖片，用同樣光線畫外形
@@ -1266,7 +1263,7 @@ function tick(first) {
 }
 settleFurniture(); renderFurniture();
 tick(true);
-if (!state.birds.length && !state.incubator) { showView('lab'); setTimeout(() => toast('選兩個基因，孵出第一隻鳥'), 600); }
+if (G.storyAt(state, 'free') && !state.birds.length && !state.incubator) { showView('lab'); setTimeout(() => toast('選兩個基因，孵出第一隻鳥'), 600); }   // 劇情中的開局由開場劇情帶
 setInterval(() => tick(false), 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(false); });
 
@@ -1297,7 +1294,9 @@ if (DEV) {
   bar.append(fill, nest, qk);
   const rich = document.createElement('button'); rich.textContent = '+100 羽毛';
   rich.onclick = () => { state.feathers += 100; save(); renderHud(); };
-  bar.append(rich, reset, label); document.body.append(bar); show();
+  const skip = document.createElement('button'); skip.textContent = '劇情全開';   // 跳過開場劇情：系統全開、設計圖全有、三種基因
+  skip.onclick = () => { state.story.step = 'free'; state.story.bird = 1; for (const k of G.OPEN_KEYS) state.open[k] = 1; for (const k in G.FURNITURE) state.blueprints[k] = 1; Object.assign(state.genes, G.START_GENES); save(); location.reload(); };
+  bar.append(rich, skip, reset, label); document.body.append(bar); show();
 }
 
 // ---------- 浪漫科幻（12-11）：鳥落在浮光棲架 → 棲架輕沉、從溫度螢幕連過去的光路跑一次 ----------
@@ -1343,6 +1342,15 @@ const HOLO_SHAPES = {
     sleep: [[5, '.abbbbaabbbba.'], [6, '.akkkbaabkkka.']],
     up: [[3, 'ddaaaaaaaaaadd'], [4, 'dabbbbaabbbbad'], [11, '..............']], down: [[8, 'daadbbbobbdaad'], [9, 'daaddbbbbddaad'], [10, 'd.aaaaaaaaaa.d'], [11, '..............']] },
 };
+// 光點（12-13 開場劇情）：AI 一開始只是一顆光點，主角孤單時才把自己變成小鳥。hide＝不出現在換造型裡
+const DOT = ['..............','..............','..............','..............','......aa......','.....abba.....','....abwwba....','.....abba.....','......aa......','..............','..............','..............','..............'];
+HOLO_SHAPES.dot = { name: '光點', hide: true, awake: DOT };
+HOLO_SHAPES.morph = { name: '變形中', hide: true, awake: DOT };
+let morphN = 0, morphing = false;
+// 光點一格一格變成小鳥：k＝變到幾成
+function setMorph(k) { morphN++; HOLO_SHAPES.morph.awake = CHICK.map((r, y) => [...r].map((c, x) => Math.random() < k ? c : DOT[y][x]).join('')); }
+// 現在投影成什麼樣子：還沒變小鳥前是光點
+const curShape = () => morphing ? 'morph' : state.story.bird ? look.shape : 'dot';
 const HOLO_COLORS = { mint: '#7ff0dc', pink: '#ffb3c6', lav: '#c9b8ff', butter: '#ffe59a' };
 const holoMix = (h, t, k) => { const p = x => parseInt(h.slice(x, x + 2), 16), q = x => parseInt(t.slice(x, x + 2), 16); return '#' + [1, 3, 5].map(x => Math.round(p(x) + (q(x) - p(x)) * k).toString(16).padStart(2, '0')).join(''); };
 function holoSvg(svg, shape, color, pose) {   // pose：false/'awake'、true/'sleep'、'up'、'down'
@@ -1388,7 +1396,8 @@ function drawHolo() {
   holo.classList.toggle('sleep', sleep); holo.classList.toggle('flying', flying); holo.classList.toggle('dark', dark);
   holo.classList.toggle('faceL', !HB.faceR);
   aiSide.style.setProperty('--hc', HOLO_COLORS[look.color]);
-  if (pose !== HB.pose || look.shape + look.color !== HB.lk) { HB.pose = pose; HB.lk = look.shape + look.color; holoSvg(holoSvgEl, look.shape, HOLO_COLORS[look.color], pose); }
+  const shape = curShape(), lk = shape + morphN + look.color;
+  if (pose !== HB.pose || lk !== HB.lk) { HB.pose = pose; HB.lk = lk; holoSvg(holoSvgEl, shape, HOLO_COLORS[look.color], pose); }
 }
 function holoFrame(now) {
   if (HB.mode === 'fly') {
@@ -1404,7 +1413,7 @@ function holoFrame(now) {
 }
 // 在空中飄一下就找地方停。不會自己隨便換地方（12-13 使用者）：只有房間滑走看不到牠、或真鳥站到旁邊時才飛
 setInterval(() => {
-  if (aiSide.classList.contains('open') || HB.mode !== 'hover') return;
+  if (aiSide.classList.contains('open') || HB.mode !== 'hover' || !G.storyAt(state, 'lab')) return;   // 開場劇情還是光點時，飄在畫面中間不去停
   const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch');
 }, 4000);
 // 真鳥飛來或走過來站到旁邊：投影小鳥讓開，飛去別的地方
@@ -1414,7 +1423,8 @@ setInterval(() => {
 }, 700);
 // 房間滑走、看不到牠時：飛進畫面
 let scrollT; scroller.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => { if (!inView(HB) && HB.mode !== 'fly') { awakeUntil = performance.now() + 5000; const [p, m] = pickPlace(true); flyTo(p, m); } }, 250); }, { passive: true });
-holo.onclick = e => { e.stopPropagation(); aiSide.classList.toggle('open'); awakeUntil = performance.now() + 8000; };
+holo.onclick = e => { e.stopPropagation(); if (!state.story.bird) return; aiSide.classList.toggle('open');   // 還是光點時點了沒反應
+  awakeUntil = performance.now() + 8000; };
 document.addEventListener('click', e => { if (!aiSide.contains(e.target)) aiSide.classList.remove('open'); });
 for (const id of ['foodBtn', 'editBtn']) document.getElementById(id).addEventListener('click', () => aiSide.classList.remove('open'));
 setInterval(() => aiSide.classList.toggle('hungry', document.getElementById('foodLeft').textContent === '—'), 1000);
@@ -1425,7 +1435,7 @@ function renderLook() {
   aiSide.style.setProperty('--hc', HOLO_COLORS[look.color]); lookEl.style.setProperty('--hc', HOLO_COLORS[look.color]);
   holoSvg(document.getElementById('lookPrev'), look.shape, HOLO_COLORS[look.color], false);
   const sh = document.getElementById('lookShapes'); sh.innerHTML = '';
-  for (const k in HOLO_SHAPES) { const b = document.createElement('button'); b.className = k === look.shape ? 'on' : ''; b.setAttribute('aria-label', HOLO_SHAPES[k].name);
+  for (const k in HOLO_SHAPES) { if (HOLO_SHAPES[k].hide) continue; const b = document.createElement('button'); b.className = k === look.shape ? 'on' : ''; b.setAttribute('aria-label', HOLO_SHAPES[k].name);
     const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); holoSvg(v, k, holoMix(HOLO_COLORS[look.color], '#4a4a7a', .15), false); b.append(v);
     b.onclick = () => { look.shape = k; renderLook(); }; sh.append(b); }
   const co = document.getElementById('lookColors'); co.className = 'look-row colors'; co.innerHTML = '';
@@ -1444,6 +1454,7 @@ function applyLight() {
   const d = new Date(), m = JSON.parse(localStorage.getItem(LIGHT_KEY) || 'null');
   const off = m && Date.now() < m.until ? m.off : isNight(d);
   phoneEl.classList.toggle('lights-off', off);
+  if (off && G.storyAt(state, 'free') && !G.isOpen(state, 'light')) { openSys('light'); toast('天黑了。點 AI 小鳥，可以開關燈'); }   // 第一次天黑才開放開關燈
   document.getElementById('lightLbl').textContent = off ? '開燈' : '關燈';
 }
 document.getElementById('lightBtn').onclick = () => {
@@ -1615,3 +1626,218 @@ $('backShip').onclick = e => { e.stopPropagation(); showView('room'); };
 $('outBtn').onclick = goOut;
 renderDock();
 
+
+// ================= 開場劇情（12-13 使用者，新手劇情.md）=================
+// 還沒輪到的系統不開放：選單格子暗著不能點、房間的按鈕不出現（state.open）
+function applyGates() {
+  const o = k => G.isOpen(state, k), gate = (el, k) => el && el.classList.toggle('gated', !o(k));
+  phone.classList.toggle('no-nav', !o('lab'));   // 走到培育室之前，底下選單整條不出現
+  for (const [id, k] of [['navLab', 'lab'], ['navDex', 'dex'], ['navShop', 'shop'], ['navBridge', 'bridge']]) { $(id).disabled = !o(k); $(id).closest('.bay').classList.toggle('dark', !o(k)); }
+  gate(document.querySelector('.top .pill'), 'feathers');
+  gate(document.querySelector('.top .plus'), 'cabin');   // 取得羽毛：先不開
+  for (const [id, k] of [['foodBtn', 'food'], ['editBtn', 'edit'], ['lightBtn', 'light'], ['lookBtn', 'look'], ['outBtn', 'out'], ['cabinBtn', 'roster']]) gate($(id), k);
+  gate(document.querySelector('.stabs [data-stab="cabin"]'), 'cabin');   // 艙房擴建：先不開
+  if (shopTab === 'cabin' && !o('cabin')) shopTab = 'furn';
+  phone.classList.toggle('st-noai', !state.story.bird && !G.storyAt(state, 'lonely') && !aiShown);
+}
+let aiShown = false;   // 劇情裡光點飄進來了沒
+const ST = makeStory(phone, { avatar: svg => holoSvg(svg, curShape(), HOLO_COLORS[look.color], false) });
+const at = k => G.storyAt(state, k);
+const setStep = k => { state.story.step = k; save(); };
+function openSys(...ks) { for (const k of ks) state.open[k] = 1; save(); applyGates(); }
+const FEATHER_SVG = w => `<svg class="st-fall" width="${w}" height="${w}"><use href="#feather" width="${w}" height="${w}" fill="#fff"/></svg>`;
+const HANDS = `<svg class="hands" width="300" height="170" viewBox="0 0 300 170">
+  <path d="M20 170C10 112 40 72 95 64c35-4 55 8 57 28l-2 78z" fill="#ffe0cc" stroke="#6b4a5f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M280 170c10-58-20-98-75-106-35-4-55 8-57 28l2 78z" fill="#ffd6c0" stroke="#6b4a5f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M42 96q20-14 46-17M32 118q22-15 52-17M258 96q-20-14-46-17M268 118q-22-15-52-17" fill="none" stroke="#efbfa8" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+// 第 1 段：冷凍艙醒來。點畫面（或拖）擦掉玻璃上的霜
+async function stCryo() {
+  await ST.black(true, 0);
+  phone.classList.add('st-dark');
+  const c = document.createElement('div'); c.className = 'st-cryo';
+  const cv = document.createElement('canvas'); cv.width = 390; cv.height = 844; c.append(cv); ST.layer.prepend(c);
+  const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(214,230,255,.97)'; x.fillRect(0, 0, 390, 844);
+  for (let i = 0; i < 520; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .6})`; x.beginPath(); x.arc(Math.random() * 390, Math.random() * 844, 2 + Math.random() * 10, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.3;
+  for (let i = 0; i < 70; i++) { const cx = Math.random() * 390, cy = Math.random() * 844, L = 6 + Math.random() * 14; x.beginPath();
+    for (let a = 0; a < 3; a++) { const t = a * Math.PI / 3; x.moveTo(cx - Math.cos(t) * L, cy - Math.sin(t) * L); x.lineTo(cx + Math.cos(t) * L, cy + Math.sin(t) * L); } x.stroke(); }
+  await ST.black(false, 1800);
+  const stop = ST.hint('點一點、擦一擦，把玻璃上的霜擦掉');
+  x.globalCompositeOperation = 'destination-out';
+  let rub = 0, down = false;
+  const wipe = e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 390, py = (e.clientY - r.top) / r.height * 844;
+    const g = x.createRadialGradient(px, py, 10, px, py, 80); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, 80, 0, 7); x.fill(); rub++; };
+  c.onpointerdown = e => { down = true; wipe(e); }; c.onpointermove = e => { if (down) wipe(e); }; addEventListener('pointerup', () => down = false);
+  await ST.until(() => rub >= 5);
+  stop(); c.onpointerdown = c.onpointermove = null;
+  await ST.wait(400);
+  c.classList.add('open');   // 艙蓋打開
+  await ST.wait(1200); c.remove();
+  await ST.talk([['me', '……好冷。'], ['me', '這裡是……哪裡？']]);
+  setStep('meet');
+}
+// 第 2 段：左右滑動看看四周 → 一顆像素光點飄過來，是船上的 AI
+async function stMeet() {
+  phone.classList.add('st-dark');
+  const stop = ST.hint('左右滑動，看看四周');
+  let moved = 0, last = scroller.scrollLeft;
+  const on = () => { moved += Math.abs(scroller.scrollLeft - last); last = scroller.scrollLeft; };
+  scroller.addEventListener('scroll', on, { passive: true });
+  await ST.until(() => moved > 160);
+  scroller.removeEventListener('scroll', on); stop();
+  await ST.wait(700);
+  const v = holoView(); HB.x = v.r + 80; HB.y = 180; aiShown = true; applyGates();
+  awakeUntil = performance.now() + 60000;
+  flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover');
+  await ST.wait(2000);
+  await ST.talk([['ai', '啊！有人醒了！'], ['ai', '我是這艘船的 AI。'], ['ai', '我們已經在宇宙漂流很久了……多久，我也記不清了。']]);
+  setStep('lonely');
+}
+// 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭
+async function stLonely() {
+  phone.classList.add('st-dark'); aiShown = true; applyGates();
+  { const v = holoView(); if (HB.mode !== 'fly' && !inView(HB)) { HB.x = v.r + 60; HB.y = 300; } flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 光點飄在畫面中間
+  await ST.talk([['me', '船上……只有我一個人嗎？'], ['me', '好安靜。']]);
+  phone.classList.add('st-down'); await ST.wait(1400);
+  awakeUntil = performance.now() + 60000;
+  await ST.talk([['ai', '……']]);
+  morphing = true;
+  for (const k of [.2, .45, .7, .9]) { setMorph(k); await ST.wait(420); }
+  morphing = false; state.story.bird = 1; save();
+  await ST.wait(700);
+  // 飛到主角肩膀上（第一人稱：畫面左下角一隻大大的投影小鳥）
+  const sh = document.createElement('div'); sh.className = 'st-shoulder';
+  sh.innerHTML = '<svg></svg><i class="st-heart">♥</i>'; holoSvg(sh.querySelector('svg'), curShape(), HOLO_COLORS[look.color], false);
+  phone.classList.add('st-noai'); aiShown = false; ST.layer.append(sh);
+  sh.animate([{ transform: 'translate(170px,-260px) scale(.35)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,.7,.4,1)' });
+  await ST.wait(1600);
+  await ST.talk([['me', '……謝謝你。'], ['me', '如果有更多小鳥……'], ['me', '被小鳥圍著，就不會孤單了吧。']]);
+  sh.remove(); aiShown = true; phone.classList.remove('st-noai');
+  setStep('lab');
+}
+// 第 4 段：抬頭，走到培育室。翻櫃子找到翠羽
+async function stLab() {
+  await ST.black(true, 700);
+  phone.classList.remove('st-down', 'st-dark');
+  HB.x = SILL.x; HB.y = SILL.y; HB.mode = 'perch';
+  openSys('lab'); showView('lab');
+  await ST.black(false, 900);
+  await ST.talk([['me', '……咦？走著走著，到了一扇門前。'], ['me', '培育室？']]);
+  if (!state.genes.green) {
+    const bank = document.querySelector('.bank'); let n = 0;
+    const stop = ST.coach(bank, '翻翻看櫃子（點幾下）');
+    await new Promise(ok => { bank.onclick = () => { bank.classList.remove('st-shake'); void bank.offsetWidth; bank.classList.add('st-shake'); if (++n >= 3) { bank.onclick = null; ok(); } }; });
+    stop();
+    state.genes.green = -1; save(); renderLab();
+    await ST.talk([['me', '找到了……一管基因？'], ['ai', '這是地球鸚鵡的基因「翠羽」。'], ['ai', '可以一直用，用不完喔！']]);
+  }
+  setStep('egg');
+}
+// 第 4 段（續）：兩管翠羽 → 第一顆蛋（30 秒）→ 孵出原色虎皮
+async function stEgg() {
+  if (view !== 'lab') showView('lab');
+  if (!state.incubator && !state.birds.length) {
+    await ST.guide(() => $('genes').querySelector('.gene'), '點兩下翠羽，放進上面兩格', () => (mix[0] && mix[1]) || state.incubator);
+    await ST.guide($('labGo'), '按「融合」', () => state.incubator);
+    await ST.talk([['ai', '第一顆蛋，大概 30 秒就會孵好。'], ['ai', '我們一起等牠！']]);
+  }
+  if (state.incubator) {
+    await ST.until(() => G.eggReady(state, now()));
+    if (view !== 'lab') showView('lab');
+    await ST.guide($('labGo'), '蛋好了！按「孵化」', () => !state.incubator);
+    await ST.until(() => !$('veil').classList.contains('show'));
+  }
+  setStep('palms');
+}
+// 第 4 段（續）：小鳥停在雙手掌心，抖下羽毛；AI 又找到兩管基因；圖鑑開放
+let palEl = null;
+async function showPalms() {
+  const pal = document.createElement('div'); pal.className = 'st-palms'; pal.innerHTML = HANDS; ST.layer.append(pal);
+  const b = state.birds[0];
+  if (b) makeShowcase(b.species, b.colors, 150).then(sc => { sc.el.style.left = 195 - 150 * sc.foot.x + 'px'; sc.el.style.top = 508 - sc.h * sc.foot.y + 'px'; pal.append(sc.el); setTimeout(sc.hop, 300); }).catch(() => {});
+  return pal;
+}
+async function stPalms() {
+  palEl = await showPalms();
+  await ST.wait(1200);
+  for (const [l, d] of [[150, 0], [210, 500], [180, 900]]) { const f = document.createElement('div'); f.innerHTML = FEATHER_SVG(26); const s = f.firstChild; s.style.left = l + 'px'; s.style.top = '420px'; s.style.animationDelay = d + 'ms'; palEl.append(s); }
+  await ST.talk([['me', '好小……好溫暖。']]);
+  if (!state.genes.crest) {
+    await ST.talk([['ai', '我在櫃子深處，又找到兩管！']]);
+    state.genes.crest = -1; state.genes.peach = -1; save();
+    await ST.talk([['ai', '「冠羽」和「蜜桃」。兩管不同的基因，會孵出不一樣的鳥。'], ['ai', '之後可以自己試試看！']]);
+  }
+  openSys('dex');
+  await ST.talk([['ai', '還有，我幫這隻小虎皮記在「圖鑑」裡了。']]);
+  setStep('print');
+}
+// 第 5 段：拿著羽毛，靈光一閃 → 設計室印棚架
+async function stPrint() {
+  if (!palEl) palEl = await showPalms();
+  await ST.talk([['me', '牠沒有地方站……'], ['me', '手上還有牠抖下來的羽毛。'], ['me', '對了，剛剛好像看到一台印表機？']]);
+  palEl.remove(); palEl = null;
+  if (!G.isOpen(state, 'feathers')) { state.feathers += G.FURNITURE.perch.price; openSys('feathers', 'shop'); renderHud(); }
+  if (!(state.owned.perch > 0)) {
+    await ST.guide($('navShop'), '去設計室', () => view === 'shop');
+    shopTab = 'furn'; shopSel.furn = 'perch'; renderShop();
+    await ST.talk([['ai', '這是船上的 3D 列印機，把羽毛倒進去就能印。'], ['ai', '現在只有「浮空棚架」的設計圖。'], ['ai', '黑影的那些，要找到設計圖才能印。']]);
+    await ST.guide($('padBuy'), '按兩下，列印棚架', () => state.owned.perch > 0, 'below');
+  }
+  setStep('place');
+}
+async function stPlace() {
+  openSys('edit');
+  if (!state.room.furniture.length) {
+    await ST.talk([['me', '印好了！拿去房間放。']]);
+    await ST.guide($('navRoom'), '回房間', () => view === 'room');
+    await ST.guide(holo, '點 AI 小鳥', () => aiSide.classList.contains('open') || arranging, 'below');
+    await ST.guide($('editBtn'), '擺設', () => arranging);
+    await ST.guide(() => $('trayGrid').querySelector('.tcard'), '把棚架拖到牆上', () => state.room.furniture.length > 0);
+    await ST.guide($('arrDone'), '放好了，按完成', () => !arranging, 'below');
+  }
+  setStep('food');
+}
+// 第 5 段（續）：放飼料 → 小虎皮飛來站上棚架 → 離開時掉羽毛，撿起來
+async function stFood() {
+  openSys('food');
+  if (!G.activeFoods(state, now()).length) {
+    await ST.talk([['ai', '鳥鳥肚子餓了，就會來找吃的。'], ['ai', '放一點飼料吧！']]);
+    await ST.guide(holo, '點 AI 小鳥', () => aiSide.classList.contains('open') || $('sheet').classList.contains('show'), 'below');
+    await ST.guide($('foodBtn'), '食物', () => $('sheet').classList.contains('show'));
+    await ST.guide(document.querySelector('.opt[data-food="seed"]'), '免費的飼料', () => G.activeFoods(state, now()).length > 0);
+  }
+  setStep('visit');
+}
+async function stVisit() {
+  const b = state.birds[0], f = state.room.furniture[0];
+  if (b && f && !state.drops.length && !state.visitors.some(v => v.birdUid === b.uid)) {   // 第一次一定馬上來，玩 40 秒就走（教撿羽毛）
+    const t = now();
+    state.visitors.push({ uid: state.nextUid++, birdUid: b.uid, species: b.species, furnitureUid: f.uid, spot: 0, arrivedAt: t, leaveAt: t + 40 * 1000, favFurniture: false, favFood: false });
+    save(); tick(false);
+    await ST.wait(1600);
+    await ST.talk([['ai', '牠來了！'], ['ai', '鳥鳥玩完離開的時候，會留下羽毛。']]);
+  }
+  await ST.until(() => state.drops.length > 0);
+  await ST.guide(() => $('drops').querySelector('.fdrop:not(.gone)'), '點羽毛撿起來', () => !state.drops.length);
+  await ST.talk([['ai', '羽毛可以拿去列印家具。'], ['ai', '也可以去培育室，再孵一隻新朋友！']]);
+  setStep('free');
+}
+// 第 6 段：自己玩。第 2 隻鳥 → 船員名單；第 3 隻鳥 → AI 想換造型（開關燈在第一次天黑，見 applyLight）
+let storyBusy = false;
+function storyFree() {
+  if (!at('free') || storyBusy) return;
+  const say = (k, lines) => { storyBusy = true; openSys(k); ST.talk(lines).then(() => storyBusy = false); };
+  if (state.birds.length >= 2 && !G.isOpen(state, 'roster')) say('roster', [['ai', '船上的鳥，我都記在牆上的溫度螢幕裡了。'], ['ai', '點螢幕就看得到。船上最多住 12 隻喔。']]);
+  else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '我也想換個樣子看看！'], ['ai', '點我，就可以幫我挑造型。']]);
+}
+setInterval(storyFree, 1500);
+const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit };
+async function runStory() {
+  applyGates();
+  if (!at('lab') && view !== 'room') showView('room');
+  while (STEPS[state.story.step]) await STEPS[state.story.step]();
+}
+runStory();

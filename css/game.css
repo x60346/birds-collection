@@ -158,10 +158,12 @@
   /* ================= 投影小鳥的全息泡泡（飼料、擺設、燈、造型；12-11 取代右側兩顆按鈕） ================= */
   /* .side 跟著投影小鳥走（程式設 left/top）；點小鳥才浮出來，位置由程式排（--bx、--by） */
   .side { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; }
-  #phone:has(.veil.show) .side { visibility: hidden; }   /* 打開名單、圖鑑、孵化卡片時，投影小鳥先收起來（不然會浮在視窗上面） */
+  #phone:has(.veil.show) .side { visibility: hidden; }
+  .st-noai .side { visibility: hidden; }   /* 開場劇情：光點還沒出現、或停在主角肩膀上時 */   /* 打開名單、圖鑑、孵化卡片時，投影小鳥先收起來（不然會浮在視窗上面） */
   .tool { position: absolute; left: 4px; top: -4px; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center;
     opacity: 0; transform: scale(.4); pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.3,1.5,.6,1); }
   .side.open .tool { opacity: 1; transform: translate(var(--bx), var(--by)); pointer-events: auto; }
+  .phone .gated { display: none; }   /* 還沒開放的系統：按鈕不出現（開場劇情；.phone 提高權重，蓋過各按鈕自己的 display） */
   .tool .disc { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(240,252,249,.82);
     box-shadow: 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.65), inset 0 0 10px rgba(127,240,220,.35); backdrop-filter: blur(2px); }
   .tool .ring { background: conic-gradient(var(--mint-d) 0 68%, #e3e0f3 68% 100%); }
@@ -183,6 +185,8 @@
   @keyframes navRun { 0%, 60% { transform: translateX(0); } 100% { transform: translateX(520px); } }
   .bay { position: relative; flex: 1; min-width: 0; display: flex; border-radius: 22px; padding: 2px 3px 9px;
     background: linear-gradient(rgba(25,24,58,.55), rgba(25,24,58,.25)); box-shadow: inset 0 3px 6px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.12); }
+  .bay.dark button { filter: grayscale(1) brightness(.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15), 0 4px 0 #2a2950; }   /* 還沒開放（開場劇情）：燈沒亮 */
+  .no-nav .nav { display: none; }
   .bay .led { position: absolute; left: 50%; bottom: 3px; width: 14px; height: 4px; margin-left: -7px; border-radius: 2px; background: #6d6aa8; box-shadow: inset 0 1px 0 rgba(0,0,0,.3); }
   .bay:has(.on) .led { background: var(--glow); box-shadow: 0 0 8px var(--glow), 0 0 2px #fff; }
   .bay:has(.badge) .led { background: var(--pink); box-shadow: 0 0 8px var(--pink); animation: blink 1.6s infinite; }
@@ -1152,3 +1156,40 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .alien.away { display: none; }
 .p-drop { cursor: pointer; animation: dropBob 1.6s ease-in-out infinite; transform-box: fill-box; }
 @keyframes dropBob { 50% { translate: 0 -5px; } }
+
+/* ================= 開場劇情（12-13，新手劇情.md）：對話框、指引圈、冷凍艙、掌心 ================= */
+.story { position: absolute; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.st-dark .story::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, rgba(20,18,50,.3), rgba(20,18,50,.78)); }   /* 艙房還很暗 */
+.st-down .scroller { transform: translateY(-36px); filter: brightness(.8); transition: transform 1.2s, filter 1.2s; }   /* 主角低頭 */
+.st-catch { position: absolute; inset: 0; pointer-events: auto; }
+.st-talk { position: absolute; left: 14px; right: 14px; bottom: 122px; min-height: 66px; padding: 14px 40px 14px 16px; border-radius: 20px; display: flex; align-items: center; gap: 12px;
+  background: rgba(40,38,86,.92); color: #fff; box-shadow: 0 0 0 2px var(--glow), 0 0 18px rgba(127,240,220,.45); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+.st-talk.in { opacity: 1; transform: none; }
+.st-talk p { margin: 0; font-size: 16px; line-height: 1.55; font-weight: 700; }
+.st-talk.me { justify-content: center; text-align: center; background: rgba(255,255,255,.9); color: var(--ink-soft); box-shadow: 0 4px 14px rgba(20,18,50,.25); }   /* 主角的心裡話：淡色 */
+.st-talk.me p { font-weight: 500; font-size: 15px; }
+.st-talk .ava { width: 46px; height: 43px; flex: none; filter: drop-shadow(0 0 6px var(--glow)); }
+.st-talk .more { position: absolute; right: 14px; bottom: 10px; font-style: normal; font-size: 11px; opacity: .6; animation: blink 1.4s infinite; }
+.st-ring { position: absolute; border-radius: 18px; box-shadow: 0 0 0 3px var(--butter); animation: stPulse 1.2s ease-in-out infinite; }
+@keyframes stPulse { 50% { box-shadow: 0 0 0 7px rgba(255,229,154,.55); } }
+.st-tip { position: absolute; transform: translate(-50%, -100%); padding: 7px 13px; border-radius: 12px; background: var(--butter); color: var(--navy); font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 0 rgba(59,58,107,.25); }
+.st-tip.below { transform: translate(-50%, 0); }
+.st-hint { position: absolute; left: 50%; top: 520px; padding: 9px 18px; border-radius: 16px; background: rgba(255,255,255,.92); color: var(--navy); font-size: 15px; font-weight: 800; white-space: nowrap; animation: stFloat 1.8s ease-in-out infinite; }
+@keyframes stFloat { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+.st-black { position: absolute; inset: 0; background: #0d0c22; opacity: 0; transition-property: opacity; }
+.st-black.on { opacity: 1; pointer-events: auto; }
+.st-cryo { position: absolute; inset: 0; pointer-events: auto; touch-action: none; transition: opacity 1.2s, transform 1.2s; box-shadow: inset 0 0 90px 30px rgba(20,19,50,.8); }   /* 冷凍艙的玻璃：四周暗 */
+.st-cryo canvas { display: block; width: 100%; height: 100%; }
+.st-cryo.open { opacity: 0; transform: translateY(-60px); }
+.st-shoulder { position: absolute; left: -8px; top: 540px; width: 150px; }
+.st-shoulder svg { display: block; width: 150px; height: 139px; transform-origin: 30% 90%; filter: drop-shadow(0 0 10px var(--glow)); animation: stNuzzle 1.3s ease-in-out infinite; }
+@keyframes stNuzzle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(9deg) translateX(8px); } 60% { transform: rotate(-2deg); } }
+.st-heart { position: absolute; left: 118px; top: -6px; font-style: normal; font-size: 28px; color: var(--pink-d); animation: stHeart 1.6s ease-out infinite; }
+@keyframes stHeart { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.1); opacity: 0; } }
+.st-palms { position: absolute; inset: 0; background: rgba(30,28,70,.5); }
+.st-palms .hands { position: absolute; left: 45px; top: 440px; }   /* 掌心在對話框上面 */
+.st-palms .bird { position: absolute; }
+.st-fall { position: absolute; animation: stFall 2.6s ease-in forwards; opacity: 0; }
+@keyframes stFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(30px, 150px) rotate(140deg); opacity: 0; } }
+.bank.st-shake { animation: stShake .4s; }
+@keyframes stShake { 20%, 60% { transform: translateX(-6px) rotate(-1deg); } 40%, 80% { transform: translateX(6px) rotate(1deg); } }

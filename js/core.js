@@ -2,7 +2,7 @@
 // 數字來源：數值規劃.md（2026-12-10 使用者確認「先這麼做試試」）
 
 export const SAVE_VERSION = 1;
-export const SAVE_KEY = 'birds-collection-save';   // 存在瀏覽器的名字，改了會讀不到舊存檔（需求 X3）
+export const SAVE_KEY = 'birds-save-2';   // 存在瀏覽器的名字，改了會讀不到舊存檔（需求 X3）。12-13 開場劇情：存檔全部歸零重來（使用者），所以換新名字
 
 export const MIN = 60 * 1000;
 export const HOUR = 60 * MIN;
@@ -53,7 +53,16 @@ export function canPlay(species, id, i) {
 // 小鸚、牡丹（愛情鳥）：兩隻站同一件家具會貼貼（main.js）；來的時候房間裡已經有同類，優先站同一件家具（12-12 使用者）
 export const LOVEBIRDS = ['love', 'fischer', 'masked'];
 export const canStand = (species, id, i) => { const r = spotRule(id, i); return !r || !r.only || canPlay(species, id, i); };
-export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };
+export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔用（新開局房間沒有家具，見 STORY）
+// ---------- 開場劇情與系統開放（12-13 使用者，新手劇情.md）----------
+// story.step＝劇情走到哪（照 STORY_STEPS 的順序）；open＝已經開放的系統；blueprints＝有設計圖的家具（設計室沒有的是黑影）
+// 還沒輪到的系統不開放：選單格子暗著、按鈕不出現。舊存檔（沒有 story）當作劇情走完、全部開放
+export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'food', 'visit', 'free'];
+export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin'];   // cabin＝艙房擴建（先不開）
+export const FIRST_EGG = 30 * 1000;   // 第一顆蛋只要 30 秒（教學不乾等）
+export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
+export const isOpen = (s, k) => !!s.open[k];
+export const hasBlueprint = (s, id) => !!s.blueprints[id];
 // 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
 export const CABIN_STEP = 4, CABIN_MAX = 24;
 export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 200 + 100 * Math.round((s.cabin - CABIN_START) / CABIN_STEP);
@@ -242,16 +251,19 @@ export function newSave(now, seed = Date.now()) {
     nextCheck: now + RULES.checkMin,
     feathers: 0,
     nextUid: 1,
+    story: { step: 'cryo' },
+    open: {},
+    blueprints: { perch: 1 },
     room: { furniture: [], foods: [] },
     visitors: [],
     drops: [],
     seen: {},
     log: [],
-    genes: { ...START_GENES },
+    genes: {},            // 劇情：培育室翻到翠羽，第一隻鳥孵出後再找到冠羽、蜜桃
     incubator: null,      // { a, b, species, startAt, readyAt }
     birds: [],            // 宇宙艙的鸚鵡：{ uid, species, colors, bornAt }
     cabin: CABIN_START,   // 艙房名額
-    owned: { ...START_FURNITURE },   // 買了的家具數量（擺出來的也算）
+    owned: {},            // 買了的家具數量（擺出來的也算）；開局沒有家具，列印室印棚架是第一個教學
     departed: [],         // 送走的鳥（需求 C4：找新家 home／鳥鳥樂園 park，不是放生或棄養）：鳥的資料＋ way、at、postcardAt
     // 居住地（需求 C2、C3：星球的廢棄太空站改造後才有）做星球時再加
     recipes: {},          // 試過的組合：'a+b' → 品種 id 或 'fail'
@@ -395,7 +407,7 @@ export function deserialize(text) {
     s.drops = s.drops.filter(d => d.furnitureUid !== f.uid);
   }
   // 12-11：GENE 試管架變成家具。舊存檔送一個；牆上還有空位就擺回原本的位置（重疊的話讀檔時會挪開），沒空位就先放在家具盒
-  if (!(s.owned.rack > 0)) {
+  if (!s.story && !(s.owned.rack > 0)) {   // 12-13：新存檔（有開場劇情）不送
     s.owned.rack = 1;
     if (count.wall < ROOM_CAP.wall) s.room.furniture.push({ uid: s.nextUid++, id: 'rack', x: 90, y: 380 });
   }
@@ -407,6 +419,8 @@ export function deserialize(text) {
   }
   // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
+  // 12-13：開場劇情。舊存檔當作走完了，系統全開、設計圖全有
+  if (!s.story) { s.story = { step: 'free', bird: 1 }; s.open = Object.fromEntries(OPEN_KEYS.map(k => [k, 1])); s.blueprints = Object.fromEntries(Object.keys(FURNITURE).map(k => [k, 1])); }
   return { ok: true, state: s };
 }
 
@@ -606,7 +620,9 @@ export function startIncubation(s, a, b, now) {
     return { ok: true, fail: true, feathers };
   }
   for (const g of [a, b]) if (s.genes[g] > 0) s.genes[g]--;      // 星球基因用一次少一個
-  s.incubator = { a, b, species, startAt: now, readyAt: now + SPECIES[species].hatch };
+  const first = !s.birds.length && !s.departed.length && !storyAt(s, 'palms');   // 劇情的第一顆蛋：30 秒、固定原色
+  s.incubator = { a, b, species, startAt: now, readyAt: now + (first ? FIRST_EGG : SPECIES[species].hatch) };
+  if (first) s.incubator.first = true;
   return { ok: true, fail: false, readyAt: s.incubator.readyAt };
 }
 
@@ -618,7 +634,7 @@ export function hatch(s, now) {
   if (!s.incubator) return { ok: false, reason: '培育機是空的' };
   if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好' };
   const { a, b, species } = s.incubator;
-  const bird = { uid: uid(s), species, colors: rollColors(s, species), bornAt: now };
+  const bird = { uid: uid(s), species, colors: s.incubator.first ? { ...DEFAULT_COLORS } : rollColors(s, species), bornAt: now };
   s.birds.push(bird);
   addSeenColor(s, bird, now);
   s.recipes[recipeKey(a, b)] = species;
