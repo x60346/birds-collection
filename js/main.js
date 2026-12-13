@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261213a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213a';
+import * as G from './core.js?v=20261213b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -96,11 +96,12 @@ function load() {
 }
 let state = load();
 // 測試用（12-12）：網址加 ?debug&love → 棚架上放兩隻愛情鳥（小鸚＋隨機一種）；?snug → 愛情鳥一有機會就貼貼（看貼貼用）
-const SNUG_ALL = DEV && new URLSearchParams(location.search).has('snug');
-if (DEV && new URLSearchParams(location.search).has('love')) {
-  const t = Date.now(), f = state.room.furniture.find(x => x.id === 'perch'), two = ['love', ['love', 'fischer', 'masked'][Math.floor(Math.random() * 3)]];
+// ?debug&tiel（12-13）→ 棚架上放兩隻玄鳳（原色＋隨機花色），配 &front 看 45 度圖
+const SNUG_ALL = DEV && new URLSearchParams(location.search).has('snug'), TIEL_TWO = DEV && new URLSearchParams(location.search).has('tiel');
+if ((DEV && new URLSearchParams(location.search).has('love')) || TIEL_TWO) {
+  const t = Date.now(), f = state.room.furniture.find(x => x.id === 'perch'), two = TIEL_TWO ? ['tiel', 'tiel'] : ['love', ['love', 'fischer', 'masked'][Math.floor(Math.random() * 3)]];
   if (f) two.forEach((sp, spot) => {
-    const b = { uid: state.nextUid++, species: sp, colors: { ...G.DEFAULT_COLORS }, bornAt: t }; state.birds.push(b); state.seen[sp] = state.seen[sp] || t;
+    const b = { uid: state.nextUid++, species: sp, colors: TIEL_TWO && spot ? G.rollColors(state, sp) : { ...G.DEFAULT_COLORS }, bornAt: t }; state.birds.push(b); state.seen[sp] = state.seen[sp] || t;
     state.visitors = state.visitors.filter(v => !(v.furnitureUid === f.uid && v.spot === spot))
       .concat({ uid: state.nextUid++, species: sp, birdUid: b.uid, furnitureUid: f.uid, spot, arrivedAt: t, leaveAt: t + 48 * G.HOUR, favFurniture: true, favFood: false });
   });
@@ -152,9 +153,9 @@ function fallAsleep(b) {
   b.el.classList.add('sleep');
   if (b.lie && b.mode === 'stand') { b.walkI = LIE_AT; layoutBird(b); b.wrap.hidden = true; b.lie.hidden = false; }   // 用 hidden 不用 visibility：閉眼圖自己設了 visible，會透出來
 }
-// 轉過來看鏡頭（虎皮）：正面或歪頭，ms 毫秒後轉回側面。期間不走、不轉身（walking 擋住其他動作）
+// 轉過來看鏡頭（虎皮正面或歪頭、玄鳳 45 度）：有兩種樣子就隨機挑一種，ms 毫秒後轉回側面。期間不走、不轉身（walking 擋住其他動作）
 function lookFront(b, ms) {
-  b.walking = true; b.el.dataset.fv = Math.random() < .5 ? 0 : 1; b.el.classList.add('front');
+  b.walking = true; b.el.dataset.fv = Math.floor(Math.random() * b.frontN); b.el.classList.add('front');
   if (ms < 1e8) setTimeout(() => { b.el.classList.remove('front'); b.walking = false; flash(b.el, 'hop', 640); }, ms);
 }
 function wakeUp(b) {
@@ -304,10 +305,10 @@ async function addBird(v, fresh) {
     const zz = await sleepFrames(v.species, w, bird && bird.colors);   // 睡覺圖（平常藏著，睡著才換上）
     if (zz) { const d = document.createElement('div'); d.className = 'sleepimg'; Object.assign(d.style, { left: zz.left + 'px', top: zz.top + 'px', width: zz.w + 'px' });
       d.append(cloneCanvas(zz.img, '')); body.append(d); el.classList.add('has-sleep'); }
-    const ff = await frontFrames(v.species, w, bird && bird.colors);   // 正面圖（虎皮；正面、歪頭兩種，平常藏著）
+    const ff = await frontFrames(v.species, w, bird && bird.colors);   // 正面圖（虎皮正面、歪頭兩種；玄鳳 45 度一種，平常藏著）
     if (ff) { const d = document.createElement('div'); d.className = 'frontimg'; Object.assign(d.style, { left: ff.left + 'px', top: ff.top + 'px', width: ff.w + 'px' });
       ff.views.forEach((f, i) => { const vw = document.createElement('div'); vw.className = 'fv' + i; vw.append(cloneCanvas(f.open, 'f-open'), cloneCanvas(f.closed, 'f-closed')); d.append(vw); });
-      body.append(d); b.front = true; }
+      body.append(d); b.front = true; b.frontN = ff.views.length; }
     if (v.species === 'sun' && fu.id === 'cupcake' && p.walk && p.walk.length > LIE_AT) { b.lie = await lieEl(b); b.lie.hidden = true; $('birds').append(b.lie); }   // 只有蛋糕屋頂夠平，能仰躺
     const sn = await snuggleFrames(v.species, w);   // 愛情鳥貼貼圖（三種眼睛）＋站姿笑眼（平常藏著）
     if (sn) { const d = document.createElement('div'); d.className = 'snugimg'; Object.assign(d.style, { left: sn.left + 'px', top: sn.top + 'px', width: sn.w + 'px' });
@@ -540,7 +541,7 @@ setInterval(() => {
       const r = Math.random();
       if (b.mode === 'stand' && !b.p.play && Math.random() < .08) fallAsleep(b);   // 偶爾打瞌睡（有玩法的位子不睡：鞦韆、梯子、窩門口、碗、水盆）
       else if (b.snug && b.mode === 'stand' && !b.p.play && (SNUG_ALL || r < .3) && snuggle(b)) {}   // 愛情鳥：同一件家具有同類就常常貼貼
-      else if (b.front && b.mode === 'stand' && !b.p.play && r < .3) lookFront(b, 4000 + Math.random() * 5000);   // 虎皮：常常轉過來看人
+      else if (b.front && b.mode === 'stand' && !b.p.play && r < .3) lookFront(b, 4000 + Math.random() * 5000);   // 虎皮、玄鳳：常常轉過來看人
       else if (b.quirks && b.mode === 'stand' && r < .35) (r < .17 || !canSurf(b) ? march : surf)(b);   // 凱克：常常踢正步或滑行
       else if (b.p.walk && b.mode === 'stand' && r < .45) walkAlong(b);
       else if (r < .7) { b.faceR = !(b.faceR ?? b.p.faceR); layoutBird(b); }

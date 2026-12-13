@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261213a';
+import { budgieGenes } from './core.js?v=20261213b';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -462,6 +462,10 @@ export const FRONT_ART = {
     tilt: { deg: 9, cx: 766, cy: 660, y0: 440, y1: 640 },
     zones: { beak: [715, 820, 255, 400], headBars: { y1: 255, x0: 500, fx: 766, fy: 262 }, isWing: (x, y) => y > 400 && y < 560 && (x < 545 || x > 990),
       back: { x: -9999, y: -9999, rx: 1, ry: 1 }, piedArea: [560, 980, 560, 860], piedBand: { x: 766, y: 660, rx: 330, ry: 70 } } },
+  // 玄鳳 45 度（12-12 ChatGPT 第 3 版，ai-art/24）。只有一個樣子（不歪頭）。量過：鳥比站姿圖大 16%（眼睛 46 對 37 高、冠羽到腳 912 對 786）→ scale 縮回一樣大。
+  // 換色共用 recolor；派特、珍珠範圍照這張重量（身體灰在左下、翅膀在右邊）
+  tiel: { src: 'art/24-tiel-45.webp', foot: { x: 531, y: 938 }, line: 16, scale: .85, eyes: [{ x: 385, y: 361, r: 21 }, { x: 517, y: 380, r: 23 }],
+    pied: { x0: .2, x1: .42, y0: .55, y1: .85, r0: .035, r1: .07, wing: { x: .53, y: .68, rx: .16, ry: .1 } }, pearl: { x0: .42, x1: .68, y0: .56, y1: .8, step: .035 } },
 };
 // 頭往旁邊歪：y0 以上整個轉 deg 度（以身體中心 cx、cy 轉），y0～y1 慢慢變 0
 function twistHead(src, t) {
@@ -482,20 +486,25 @@ function twistHead(src, t) {
   cx.clearRect(0, 0, W, t.y1); const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; tmp.getContext('2d').putImageData(out, 0, 0);
   cx.drawImage(tmp, 0, 0, W, t.y1, 0, 0, W, t.y1); return c;
 }
-// 正面圖：{ views: [{ open, closed }（正面）, { open, closed }（歪頭）], left, top, w }。放法跟睡覺圖一樣（腳對齊站姿圖的腳）
+// 正面圖：{ views: [{ open, closed }（正面）, { open, closed }（歪頭，有 tilt 才有）], left, top, w }。放法跟睡覺圖一樣（腳對齊站姿圖的腳）；
+// scale＝這張圖要縮多少才跟站姿圖一樣大
 export async function frontFrames(species, w, g) {
   const F = FRONT_ART[species]; if (!F) return null;
   const key = 'front@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
-    const c = toCanvas(img), k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
-    if (species === 'budgie' && g) recolorBudgie(c, g, F);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const colors = colorsOf(species, g);
+    if (species === 'budgie') { if (g) recolorBudgie(c, g, F); } else recolor(c, colors, g, F);
     const shut = toCanvas(c), face = species === 'budgie' && g ? budgieFace(g) : A.face;
-    for (const e of F.eyes) closeEye(shut, e, face, need * .8);
-    const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, w, dpr); };
-    const views = [c, twistHead(c, F.tilt)].map((o, i) => ({ open: done(o), closed: done(i ? twistHead(shut, F.tilt) : shut) }));
-    return { views, w, left: A.foot.x * st.width * k - F.foot.x * k, top: A.foot.y * st.height * k - F.foot.y * k };
+    // 玄鳳：蓋眼睛的臉色直接取眼睛正上方那點（換過色、保留明暗後的顏色），不然看得出一圈
+    const sample = e => { const p = c.getContext('2d').getImageData(e.x, e.y - e.r - 10, 1, 1).data; return [p[0], p[1], p[2]]; };
+    for (const e of F.eyes) closeEye(shut, e, face || sample(e), need * .8);
+    const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, fw, dpr); };
+    const pairs = F.tilt ? [[c, shut], [twistHead(c, F.tilt), twistHead(shut, F.tilt)]] : [[c, shut]];
+    const views = pairs.map(([o, s]) => ({ open: done(o), closed: done(s) }));
+    return { views, w: fw, left: A.foot.x * st.width * k0 - F.foot.x * k, top: A.foot.y * st.height * k0 - F.foot.y * k };
   })();
   cache.set(key, job);
   return job;

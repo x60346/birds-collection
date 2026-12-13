@@ -242,7 +242,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bird.sleep.has-sleep:not(.in-nest) .sleepimg { display: block; }
 .bird.sleep.has-sleep:not(.in-nest) .body > canvas { visibility: hidden; }
 .bird.sleep { animation-duration: 4.2s; }
-/* 正面圖（虎皮）：.front 時換上，fv＝0 正面、1 歪頭；眨眼換成正面的閉眼圖 */
+/* 正面圖（虎皮正面／歪頭、玄鳳 45 度）：.front 時換上，fv＝第幾種樣子；眨眼換成那張的閉眼圖 */
 .bird .frontimg { position: absolute; display: none; }
 .bird .frontimg > div { position: relative; display: none; }
 .bird .frontimg canvas { display: block; width: 100%; }
