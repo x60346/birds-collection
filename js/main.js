@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261213c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213c';
+import * as G from './core.js?v=20261213d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -161,7 +161,7 @@ function lookFront(b, ms) {
 function wakeUp(b) {
   b.el.classList.remove('sleep');
   if (b.lie && !b.lie.hidden) { b.lie.hidden = true; b.wrap.hidden = false; }
-  flash(b.el, 'arrive', 600);
+  flash(b.el, 'hop', 640);   // 醒來跳一下（12-13：原本用飛來的動畫，會從透明開始、消失一下）
 }
 const save = () => { try { localStorage.setItem(G.SAVE_KEY, G.serialize(state)); } catch { toast('存不了檔（瀏覽器空間滿了？）'); } };
 
@@ -1399,12 +1399,10 @@ function holoFrame(now) {
   ['foodBtn', 'editBtn', 'lightBtn', 'lookBtn'].forEach((id, k) => { const b = document.getElementById(id); b.style.setProperty('--bx', dir * spots[k][0] + 'px'); b.style.setProperty('--by', spots[k][1] + 'px'); });
   drawHolo(); requestAnimationFrame(holoFrame);
 }
-// 偶爾換地方：醒著才會飛；在空中飄一下就找地方停；關燈時比較少動
+// 在空中飄一下就找地方停。不會自己隨便換地方（12-13 使用者）：只有房間滑走看不到牠、或真鳥站到旁邊時才飛
 setInterval(() => {
-  if (aiSide.classList.contains('open') || HB.mode === 'fly') return;
-  const now = performance.now(), dark = phoneEl.classList.contains('lights-off');
-  if (HB.mode === 'hover') { const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch'); return; }   // 飄一下就找地方停
-  if (Math.random() < (dark ? .08 : .25)) { awakeUntil = now + 4000; const [p, m] = pickPlace(true); flyTo(p, m); }
+  if (aiSide.classList.contains('open') || HB.mode !== 'hover') return;
+  const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch');
 }, 4000);
 // 真鳥飛來或走過來站到旁邊：投影小鳥讓開，飛去別的地方
 setInterval(() => {
