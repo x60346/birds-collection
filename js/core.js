@@ -109,11 +109,14 @@ export const GENES = {
   crest: { name: '冠羽', look: { c: '#ffe08a', pattern: 'swirl', emblem: 'crest' } },
   peach: { name: '蜜桃', look: { c: '#ffb39a', pattern: 'stripes', emblem: 'heart' } },
   warm:  { name: '暖芽', from: '叢林星', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' } },   // 叢林星的湯圓芽第一次來玩必給（需求 C2a）
+  moon:  { name: '月塵', from: '廢棄太空站', look: { c: '#cfd8ea', pattern: 'sparkle', emblem: 'moon' } },   // 主線稀有基因（需求 C5）：太空站大廳撿到一管，灰銀淡藍
 };
 // 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
 export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'masked', 'green+warm': 'caique', 'peach+warm': 'bhcaique', 'warm+warm': 'sun', 'crest+warm': 'gcc' };
+// 月塵的配方（需求 C5）：配誰都不會失敗。4 種鳥還沒畫，所以先不併進 RECIPES；畫好再搬進去
+export const MOON_RECIPES = { 'green+moon': '和尚鸚鵡', 'moon+peach': '秋草鸚鵡', 'crest+moon': '戈芬氏鳳頭鸚鵡', 'moon+warm': '塞內加爾鸚鵡' };
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
 // ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、要喜歡的家具＋食物才來、羽毛 ×2（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美'];
@@ -306,6 +309,23 @@ export const REPAIR_T = { first: 4 * MIN, again: 15 * MIN, play: 1 * MIN, charge
 export const PLANET_SLOTS = 3;
 const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null });
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
+// 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
+export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
+export const LOBBY_FEATHERS = 120;   // 剛好夠印一個茶杯
+export const LOBBY_SEEDS = 3;
+export const lobbyDone = s => !!(s.repair && s.repair.scanned);
+export function pickLobby(s, k) {
+  if (!LOBBY_ITEMS.includes(k)) return { ok: false };
+  const got = s.lobby || (s.lobby = {});
+  if (got[k]) return { ok: false };
+  got[k] = 1;
+  if (k === 'feathers') s.feathers += LOBBY_FEATHERS;
+  if (k === 'blueprint') s.blueprints.teacup = 1;
+  if (k === 'moon') s.genes.moon = (s.genes.moon > 0 ? s.genes.moon : 0) + 1;
+  if (k === 'seed') s.seeds = (s.seeds || 0) + LOBBY_SEEDS;
+  const all = LOBBY_ITEMS.every(i => got[i]);
+  return { ok: true, all };
+}
 export function scanStation(s) { const r = repairOf(s); if (r.scanned) return { ok: false }; r.scanned = true; return { ok: true }; }
 export function buyPart(s, id) {
   const p = PARTS[id], r = repairOf(s);
@@ -624,6 +644,7 @@ export function startIncubation(s, a, b, now) {
   for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因' };
   if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
   const key = recipeKey(a, b), species = RECIPES[key];
+  if (MOON_RECIPES[key]) return { ok: false, reason: '月塵的鳥還在準備中，先收好' };   // 4 種新鳥畫好前先不能用（不會扣掉）
   if (!species) {
     const first = s.recipes[key] !== 'fail';
     s.recipes[key] = 'fail';

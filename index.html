@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261214b">
+<link rel="stylesheet" href="css/game.css?v=20261214d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -316,6 +316,29 @@
     <button class="out-btn back" id="backShip"><span class="hatch"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 3c6 4 8 11 6 19h-12c-2-8 0-15 6-19z" fill="#fff" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="13" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><path d="M10 22l-4 5h6M22 22l4 5h-6" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25v3M18 25v3" stroke="#ffb35c" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>回船上</b></button>
     <button class="fixpill" id="fixPill" hidden><i class="fx-wr"></i><b>修理 0/3</b></button>
     <div class="pinfo" id="pinfo"></div>
+    <!-- 第 8 段：廢棄太空站的破大廳（12-14 暫代圖，之後換正式圖）。東西的位置由 main.js 擺 -->
+    <div class="lobby" id="lobby" hidden>
+      <svg class="lb-room" viewBox="0 0 390 744" preserveAspectRatio="xMidYMid slice">
+        <defs><linearGradient id="lbWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a4f"/><stop offset="1" stop-color="#3c3a66"/></linearGradient>
+          <linearGradient id="lbFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4777"/><stop offset="1" stop-color="#2f2d55"/></linearGradient>
+          <radialGradient id="lbBeam" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff6d6" stop-opacity=".35"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></radialGradient></defs>
+        <rect width="390" height="744" fill="url(#lbWall)"/>
+        <path d="M0 0h390v60H0z" fill="#232244"/>
+        <path d="M118 70a77 77 0 0 1 154 0v80H118z" fill="#1a1a36" stroke="#5b5890" stroke-width="5"/>
+        <path d="M150 92l18 22-10 20M232 84l-14 26 12 16" fill="none" stroke="#8e8bc0" stroke-width="2" stroke-linecap="round"/>
+        <g fill="#fff"><circle cx="142" cy="104" r="1.6"/><circle cx="196" cy="88" r="1.2"/><circle cx="246" cy="120" r="1.5"/><circle cx="182" cy="132" r="1"/></g>
+        <path d="M150 150L70 470h250L240 150z" fill="url(#lbBeam)"/>
+        <path d="M0 430L60 380h270l60 50v314H0z" fill="url(#lbFloor)"/>
+        <path d="M60 380v-30M330 380v-30" stroke="#5b5890" stroke-width="5"/>
+        <path d="M34 60v90q0 20 16 26M356 60v120" fill="none" stroke="#5b5890" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
+        <path d="M300 60q8 70-18 96" fill="none" stroke="#8e8bc0" stroke-width="3" stroke-linecap="round"/><circle cx="282" cy="156" r="4" fill="#ffb35c" class="lb-spark"/>
+        <g fill="#5b5890" stroke="#24234a" stroke-width="2" stroke-linejoin="round">
+          <path d="M28 560l40-14 22 20-46 16z"/><path d="M300 610l34-22 24 18-28 26z"/><path d="M160 680l30-8 10 16-36 6z"/><path d="M228 470l26 4-4 16-26-4z"/><path d="M96 650l16-20 14 12-14 18z"/></g>
+        <g stroke="#24234a" stroke-width="2" fill="none" stroke-linecap="round"><path d="M80 470l30 26 12-8M260 540l40 10M140 600l-20 18"/></g>
+        <g class="lb-bot" transform="translate(312 470)"><ellipse cx="0" cy="30" rx="30" ry="7" fill="#24234a" opacity=".6"/><rect x="-24" y="-14" width="48" height="40" rx="14" fill="#6e6a9e" stroke="#24234a" stroke-width="2.4"/><rect x="-16" y="-6" width="32" height="16" rx="8" fill="#2b2a4f"/><path d="M-9 2h6M3 2h6" stroke="#55537f" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -14v-10" stroke="#24234a" stroke-width="2.4"/><circle cx="0" cy="-26" r="4" fill="#55537f" stroke="#24234a" stroke-width="2"/></g>
+      </svg>
+      <div class="lb-items" id="lbItems"></div>
+    </div>
   </section>
 
   <!-- 培育室：選兩個基因 → 培育機孵蛋 → 孵出來加入名單（需求 H1～H5） -->
@@ -470,6 +493,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261214b"></script>
+<script type="module" src="js/main.js?v=20261214d"></script>
 </body>
 </html>

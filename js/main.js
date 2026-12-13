@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261214b';
-import { makeStory } from './story.js?v=20261214b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214b';
+import * as G from './core.js?v=20261214d';
+import { makeStory } from './story.js?v=20261214d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -75,8 +75,8 @@ for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
 const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
 
 // ---------- 存檔 ----------
-// 進度清空（12-12 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
-const RESET_TAG = '20261212', RESET_KEY = 'birds-collection-reset';
+// 進度清空（12-12、12-14 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
+const RESET_TAG = '20261214', RESET_KEY = 'birds-collection-reset';
 if (localStorage.getItem(RESET_KEY) !== RESET_TAG) {
   for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', 'birds-roster-seen']) localStorage.removeItem(k);
   localStorage.setItem(RESET_KEY, RESET_TAG);
@@ -160,7 +160,8 @@ function wakeUp(b) {
   if (b.lie && !b.lie.hidden) { b.lie.hidden = true; b.wrap.hidden = false; }
   flash(b.el, 'hop', 640);   // 醒來跳一下（12-13：原本用飛來的動畫，會從透明開始、消失一下）
 }
-const save = () => { try { localStorage.setItem(G.SAVE_KEY, G.serialize(state)); } catch { toast('存不了檔（瀏覽器空間滿了？）'); } };
+let resetting = false;   // 重設存檔中：重新整理前不要再把舊進度存回去（12-14 修：按了重設卻沒清掉）
+const save = () => { if (resetting) return; try { localStorage.setItem(G.SAVE_KEY, G.serialize(state)); } catch { toast('存不了檔（瀏覽器空間滿了？）'); } };
 
 // ---------- 小提示 ----------
 let toastTimer;
@@ -1278,7 +1279,7 @@ if (DEV) {
     bar.append(b);
   }
   const reset = document.createElement('button'); reset.textContent = '重設存檔';
-  reset.onclick = () => { if (confirm('清掉存檔重新開始？')) { localStorage.removeItem(G.SAVE_KEY); localStorage.removeItem(OFFSET_KEY); location.reload(); } };
+  reset.onclick = () => { if (confirm('清掉存檔重新開始？')) { resetting = true; localStorage.removeItem(G.SAVE_KEY); localStorage.removeItem(OFFSET_KEY); location.reload(); } };
   const fill = document.createElement('button'); fill.textContent = '站滿';
   fill.onclick = () => {   // 每個空位都放一隻（只給測試排版用）
     const t = now(), ids = Object.keys(G.SPECIES);
@@ -1523,12 +1524,18 @@ function flightTick() {
   if (view === 'bridge') renderBridge(); else renderDock();
 }
 setInterval(flightTick, 1000);
+let stationHint = null;
 function goOut() {
   const p = PLANETS.find(q => q.id === docked);
   if (!p) { toast('還沒停靠星球，先到控制台選一顆'); return; }
   showView('planet');
   $('pinfo').classList.remove('show');
   $('pscroll').scrollLeft = 0;
+  if (!G.lobbyDone(state) && !stationHint) {   // 第 8 段：還沒進過大廳 → 捲到太空站、圈起來
+    setTimeout(() => $('pscroll').scrollTo({ left: 9999, behavior: 'smooth' }), 600);
+    stationHint = ST.coach($('station'), '點太空站，進去看看', 'above', false);
+    ST.until(() => !$('lobby').hidden || view !== 'planet').then(() => { stationHint(); stationHint = null; });
+  }
 }
 // 叢林星畫面：修理太空站流程（需求 C2a）
 // ?fast＝時間縮成 1/30（湯圓芽第一次 4 分鐘 → 8 秒），測試時方便看完整流程
@@ -1572,12 +1579,58 @@ $('pinfo').addEventListener('click', e => {
 });
 $('station').onclick = e => {
   e.stopPropagation();
-  if (G.scanStation(state).ok) {   // 第一次：掃描 → 修理清單
-    save(); const st = $('station'); st.classList.add('scanning'); hideCard(); toast('掃描太空站⋯');
-    setTimeout(() => { st.classList.remove('scanning'); renderPlanet(); stationCard(); }, 2000); return;
-  }
+  if (!G.lobbyDone(state)) { hideCard(); openLobby(); return; }   // 第 8 段：先進破大廳撿東西，撿完才掃描出修理清單
   stationCard();
 };
+// ---------- 第 8 段：廢棄太空站的破大廳（新手劇情.md 28～30）----------
+const LOBBY_AT = { feathers: [26, 62], moon: [52, 58], seed: [22, 80], blueprint: [66, 80] };   // 在畫面上的位置（%）
+const LOBBY_ICON = {
+  feathers: '<svg width="46" height="46" viewBox="0 0 46 46"><use href="#feather" x="4" y="8" width="30" height="30" fill="#fff"/><use href="#feather" x="14" y="4" width="30" height="30" fill="#fff6d6"/></svg>',
+  blueprint: '<svg width="48" height="48" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="30" rx="3" fill="#8fc4ff" stroke="#24234a" stroke-width="2.4"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M15 21h16l-2 9a4 4 0 0 1-4 3h-4a4 4 0 0 1-4-3z"/><path d="M31 23a3 3 0 0 1 0 6"/><path d="M12 35h24"/></g><path d="M42 12v24" stroke="#5f8fd6" stroke-width="3"/></svg>',
+  moon: () => vialSVG('moon', 26),
+  seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
+};
+const LOBBY_SAY = {
+  feathers: [['ai', '撿到 120 根羽毛！'], ['ai', '剛好夠印一個茶杯。']],
+  blueprint: [['ai', '是茶杯的設計圖！'], ['ai', '設計室裡的茶杯，現在可以印了。']],
+  moon: [['ai', '這是……基因？'], ['ai', '這不是地球的基因……是誰留在這裡的？'], ['ai', '銀銀的，像月光一樣。就叫它「月塵」吧，先放進培育室。']],
+  seed: [['ai', '是種子！'], ['ai', '船上還沒有能種東西的地方，先收好。']],
+};
+let lobbyTalking = false;
+async function openLobby() {
+  $('lobby').hidden = false; renderLobby();
+  if (state.lobby && Object.keys(state.lobby).length) return;
+  lobbyTalking = true;
+  await ST.talk([['me', '……好暗。'], ['ai', '好像很久很久沒有人來過了。'], ['ai', '地上有東西在發光，撿起來看看！']]);
+  lobbyTalking = false;
+}
+function renderLobby() {
+  const box = $('lbItems'); box.innerHTML = '';
+  for (const k of G.LOBBY_ITEMS) {
+    if (state.lobby && state.lobby[k]) continue;
+    const b = document.createElement('button'); b.className = 'lb-item'; b.dataset.k = k;
+    const [x, y] = LOBBY_AT[k]; b.style.left = x + '%'; b.style.top = y + '%';
+    b.innerHTML = typeof LOBBY_ICON[k] === 'function' ? LOBBY_ICON[k]() : LOBBY_ICON[k];
+    b.onclick = () => pickLobbyItem(k, b);
+    box.append(b);
+  }
+}
+async function pickLobbyItem(k, b) {
+  if (lobbyTalking) return;
+  const r = G.pickLobby(state, k); if (!r.ok) return;
+  save(); renderHud(); b.classList.add('got');
+  lobbyTalking = true;
+  await ST.talk(LOBBY_SAY[k]);
+  if (r.all) {   // 撿完：AI 掃描整座太空站 → 修理清單
+    await ST.talk([['ai', '我來掃描一下這座太空站。']]);
+    const lb = $('lobby'); lb.classList.add('scanning');
+    await ST.wait(3300); lb.classList.remove('scanning');
+    await ST.talk([['ai', '掃描完了！太空站還能用。'], ['ai', '有三個地方要修：太陽能板倒了、圓頂破了一個洞、主電池不見了。'], ['ai', '修好就能讓鳥鳥住進來！']]);
+    G.scanStation(state); save();
+    lb.hidden = true; renderPlanet(); stationCard();
+  }
+  lobbyTalking = false;
+}
 $('alien').onclick = e => { e.stopPropagation(); showCard('<b>湯圓芽</b><small>泡得軟軟的，頭頂著從太空站撿來的小毛巾，好像在等誰回來。喜歡溫溫的東西。</small>', 'alien'); };
 for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); slotCard(+s.dataset.slot); };
 function slotCard(i) {
