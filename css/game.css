@@ -304,6 +304,17 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes swingK { 15% { rotate: 7deg; } 35% { rotate: -6deg; } 55% { rotate: 4deg; } 75% { rotate: -2deg; } }
 .bird.hang .body { transform: scaleY(-1); }   /* 倒掛：以腳為中心上下翻 */
 .bird.hang.face-r .body { transform: scale(-1, -1); }
+/* 有倒掛圖的鳥（小太陽）：不翻，換上倒掛圖；眨眼換成倒掛的閉眼圖 */
+.bird .hangimg { position: absolute; display: none; }
+.bird .hangimg canvas { display: block; width: 100%; }
+.bird .hangimg canvas.h-closed { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bird.hang.has-hang .hangimg { display: block; animation: hangSway 3s ease-in-out infinite; }   /* 倒掛時以腳為中心輕輕左右擺（12-13 使用者） */
+@keyframes hangSway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+.bird.hang.has-hang .body > canvas { visibility: hidden; }
+.bird.hang.has-hang .body { transform: none; }
+.bird.hang.has-hang.face-r .body { transform: scaleX(-1); }
+.bird.hang.has-hang.blink .hangimg canvas.h-closed { visibility: visible; }
+.bird.hang.has-hang.blink .hangimg canvas.h-open { visibility: hidden; }
 /* 凱克的怪動作（main.js march、surf）：踢正步＝一步一頓、身體前後點頭；滑行＝換成頭貼地的圖、在地上蹭 */
 .bird.marching.walking { transition: left .3s steps(3, end), top .3s steps(3, end); }
 .bird.stomp .body { animation: stomp .3s ease-out; }

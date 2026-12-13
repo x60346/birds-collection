@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261213d';
+import { budgieGenes } from './core.js?v=20261213e';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -509,6 +509,30 @@ export async function frontFrames(species, w, g) {
     const pairs = F.tilt ? [[c, shut], [twistHead(c, F.tilt), twistHead(shut, F.tilt)]] : [[c, shut]];
     const views = pairs.map(([o, s]) => ({ open: done(o), closed: done(s) }));
     return { views, w: fw, left: A.foot.x * st.width * k0 - F.foot.x * k, top: A.foot.y * st.height * k0 - F.foot.y * k };
+  })();
+  cache.set(key, job);
+  return job;
+}
+// 倒掛圖（12-13：ChatGPT 畫小太陽倒掛，肚子朝前、腳在上抓桿、頭在下抬起看人，ai-art/29）。沒有倒掛圖的鳥照舊把站姿圖上下翻。
+// grip＝兩腳中間、看不見的橫桿下緣（原圖像素，量過）：對到站姿圖腳的位置，鞦韆把那點放在橫桿下緣。
+// 量過這張鳥畫得比站姿圖小（眼圈 68 對 87、身體 655 對 703）→ scale 放大。eyes＝近、遠兩隻（遠的扁），s＝蓋眼睛時取白眼圈顏色的點
+export const HANG_ART = {
+  gcc: { src: 'art/29-gcc-hang.webp', grip: { x: 778, y: 405 }, line: 11, scale: 1.25,
+    eyes: [{ x: 664, y: 818, r: 17, rx: 20, s: [664, 793] }, { x: 555, y: 876, r: 16, rx: 12, s: [548, 895] }] },
+};
+// 倒掛：{ open, closed, left, top, w, origin }。origin＝grip 在圖上的位置（%），以腳為中心輕輕擺。放法跟睡覺圖一樣（grip 對齊站姿圖的腳）
+export async function hangFrames(species, w) {
+  const H = HANG_ART[species]; if (!H) return null;
+  const key = 'hang@' + species + '@' + w;
+  if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(H.src), loadImage(A.src)]);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const shut = toCanvas(c), g = c.getContext('2d');
+    for (const e of H.eyes) { const p = g.getImageData(e.s[0], e.s[1], 1, 1).data; closeEye(shut, e, [p[0], p[1], p[2]], need * .8); }
+    const done = src => { const x = toCanvas(src); thicken(x, (need - H.line) / 2, null, false); return shrink(x, fw, dpr); };
+    return { open: done(c), closed: done(shut), w: fw, left: A.foot.x * st.width * k0 - H.grip.x * k, top: A.foot.y * st.height * k0 - H.grip.y * k,
+      origin: (H.grip.x / c.width * 100).toFixed(2) + '% ' + (H.grip.y / c.height * 100).toFixed(2) + '%' };
   })();
   cache.set(key, job);
   return job;

@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261213d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213d';
+import * as G from './core.js?v=20261213e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261213e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -310,6 +310,9 @@ async function addBird(v, fresh) {
       ff.views.forEach((f, i) => { const vw = document.createElement('div'); vw.className = 'fv' + i; vw.append(cloneCanvas(f.open, 'f-open'), cloneCanvas(f.closed, 'f-closed')); d.append(vw); });
       body.append(d); b.front = true; b.frontN = ff.views.length; }
     if (v.species === 'sun' && fu.id === 'cupcake' && p.walk && p.walk.length > LIE_AT) { b.lie = await lieEl(b); b.lie.hidden = true; $('birds').append(b.lie); }   // 只有蛋糕屋頂夠平，能仰躺
+    const hg = p.play === 'swing' && await hangFrames(v.species, w);   // 倒掛圖（小太陽；只在鞦韆用，平常藏著）
+    if (hg) { const d = document.createElement('div'); d.className = 'hangimg'; Object.assign(d.style, { left: hg.left + 'px', top: hg.top + 'px', width: hg.w + 'px', transformOrigin: hg.origin });
+      d.append(cloneCanvas(hg.open, 'h-open'), cloneCanvas(hg.closed, 'h-closed')); body.append(d); el.classList.add('has-hang'); }
     const sn = await snuggleFrames(v.species, w);   // 愛情鳥貼貼圖（三種眼睛）＋站姿笑眼（平常藏著）
     if (sn) { const d = document.createElement('div'); d.className = 'snugimg'; Object.assign(d.style, { left: sn.left + 'px', top: sn.top + 'px', width: sn.w + 'px' });
       for (const k of ['smile', 'open', 'sleep']) d.append(cloneCanvas(sn.eyes[k], 'sn-' + k));
@@ -319,7 +322,7 @@ async function addBird(v, fresh) {
   } catch (e) { toast(e.message); }
 }
 // 依 mode 擺鳥：
-//   stand 腳踩在點上（爬梯子時點換成目前那一格）；hang 倒掛（腳抓橫桿下緣，上下翻）；
+//   stand 腳踩在點上（爬梯子時點換成目前那一格）；hang 倒掛（腳抓橫桿下緣，上下翻；有倒掛圖的鳥換成倒掛圖）；
 //   nest 眼睛放在門洞裡、只露在門洞形狀裡；bath 身體沉進水裡，水面以下不畫
 function layoutBird(b) {
   const { el, p, A, w } = b, h = w * b.ratio;
