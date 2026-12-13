@@ -1,4 +1,4 @@
-import { budgieGenes } from './core.js?v=20261213b';
+import { budgieGenes } from './core.js?v=20261213c';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -350,12 +350,12 @@ function outlineTail(c, t, r) {
 // 虎皮閉眼時蓋眼睛的臉色（眼睛在頭紋底色上）
 function budgieFace(raw) { const b = budgieGenes(raw); return b.ino ? (b.base === 'blue' ? WHITE : [252,236,120]) : b.base === 'blue' ? WHITE : BG.Y; }
 
-// 閉眼：用臉色蓋住眼睛，畫一條往下彎的眼皮線
+// 閉眼：用臉色蓋住眼睛，畫一條往下彎的眼皮線。rx＝眼睛的半寬（45 度圖遠的那隻是扁的，蓋成橢圓才不會蓋到嘴；不給＝圓的）
 function closeEye(c, eye, faceColor, lineW) {
-  const x = c.getContext('2d');
-  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.arc(eye.x, eye.y, eye.r + 4, 0, 7); x.fill();
+  const x = c.getContext('2d'), rx = eye.rx || eye.r;
+  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.ellipse(eye.x, eye.y, rx + 4, eye.r + 4, 0, 0, 7); x.fill();
   x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(eye.x - eye.r - 2, eye.y - 2); x.quadraticCurveTo(eye.x, eye.y + eye.r * .9, eye.x + eye.r + 2, eye.y - 2); x.stroke();
+  x.beginPath(); x.moveTo(eye.x - rx - 2, eye.y - 2); x.quadraticCurveTo(eye.x, eye.y + eye.r * .9, eye.x + rx + 2, eye.y - 2); x.stroke();
 }
 
 function shrink(c, w, dpr) {
@@ -466,6 +466,10 @@ export const FRONT_ART = {
   // 換色共用 recolor；派特、珍珠範圍照這張重量（身體灰在左下、翅膀在右邊）
   tiel: { src: 'art/24-tiel-45.webp', foot: { x: 531, y: 938 }, line: 16, scale: .85, eyes: [{ x: 385, y: 361, r: 21 }, { x: 517, y: 380, r: 23 }],
     pied: { x0: .2, x1: .42, y0: .55, y1: .85, r0: .035, r1: .07, wing: { x: .53, y: .68, rx: .16, ry: .1 } }, pearl: { x0: .42, x1: .68, y0: .56, y1: .8, step: .035 } },
+  // 金太陽 45 度（12-13 ChatGPT 第 1 張，ai-art/27，頭不歪）。量過跟站姿圖一樣大（眼睛 56 寬、冠到腳 818 對 813），不用縮。
+  // 眼睛＝白眼圈裡的黑眼珠；遠的那隻是扁的（rx）。歪頭照虎皮由程式轉（tilt）
+  sun: { src: 'art/27-sun-45.webp', foot: { x: 566, y: 861 }, line: 13, eyes: [{ x: 332, y: 270, r: 23, rx: 12 }, { x: 534, y: 251, r: 29 }],
+    tilt: { deg: 14, cx: 530, cy: 560, y0: 400, y1: 560 } },
 };
 // 頭往旁邊歪：y0 以上整個轉 deg 度（以身體中心 cx、cy 轉），y0～y1 慢慢變 0
 function twistHead(src, t) {
@@ -497,9 +501,9 @@ export async function frontFrames(species, w, g) {
     const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
     const colors = colorsOf(species, g);
     if (species === 'budgie') { if (g) recolorBudgie(c, g, F); } else recolor(c, colors, g, F);
-    const shut = toCanvas(c), face = species === 'budgie' && g ? budgieFace(g) : A.face;
-    // 玄鳳：蓋眼睛的臉色直接取眼睛正上方那點（換過色、保留明暗後的顏色），不然看得出一圈
-    const sample = e => { const p = c.getContext('2d').getImageData(e.x, e.y - e.r - 10, 1, 1).data; return [p[0], p[1], p[2]]; };
+    const shut = toCanvas(c), face = species === 'budgie' ? (g ? budgieFace(g) : A.face) : null;
+    // 玄鳳、金太陽：蓋眼睛的顏色直接取眼睛正上方那點（換過色、保留明暗後的臉色或眼圈色），不然看得出一圈
+    const sample = e => { const p = c.getContext('2d').getImageData(e.x, e.y - e.r - 6, 1, 1).data; return [p[0], p[1], p[2]]; };
     for (const e of F.eyes) closeEye(shut, e, face || sample(e), need * .8);
     const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, fw, dpr); };
     const pairs = F.tilt ? [[c, shut], [twistHead(c, F.tilt), twistHead(shut, F.tilt)]] : [[c, shut]];

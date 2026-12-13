@@ -1,6 +1,6 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261213b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213b';
+import * as G from './core.js?v=20261213c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, BIRD_ART } from './art.js?v=20261213c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -96,12 +96,12 @@ function load() {
 }
 let state = load();
 // 測試用（12-12）：網址加 ?debug&love → 棚架上放兩隻愛情鳥（小鸚＋隨機一種）；?snug → 愛情鳥一有機會就貼貼（看貼貼用）
-// ?debug&tiel（12-13）→ 棚架上放兩隻玄鳳（原色＋隨機花色），配 &front 看 45 度圖
-const SNUG_ALL = DEV && new URLSearchParams(location.search).has('snug'), TIEL_TWO = DEV && new URLSearchParams(location.search).has('tiel');
-if ((DEV && new URLSearchParams(location.search).has('love')) || TIEL_TWO) {
-  const t = Date.now(), f = state.room.furniture.find(x => x.id === 'perch'), two = TIEL_TWO ? ['tiel', 'tiel'] : ['love', ['love', 'fischer', 'masked'][Math.floor(Math.random() * 3)]];
+// ?debug&tiel、?debug&sun（12-13）→ 棚架上放兩隻玄鳳／金太陽（原色＋隨機花色），配 &front 看 45 度圖
+const SNUG_ALL = DEV && new URLSearchParams(location.search).has('snug'), PAIR = DEV && ['tiel', 'sun'].find(k => new URLSearchParams(location.search).has(k));
+if ((DEV && new URLSearchParams(location.search).has('love')) || PAIR) {
+  const t = Date.now(), f = state.room.furniture.find(x => x.id === 'perch'), two = PAIR ? [PAIR, PAIR] : ['love', ['love', 'fischer', 'masked'][Math.floor(Math.random() * 3)]];
   if (f) two.forEach((sp, spot) => {
-    const b = { uid: state.nextUid++, species: sp, colors: TIEL_TWO && spot ? G.rollColors(state, sp) : { ...G.DEFAULT_COLORS }, bornAt: t }; state.birds.push(b); state.seen[sp] = state.seen[sp] || t;
+    const b = { uid: state.nextUid++, species: sp, colors: PAIR && spot ? G.rollColors(state, sp) : { ...G.DEFAULT_COLORS }, bornAt: t }; state.birds.push(b); state.seen[sp] = state.seen[sp] || t;
     state.visitors = state.visitors.filter(v => !(v.furnitureUid === f.uid && v.spot === spot))
       .concat({ uid: state.nextUid++, species: sp, birdUid: b.uid, furnitureUid: f.uid, spot, arrivedAt: t, leaveAt: t + 48 * G.HOUR, favFurniture: true, favFood: false });
   });
