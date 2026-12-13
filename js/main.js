@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261214m';
-import { makeStory } from './story.js?v=20261214m';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214m';
+import * as G from './core.js?v=20261214q';
+import { makeStory } from './story.js?v=20261214q';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214q';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -850,7 +850,7 @@ $('labGo').onclick = async () => {
   if (!r.ok) { toast(r.reason); if (r.full) openRoster(); return; }
   mix = [null, null];
   if (r.fail) {
-    lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake');
+    lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回培育室會再晃一次
     toast(r.feathers ? '沒有反應⋯得到 ' + r.feathers + ' 根羽毛' : '這個組合沒有反應');
   } else toast('開始孵蛋！');
   save(); renderLab(); renderHud();
@@ -1196,7 +1196,7 @@ function holoOf(key) {
   if (shopTab === 'part') return `<div class="holo" style="width:110px;height:110px;--src:${svgUrl(PART_ICON[key].replace('<svg', '<svg width="110" height="110"'))}"></div>`;
   if (key === 'cabin') return `<div class="holo" style="width:104px;height:104px;--src:${svgUrl(CABIN_ICON(104))}"></div>`;
   const f = G.FURNITURE[key];
-  if (!ready(key)) return `<div class="holo dim" style="width:100px;height:88px;--src:${svgUrl(f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR)}"></div>`;
+  if (!ready(key)) return `<div class="holo faint" style="width:100px;height:88px;--src:${svgUrl(f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR)}"></div>`;
   if (key === 'perch') return '<div class="holo box" style="width:130px;height:12px;border-radius:6px;margin-bottom:40px"></div>';
   if (key === 'rack') return '<div class="holo box" style="width:110px;height:84px;border-radius:14px"></div>';
   return `<div class="holo" style="width:120px;height:138px;--src:url('${new URL(ART[key].src, location.href).href}')"><img class="trace" src="${ART[key].src}" alt=""></div>`;   // trace＝原圖染成單色，看得到細節
@@ -1380,6 +1380,8 @@ function holoSpots() {
     if (!nearBird(p, birds)) out.push(p); }
   return out;
 }
+// 指引「點 AI 小鳥」時，小鳥在畫面外（房間捲到另一邊）就把房間捲過去，不然被教學擋住捲不回來（12-14 手機）
+const holoInView = () => { const sx = HB.x + 155 - scroller.scrollLeft; if (sx < 10 || sx > 320) scroller.scrollTo({ left: HB.x + 155 - 165, behavior: 'smooth' }); return holo; };
 const holoView = () => { const l = scroller.scrollLeft - 155; return { l: l + 20, r: l + 390 - 70 }; };
 const inView = p => { const v = holoView(); return p.x > v.l && p.x < v.r; };
 function flyTo(p, mode) {
@@ -1886,7 +1888,7 @@ async function stPlace() {
     await ST.talk([['me', '印好了！拿去房間放。']]);
     while (!state.room.furniture.length) {
       if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
-      if (!arranging) await ST.guide(holo, '點 AI 小鳥', () => aiSide.classList.contains('open') || arranging, 'below');
+      if (!arranging) await ST.guide(holoInView, '點 AI 小鳥', () => aiSide.classList.contains('open') || arranging, 'below');
       if (!arranging) await ST.guide($('editBtn'), '擺設', () => arranging || !aiSide.classList.contains('open'));
       if (!arranging) continue;
       const card = () => $('trayGrid').querySelector('.tcard');
@@ -1904,7 +1906,7 @@ async function stFood() {
   if (!G.activeFoods(state, now()).length) {
     await ST.talk([['ai', '鳥鳥飢餓時，會來找食物。'], ['ai', '建議：放一點飼料。']]);
     while (!G.activeFoods(state, now()).length) {
-      if (!$('sheet').classList.contains('show')) await ST.guide(holo, '點 AI 小鳥', () => aiSide.classList.contains('open') || $('sheet').classList.contains('show'), 'below');
+      if (!$('sheet').classList.contains('show')) await ST.guide(holoInView, '點 AI 小鳥', () => aiSide.classList.contains('open') || $('sheet').classList.contains('show'), 'below');
       if (!$('sheet').classList.contains('show')) await ST.guide($('foodBtn'), '食物', () => $('sheet').classList.contains('show') || !aiSide.classList.contains('open'));
       if ($('sheet').classList.contains('show')) await ST.guide(document.querySelector('.opt[data-food="seed"]'), '免費的飼料', () => G.activeFoods(state, now()).length > 0 || !$('sheet').classList.contains('show'));
     }
@@ -1960,7 +1962,7 @@ function storyFree() {
   else repairNudge();
 }
 async function stPlanet() {
-  phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake');   // 船晃一下
+  phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake'); setTimeout(() => phone.classList.remove('st-quake'), 700);   // 船晃一下
   await ST.wait(900);
   await ST.talk([['ai', '注意：雷達偵測到反應。'], ['ai', '附近有一顆星球。距離很近，航行約 1 分鐘。'], ['ai', '下一步：到控制台確認。']]);
   openSys('bridge');

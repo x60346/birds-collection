@@ -126,6 +126,7 @@
   /* ================= 上方 HUD ================= */
   .top { position: absolute; left: 10px; right: 10px; top: 12px; display: flex; align-items: center; gap: 8px; }
   .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
+  .pill:has(> .plus.gated) { padding-right: 12px; }   /* 還沒有＋鈕時，右邊留白跟左邊一樣 */
   .plus { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 30px;
     background: linear-gradient(var(--lav), var(--lav-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 #8a7bc8; }
   .dock { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 6px; border: 0; border-radius: 15px; font: inherit; font-size: 12px; font-weight: 800; color: #fff;
@@ -792,7 +793,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .holo .trace { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; mix-blend-mode: multiply;
   filter: grayscale(1) contrast(1.6) sepia(1) hue-rotate(115deg) saturate(2.4) brightness(1.05); opacity: .6; }
 .holo.box { -webkit-mask: none; mask: none; box-shadow: inset 0 0 0 1.5px rgba(69,166,147,.9); }
-.holo.dim { opacity: .5; }
+.holo.faint { opacity: .5; }   /* 設計稿未取得；不要叫 .dim（房間關燈的暗幕也叫 .dim，會被蓋成灰色、靠左） */
 @keyframes holoScan { to { background-position: 0 -10px, 0 0, 0 0; } }
 @keyframes holoTurn { from { transform: rotateY(-22deg); } to { transform: rotateY(22deg); } }
 @keyframes holoFlicker { 0%, 100% { opacity: .95; } 47% { opacity: .6; } 49% { opacity: .95; } }

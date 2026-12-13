@@ -38,7 +38,9 @@ export function makeStory(phone, { avatar }) {
       const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       ring.hidden = !ok || !showRing; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
       if (!ok) return;
-      const b = box(el), pad = 6, L = b.l - pad, T = b.t - pad, R = b.l + b.w + pad, B = b.t + b.h + pad;
+      const b = box(el);
+      // .btn 下面有 4px 的立體邊，圈要連它一起圈，上下才會一樣寬
+      const pad = 6, L = b.l - pad, T = b.t - pad, R = b.l + b.w + pad, B = b.t + b.h + pad + (el.matches('.btn') ? 4 : 0);
       Object.assign(ring.style, { left: L + 'px', top: T + 'px', width: R - L + 'px', height: B - T + 'px' });
       if (walls.length) [[0, 0, 390, T], [0, B, 390, 844 - B], [0, T, L, B - T], [R, T, 390 - R, B - T]].forEach(([x, y, w, h], i) =>
         Object.assign(walls[i].style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' }));
