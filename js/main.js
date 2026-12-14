@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215a';
-import { makeStory } from './story.js?v=20261215a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215a';
+import * as G from './core.js?v=20261215b';
+import { makeStory } from './story.js?v=20261215b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1923,14 +1923,31 @@ async function stCryo() {
   await ST.until(() => cleared() >= .33, 400);
   stop(); c.onpointerdown = c.onpointermove = null; removeEventListener('pointerup', up);
   await ST.wait(400);
-  c.classList.add('open');   // 艙蓋打開
-  await ST.wait(1200); c.remove();
-  await ST.talk([['me', '……好冷。'], ['me', '這裡是哪裡？']]);
+  // 12-15 使用者：擦完（外面還霧霧的）→ 三格漫畫 → 回到房間問「有人在嗎？」；原本的「好冷／這裡是哪裡」刪掉
+  await ST.black(true, 900); c.remove();
+  await stComic();
   setStep('meet');
+}
+// 開場漫畫：一頁三格，點一下出現下一格；第三格之後再點一下回到遊戲（12-15 GPT 畫，出圖單-開場漫畫.md）
+// 每格都是船上 AI 看到的畫面：1 冷凍室攝影機看主角爬出艙／2 跟在後面的小機器人（腰部高度）看主角走在走廊、手伸到臉前、左右張望／3 門上訪客攝影機看主角抬頭看門牌
+const COMIC = ['art/41-comic-pod.webp', 'art/42-comic-hall.webp', 'art/43-comic-plate.webp'];
+async function stComic() {
+  const pg = document.createElement('div'); pg.className = 'cm-page';
+  pg.innerHTML = COMIC.map(s => `<div class="cm-cell"><img src="${s}" alt=""></div>`).join('') + '<i class="cm-more">▼</i>';
+  ST.layer.prepend(pg);   // 在黑幕底下，黑幕淡出就看到
+  await ST.black(false, 700);
+  for (const cell of pg.querySelectorAll('.cm-cell')) {
+    cell.classList.add('in');
+    await ST.wait(700);   // 太快點會跳過
+    await new Promise(ok => pg.addEventListener('click', ok, { once: true }));
+  }
+  await ST.black(true, 800); pg.remove();
 }
 // 第 2 段：左右滑動看看四周 → 一顆像素光點飄過來，是船上的 AI
 async function stMeet() {
   phone.classList.add('st-dark');
+  if (ST.layer.querySelector('.st-black')) await ST.black(false, 900);   // 漫畫看完回到房間
+  await ST.talk([['me', '有人在嗎？']]);   // 12-15 使用者：喊完再左右看
   const stop = ST.hint('左右滑動，看看四周');
   let moved = 0, last = scroller.scrollLeft;
   const on = () => { moved += Math.abs(scroller.scrollLeft - last); last = scroller.scrollLeft; };

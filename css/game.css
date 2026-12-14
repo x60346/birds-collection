@@ -1183,6 +1183,14 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-cryo { position: absolute; inset: 0; pointer-events: auto; touch-action: none; transition: opacity 1.2s, transform 1.2s; box-shadow: inset 0 0 90px 30px rgba(20,19,50,.8); }   /* 冷凍艙的玻璃：四周暗 */
 .st-cryo canvas { display: block; width: 100%; height: 100%; }
 .st-cryo.open { opacity: 0; transform: translateY(-60px); }
+/* 開場漫畫（12-15）：一頁三格，一格一格出現 */
+.cm-page { position: absolute; inset: 0; padding: 40px 14px 56px; display: flex; flex-direction: column; gap: 12px; justify-content: center; background: #f4f0e8; pointer-events: auto; }
+.cm-cell { border: 3px solid var(--ink-soft); border-radius: 6px; overflow: hidden; background: #232250; opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s; }
+.cm-cell:nth-child(2) { margin-left: 18px; }
+.cm-cell:nth-child(3) { margin-right: 18px; }
+.cm-cell.in { opacity: 1; transform: none; }
+.cm-cell img { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 683; }
+.cm-more { position: absolute; right: 22px; bottom: 22px; font-style: normal; font-size: 14px; color: var(--ink-soft); opacity: .6; animation: blink 1.4s infinite; }
 .st-shoulder { position: absolute; left: -8px; top: 540px; width: 150px; }
 .st-shoulder svg { display: block; width: 150px; height: 139px; transform-origin: 30% 90%; filter: drop-shadow(0 0 10px var(--glow)); animation: stNuzzle 1.3s ease-in-out infinite; }
 @keyframes stNuzzle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(9deg) translateX(8px); } 60% { transform: rotate(-2deg); } }
