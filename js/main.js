@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215e';
-import { makeStory } from './story.js?v=20261215e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215e';
+import * as G from './core.js?v=20261215f';
+import { makeStory } from './story.js?v=20261215f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1970,8 +1970,10 @@ async function stMeet() {
 }
 // 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室
 async function stLonely() {
+  // 12-15 使用者：從上一段接著來時光點已經在畫面上，不要重新定位（會看起來跳一下）；只有重新整理後從這段開始才把它放到畫面中間
+  const resumed = !aiShown;
   phone.classList.add('st-dark'); aiShown = true; applyGates();
-  { const v = holoView(); if (HB.mode !== 'fly' && !inView(HB)) { HB.x = v.r + 60; HB.y = 300; } flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 光點飄在畫面中間
+  if (resumed) { const v = holoView(); HB.x = v.r + 60; HB.y = 300; flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 重新整理後：從右邊飛進來
   await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '……沒有。船上的心跳，只有你的。'], ['me', '唔……難怪這麼安靜……']]);
   phone.classList.add('st-down'); await ST.wait(1400);
   awakeUntil = performance.now() + 60000;
