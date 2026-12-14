@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215d';
-import { makeStory } from './story.js?v=20261215d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215d';
+import * as G from './core.js?v=20261215e';
+import { makeStory } from './story.js?v=20261215e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1418,6 +1418,7 @@ const holoInView = () => { const sx = HB.x + 155 - scroller.scrollLeft; if (sx <
 const holoView = () => { const l = scroller.scrollLeft - 155; return { l: l + 20, r: l + 390 - 70 }; };
 const inView = p => { const v = holoView(); return p.x > v.l && p.x < v.r; };
 function flyTo(p, mode) {
+  if (Math.hypot(p.x - HB.x, p.y - HB.y) < 6 && HB.mode !== 'fly') { HB.mode = mode; return; }   // 12-15 已經在那裡（例如對話換段又叫一次）就不飛，免得原地跳一下
   HB.from = { x: HB.x, y: HB.y }; HB.to = { x: p.x, y: p.y }; HB.mode = 'fly'; HB.next = mode; HB.t0 = performance.now();
   HB.dur = Math.min(2600, 700 + Math.hypot(p.x - HB.x, p.y - HB.y) * 4); HB.faceR = p.x >= HB.x;
 }
@@ -1923,26 +1924,25 @@ async function stCryo() {
   await ST.until(() => cleared() >= .33, 400);
   stop(); c.onpointerdown = c.onpointermove = null; removeEventListener('pointerup', up);
   // 12-15 使用者：霜後面是天花板（不是房間）→ 擦夠了剩下的霜淡掉一半（還霧霧的），讓人看清楚天花板、燈和角落的攝影機一下
-  cv.style.transition = 'opacity 1s'; cv.style.opacity = .4;
+  cv.style.transition = 'opacity 1s'; cv.style.opacity = 0;   // 12-15 使用者：剩下的霜也要跟擦掉的一樣乾淨
   await ST.wait(2200);
   // 12-15 使用者：擦完（外面還霧霧的）→ 三格漫畫 → 回到房間問「有人在嗎？」；原本的「好冷／這裡是哪裡」和滑動教學刪掉
-  await ST.black(true, 900); c.remove();
-  await stComic();
+  await stComic(c);   // 12-15 使用者：不要黑幕，漫畫頁直接淡入蓋上天花板
   setStep('meet');
 }
 // 開場漫畫：一頁三格，點一下出現下一格；第三格之後再點一下回到遊戲（12-15 GPT 畫，出圖單-開場漫畫.md）
 // 1 爬出冷凍艙（俯瞰、不畫嘴）／2 走廊往前走、手放嘴邊、左右張望（背後）／3 抬頭看到門牌（門上方攝影機視角）
 const COMIC = ['art/41-comic-pod.webp', 'art/42-comic-hall.webp', 'art/43-comic-plate.webp'];
-async function stComic() {
+async function stComic(under) {
   const pg = document.createElement('div'); pg.className = 'cm-page';
   pg.innerHTML = COMIC.map(s => `<div class="cm-cell"><img src="${s}" alt=""></div>`).join('') + '<i class="cm-more">▼</i>';
-  ST.layer.prepend(pg);   // 在黑幕底下，黑幕淡出就看到
-  // 12-15 使用者：三格每隔兩秒自動淡入，玩家只要點一下關掉整頁；還沒出完就點 → 先一次全部出來，再點才關
+  pg.style.opacity = 0; ST.layer.append(pg); await ST.wait(30); pg.style.transition = 'opacity .8s'; pg.style.opacity = 1;   // 淡入蓋上天花板
+  // 12-15 使用者：三格每隔 1.5 秒自動淡入，玩家只要點一下關掉整頁；還沒出完就點 → 先一次全部出來，再點才關
   const cells = [...pg.querySelectorAll('.cm-cell')];
   let skip = false; pg.addEventListener('click', () => { skip = true; }, { once: true });
-  await ST.black(false, 700);
+  await ST.wait(800); under?.remove();
   const nap = ms => new Promise(ok => { const t0 = Date.now(), id = setInterval(() => { if (skip || Date.now() - t0 >= ms) { clearInterval(id); ok(); } }, 50); });
-  for (const cell of cells) { if (skip) break; cell.classList.add('in'); await nap(2000); }   // 12-15 手機試：1 秒太快，改 2 秒
+  for (const cell of cells) { if (skip) break; cell.classList.add('in'); await nap(1500); }   // 12-15 手機試：1 秒太快、2 秒太慢 → 1.5 秒
   cells.forEach(c => c.classList.add('in')); pg.classList.add('done');
   await new Promise(ok => setTimeout(() => pg.addEventListener('click', ok, { once: true }), 300));   // 剛全部出來時避免同一下就關掉
   await ST.black(true, 800); pg.remove();
@@ -1965,7 +1965,7 @@ async function stMeet() {
   await ST.wait(2000);
   // 12-14 使用者：AI 知道船上只有主角一個人、知道主角一直在冷凍艙睡覺；它是電腦，知道時間
   await ST.talk([['ai', '偵測到生命跡象。你醒了。'], ['ai', '體溫：偏低。冷凍時間：很長。請慢慢起身。'], ['me', '你是？'],
-    ['ai', '我是這艘船的主電腦，也是你的 AI 助理。'], ['me', '船？……船的意思是？'], ['ai', '太空船，我們正在漂流。']]);
+    ['ai', '我是這艘船的主電腦，也是你的 AI 助理。'], ['me', '船？……船的意思是？'], ['ai', '太空船，我們正在漂流。'], ['ai', '……已經漂流了很長一段時間。']]);
   setStep('lonely');
 }
 // 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室

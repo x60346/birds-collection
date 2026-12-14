@@ -1185,7 +1185,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-cryo.open { opacity: 0; transform: translateY(-60px); }
 /* 開場漫畫（12-15）：一頁三格，一格一格出現 */
 .cm-page { position: absolute; inset: 0; padding: 40px 14px 56px; display: flex; flex-direction: column; gap: 12px; justify-content: center; background: #f4f0e8; pointer-events: auto; }
-.cm-cell { border: 3px solid var(--ink-soft); border-radius: 6px; overflow: hidden; background: #232250; opacity: 0; transform: translateY(10px); transition: opacity 1.2s, transform 1.2s; }
+.cm-cell { border: 3px solid var(--ink-soft); border-radius: 6px; overflow: hidden; background: #232250; opacity: 0; transform: translateY(10px); transition: opacity 1s, transform 1s; }
 .cm-cell:nth-child(2) { margin-left: 18px; }
 .cm-cell:nth-child(3) { margin-right: 18px; }
 .cm-cell.in { opacity: 1; transform: none; }
