@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261214z';
-import { makeStory } from './story.js?v=20261214z';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261214z';
+import * as G from './core.js?v=20261215a';
+import { makeStory } from './story.js?v=20261215a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1944,14 +1944,14 @@ async function stMeet() {
   await ST.wait(2000);
   // 12-14 使用者：AI 知道船上只有主角一個人、知道主角一直在冷凍艙睡覺；它是電腦，知道時間
   await ST.talk([['ai', '偵測到生命跡象。你醒了。'], ['ai', '體溫：偏低。冷凍時間：很長。請慢慢起身。'], ['me', '你是？'],
-    ['ai', '我是這艘船的主電腦，也是你的 AI 助理。'], ['ai', '從我啟動到現在，本船一直處於漂流狀態。']]);
+    ['ai', '我是這艘船的主電腦，也是你的 AI 助理。'], ['me', '船？……船的意思是？'], ['ai', '太空船，我們正在漂流。']]);
   setStep('lonely');
 }
 // 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室
 async function stLonely() {
   phone.classList.add('st-dark'); aiShown = true; applyGates();
   { const v = holoView(); if (HB.mode !== 'fly' && !inView(HB)) { HB.x = v.r + 60; HB.y = 300; } flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 光點飄在畫面中間
-  await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '……沒有。船上的心跳，只有你的。'], ['me', '這樣啊。'], ['me', '好安靜。']]);
+  await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '……沒有。船上的心跳，只有你的。'], ['me', '唔……難怪這麼安靜……']]);
   phone.classList.add('st-down'); await ST.wait(1400);
   awakeUntil = performance.now() + 60000;
   await ST.talk([['ai', '……正在搜尋，現在能為你做的事。']]);
@@ -1965,9 +1965,9 @@ async function stLonely() {
   phone.classList.add('st-noai'); aiShown = false; ST.layer.append(sh);
   sh.animate([{ transform: 'translate(170px,-260px) scale(.35)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.3,.7,.4,1)' });
   await ST.wait(1600);
-  await ST.talk([['me', '謝謝你。']]);
+  await ST.talk([['me', '！！謝謝，你在安慰我嗎？'], ['me', '也是呢，不能消沉下去，請你帶我一起探索這艘船吧！']]);
   sh.classList.add('st-ghost');   // 手指穿過去：小鳥一下變透明
-  await ST.talk([['me', '（伸出手指輕輕一碰，穿過去了。）'], ['me', '……可惜摸不到你。']]);
+  await ST.talk([['me', '（伸出手指戳戳，穿過去了。）'], ['me', '……可惜碰不到你。']]);
   sh.classList.remove('st-ghost');
   await ST.talk([['ai', '……'], ['ai', '請跟我來。有個地方，你可能會需要。']]);
   sh.remove(); aiShown = true; phone.classList.remove('st-noai');
