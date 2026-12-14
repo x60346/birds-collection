@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215c';
-import { makeStory } from './story.js?v=20261215c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215c';
+import * as G from './core.js?v=20261215d';
+import { makeStory } from './story.js?v=20261215d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1937,12 +1937,12 @@ async function stComic() {
   const pg = document.createElement('div'); pg.className = 'cm-page';
   pg.innerHTML = COMIC.map(s => `<div class="cm-cell"><img src="${s}" alt=""></div>`).join('') + '<i class="cm-more">▼</i>';
   ST.layer.prepend(pg);   // 在黑幕底下，黑幕淡出就看到
-  // 12-15 使用者：三格每隔一秒自動淡入，玩家只要點一下關掉整頁；還沒出完就點 → 先一次全部出來，再點才關
+  // 12-15 使用者：三格每隔兩秒自動淡入，玩家只要點一下關掉整頁；還沒出完就點 → 先一次全部出來，再點才關
   const cells = [...pg.querySelectorAll('.cm-cell')];
   let skip = false; pg.addEventListener('click', () => { skip = true; }, { once: true });
   await ST.black(false, 700);
   const nap = ms => new Promise(ok => { const t0 = Date.now(), id = setInterval(() => { if (skip || Date.now() - t0 >= ms) { clearInterval(id); ok(); } }, 50); });
-  for (const cell of cells) { if (skip) break; cell.classList.add('in'); await nap(1000); }
+  for (const cell of cells) { if (skip) break; cell.classList.add('in'); await nap(2000); }   // 12-15 手機試：1 秒太快，改 2 秒
   cells.forEach(c => c.classList.add('in')); pg.classList.add('done');
   await new Promise(ok => setTimeout(() => pg.addEventListener('click', ok, { once: true }), 300));   // 剛全部出來時避免同一下就關掉
   await ST.black(true, 800); pg.remove();
