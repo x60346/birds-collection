@@ -604,6 +604,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .crew-info .chips i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--glow); }
 .crew-info .send { margin-top: 6px; border: 0; border-radius: 14px; padding: 7px 22px; font-size: 14px; font-weight: 800; color: var(--navy); background: #fff; box-shadow: 0 3px 0 var(--lav-d); text-shadow: none; }
 .crew-info .send[disabled] { opacity: .45; }
+.crew-info .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }   /* 送到太空站／送走 */
 /* 上一步、左右換鳥：只在看某一隻時出現 */
 .crew-back, .crew-nav { position: absolute; z-index: 2; border: 0; display: none; font-weight: 800; color: var(--navy); background: #fff; box-shadow: 0 3px 0 var(--lav-d); }
 .crew-back { left: 12px; top: 14px; height: 34px; padding: 0 14px 0 10px; border-radius: 17px; font-size: 14px; }
@@ -1215,7 +1216,56 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes lbGot { to { transform: translateY(-40px) scale(.6); opacity: 0; } }
 .lobby.scanning::after { content: ''; position: absolute; left: 0; right: 0; height: 6px; background: var(--mint); box-shadow: 0 0 18px var(--mint); animation: lbScan 1.6s ease-in-out 2; }
 @keyframes lbScan { from { top: 10%; } 50% { top: 88%; } to { top: 10%; } }
-#planet:has(.lobby:not([hidden])) :is(.fixpill, .pinfo) { display: none; }   /* 在大廳裡先收起外面的修理按鈕（「回船上」留著，隨時可以走） */
+#planet:has(.lobby:not([hidden])) :is(.fixpill, .pinfo) { display: none; }
+/* 第 10 段：修好的乾淨大廳＝太空站房間（12-14 重畫，同一張圖兩種狀態）。修好：夜色、亂七八糟的東西、睡著的機器人藏起來（換成會動的管家）；沒修好：燈和全像（.lb-on）關掉 */
+.lobby.clean :is(.lb-mess, .lb-bot, .lb-dark) { display: none; }
+.lobby:not(.clean) .lb-on { display: none; }
+/* 牆裡的葉脈光線（跟船艙牆裡的電路同一種做法）：平常幾乎看不出來；.lb-flow＝沿著藤跑的一小段光；.lb-leaf-on＝葉子亮一下；沒電時更淡、不會亮 */
+.lb-veins path { fill: none; stroke: rgba(86,120,60,.13); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: fill .45s, stroke .45s, filter .45s; }
+.lb-veins .lb-flow { stroke: #b8f27e; stroke-width: 3; filter: drop-shadow(0 0 3px #c8f59c); opacity: .9; }
+.lb-veins .lb-leaf-on { fill: rgba(200,245,156,.5); stroke: #9fe070; filter: drop-shadow(0 0 4px #c8f59c); }
+.lobby:not(.clean) .lb-veins { opacity: .45; }
+.sb { position: absolute; inset: 0; }
+.sb[hidden] { display: none; }
+.sb-birds { position: absolute; inset: 0; }
+.sb-b { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; }
+.sb-b .bird { left: 0; top: 0; }
+.sb-b.moving { opacity: 0; }
+.sb-walk { position: absolute; left: 50%; top: 70%; width: 68px; height: 80px; margin: -66px 0 0 -34px; z-index: 72; animation: sbWalk 26s ease-in-out infinite; }
+@keyframes sbWalk { 0%, 8% { transform: translateX(-110px); } 42%, 58% { transform: translateX(110px); } 92%, 100% { transform: translateX(-110px); } }
+.sb-walk.sleep { left: 81%; top: 64%; animation: none; }
+.sb-bot { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; animation: sbBob 1s ease-in-out infinite; }
+@keyframes sbBob { 50% { transform: translateY(-3px); } }
+.sb-walk.sleep .sb-bot { animation: none; filter: brightness(.7); }
+.sb-walk.sleep .sb-eyes { fill: #55537f; }
+.sb-say { position: absolute; left: 50%; bottom: 100%; margin-bottom: 4px; transform: translateX(-50%); padding: 4px 10px; border-radius: 12px; background: #fff; color: var(--navy); font: 900 13px/1.3 inherit; white-space: nowrap; box-shadow: 0 2px 0 rgba(74,74,122,.3); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.sb-say.show { opacity: 1; }
+.sb-stash { position: absolute; right: -8px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; background: var(--pink-d); color: #fff; font: 900 12px/1 inherit; box-shadow: 0 2px 0 var(--pink-dd); }
+.sb-stash[hidden] { display: none; }
+.sb-seat { position: absolute; left: 34px; top: 24px; width: 0; height: 0; z-index: 1; }   /* 小機器人頭頂正中間（沒有天線）：鳥的腳站這裡；畫在機器人前面，腳才看得到 */
+.sb-seat .bird { pointer-events: none; }
+.sb-bar { position: absolute; left: 12px; right: 12px; top: 74px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 20px; background: rgba(255,255,255,.92); box-shadow: 0 4px 14px rgba(20,18,50,.25); }
+.sb-n { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 900; color: var(--navy); }
+.sb-n svg { width: 22px; height: 20px; fill: var(--lav-d); }
+.sb-n small { margin-left: 4px; font-size: 11px; color: var(--ink-soft); }
+.sb-out { padding: 7px 12px; border: 0; border-radius: 99px; background: none; color: var(--navy); font: 900 12px/1.2 inherit; box-shadow: inset 0 0 0 2px var(--navy); cursor: pointer; }
+.sb-card { position: absolute; left: 20px; right: 20px; top: 136px; z-index: 8; padding: 14px 16px; border-radius: 18px; background: #fff; box-shadow: 0 6px 20px rgba(20,18,50,.3); display: flex; flex-direction: column; gap: 8px; }
+.sb-card[hidden] { display: none; }
+.sb-card small { color: var(--ink-soft); font-weight: 700; line-height: 1.5; }
+.sb-card .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sb-card label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--navy); }
+.sb-pick { position: absolute; inset: 0; z-index: 120; background: rgba(20,18,50,.55); display: grid; place-items: center; }
+.sb-pick[hidden] { display: none; }
+.sb-pick-box { width: 330px; max-height: 70%; padding: 16px; border-radius: 20px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.sb-pick-box small { color: var(--ink-soft); font-weight: 700; }
+.sb-dir { display: flex; padding: 3px; border-radius: 99px; background: var(--mint-l); }
+.sb-dir button { flex: 1; padding: 8px 0; border: 0; border-radius: 99px; background: none; color: var(--ink-soft); font: 900 13px/1.2 inherit; cursor: pointer; }
+.sb-dir button.on { background: var(--navy); color: #fff; }
+.sb-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 0; }
+.sb-pk { position: relative; border: 0; padding: 6px 4px 8px; border-radius: 14px; background: var(--mint-l); box-shadow: inset 0 0 0 1.5px var(--mint); font: 800 11px/1.3 inherit; color: var(--ink); cursor: pointer; }
+.sb-pk canvas { display: block; width: 64px; margin: 0 auto 2px; }
+.sb-pk:disabled { opacity: .45; cursor: default; }
+.sb-pk em { display: block; font-style: normal; color: var(--ink-soft); font-size: 10px; }   /* 在大廳裡先收起外面的修理按鈕（「回船上」留著，隨時可以走） */
 /* 12-14：牆上螢幕在介紹船員之前是黑的（還沒決定養鳥，AI 沒有這些功能） */
 .monitor.off { pointer-events: none; }
 .monitor.off .scr { background: #1d1c38; }
