@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215m';
-import { makeStory } from './story.js?v=20261215m';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215m';
+import * as G from './core.js?v=20261215n';
+import { makeStory } from './story.js?v=20261215n';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215n';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -52,23 +52,23 @@ const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻
 const ART = {
   perch:   { box: { w: 140, h: 16 }, birds: [{ dx: -34, dy: 1, w: 64, faceR: true, walk: [[-56, 1], [-45, 1], [-34, 1], [-23, 1], [-12, 1]] },   // 各走自己那半邊，不會撞在一起
                                             { dx: 34, dy: 1, w: 64, faceR: false, walk: [[12, 1], [23, 1], [34, 1], [45, 1], [56, 1]] }] },
-  cupcake: { src: 'art/02-cupcake-house.webp', img: { w: 1312, h: 1199 }, size: 230, solid: [227, 66, 1063, 1137],
-    birds: [{ ix: 932, iy: 394, w: 72, faceR: false,                                                // 屋頂奶油上；walk＝可以走的路（奶油上緣往下約 28px，量過）
-              walk: [[340, 430], [400, 384], [460, 318], [520, 290], [800, 290], [860, 330], [932, 394], [970, 450]], leap: [3, 4] },   // 3↔4 中間是櫻桃：跳過去
-            { ix: 498, iy: 1043, w: 64, faceR: false, play: 'nest', // 門洞裡面深色的部分（量過，不含門框線和左邊木頭側面），底下切在前面的墊料，鳥看起來坐在墊料裡
-              nest: [[480, 925], [480, 880], [486, 850], [495, 822], [505, 802], [522, 786], [546, 776], [570, 773], [598, 776], [622, 786], [638, 802], [652, 822], [664, 850], [673, 878], [677, 925]] }] },   // 門口站棍 ↔ 窩裡
-  swing:   { src: 'art/03-donut-swing.webp', img: { w: 1312, h: 1199 }, size: 130, anchor: [640, 900], solid: [158, 12, 1132, 1182], mount: [658, 50], pivot: [660, 30], bell: [1060, 1010],
-    birds: [{ ix: 640, iy: 900, w: 62, faceR: false, play: 'swing', hang: 950 }] },
-  teacup:  { src: 'art/04-teacup-bowl.webp', img: { w: 1536, h: 1024 }, size: 200, anchor: [720, 850], solid: [234, 190, 1254, 860],
-    birds: [{ ix: 405, iy: 335, w: 60, faceR: true, play: 'eat', seeds: [650, 320] },             // 杯緣左邊，面向杯子
-            { ix: 385, iy: 765, w: 58, faceR: true, play: 'eat', seeds: [470, 720] }] },           // 盤子左前方
-  ladder:  { src: 'art/05-biscuit-ladder.webp', img: { w: 1024, h: 1536 }, size: 140, anchor: [478, 854], solid: [126, 82, 864, 1460],
-    birds: [{ ix: 441, iy: 1088, w: 58, faceR: false, play: 'climb', rungs: [[572, 372], [525, 612], [478, 856], [441, 1090]] }] },
+  cupcake: { src: 'art/02-cupcake-house.webp', img: { w: 1312, h: 1141 }, size: 230, solid: [199, 61, 1050, 1095],
+    birds: [{ ix: 925, iy: 388, w: 72, faceR: false,                                                // 屋頂奶油上；walk＝可以走的路（奶油上緣往下約 28px，量過）
+              walk: [[300, 478], [370, 410], [440, 345], [520, 273], [800, 292], [860, 331], [925, 388], [985, 458]], leap: [3, 4] },   // 3↔4 中間是櫻桃：跳過去
+            { ix: 485, iy: 1015, w: 64, faceR: false, play: 'nest', // 門洞裡面深色的部分（量過，不含門框線和左邊木頭側面），底下切在前面的墊料，鳥看起來坐在墊料裡
+              nest: [[486, 915], [486, 860], [492, 825], [503, 798], [520, 774], [543, 756], [568, 745], [592, 742], [618, 747], [642, 760], [662, 782], [676, 810], [684, 845], [687, 880], [687, 915]] }] },   // 門口站棍 ↔ 窩裡
+  swing:   { src: 'art/03-donut-swing.webp', img: { w: 1312, h: 1199 }, size: 130, anchor: [650, 822], solid: [210, 18, 1080, 1098], mount: [660, 45], pivot: [660, 25], bell: [1000, 985],
+    birds: [{ ix: 650, iy: 822, w: 62, faceR: false, play: 'swing', hang: 872 }] },
+  teacup:  { src: 'art/04-teacup-bowl.webp', img: { w: 1536, h: 956 }, size: 200, anchor: [758, 893], solid: [270, 42, 1246, 907],
+    birds: [{ ix: 350, iy: 512, w: 60, faceR: true, play: 'eat', seeds: [500, 540] },             // 盤緣左邊，面向鬆餅
+            { ix: 1165, iy: 510, w: 58, faceR: false, play: 'eat', seeds: [1000, 640] }] },        // 盤緣右邊，面向藍莓
+  ladder:  { src: 'art/05-biscuit-ladder.webp', img: { w: 1024, h: 1536 }, size: 140, anchor: [482, 802], solid: [127, 65, 826, 1405],
+    birds: [{ ix: 432, iy: 1030, w: 58, faceR: false, play: 'climb', rungs: [[585, 356], [525, 574], [482, 802], [432, 1030]] }] },
   rack:    { box: { w: 120, h: 92 }, html: '<span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span>', birds: [] },
-  bath:    { src: 'art/06-jelly-bath.webp', img: { w: 1536, h: 1024 }, size: 240, anchor: [760, 867], solid: [216, 118, 1316, 878],
-    birds: [{ ix: 370, iy: 440, w: 62, faceR: true,                                                 // 盆邊；walk＝沿前面的盆緣走（盆緣中線，量過）
-              walk: [[345, 445], [360, 530], [460, 605], [610, 642], [780, 652], [950, 642], [1095, 608], [1215, 550], [1250, 470]] },
-            { ix: 720, iy: 540, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
+  bath:    { src: 'art/06-jelly-bath.webp', img: { w: 1536, h: 950 }, size: 240, anchor: [760, 895], solid: [219, 67, 1302, 908],
+    birds: [{ ix: 345, iy: 378, w: 62, faceR: true,                                                 // 盆邊；walk＝沿前面的盆緣走（盆緣中線，量過）
+              walk: [[345, 378], [380, 430], [460, 507], [580, 540], [700, 554], [820, 555], [940, 543], [1060, 513], [1130, 480]] },
+            { ix: 760, iy: 450, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
 };
 // 一打開就先把家具圖都載進來（手機上打開設計室、圖鑑時才不會等圖慢慢出來）
 for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
