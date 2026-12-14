@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215j';
-import { makeStory } from './story.js?v=20261215j';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215j';
+import * as G from './core.js?v=20261215k';
+import { makeStory } from './story.js?v=20261215k';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215k';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1645,7 +1645,7 @@ const LOBBY_ICON = {
   seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
 };
 const LOBBY_SAY = {
-  feathers: [['ai', '回收羽毛：140 根。'], ['ai', '足夠列印太陽能板支架和圓頂玻璃片。不多不少。']],
+  feathers: [['ai', '回收羽毛：140 根。'], ['ai', '先收著。之後列印東西用得到。']],
   blueprint: [['ai', '取得設計圖：茶杯食盆。'], ['ai', '已同步到設計室，可以列印。']],
   moon: [['ai', '偵測到基因樣本。'], ['ai', '比對結果：不屬於地球。來源：不明。'], ['ai', '灰銀色，反光近似月光。暫定名稱：「月塵」。已存進培育室。']],
   seed: [['ai', '取得種子：3 顆。'], ['ai', '船上沒有栽種設施。由我先保管。']],
@@ -2279,7 +2279,7 @@ function repairNudge() {
   }
   if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
   if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。分析結果：這顆星球的基因。暫定名稱：「暖芽」。'], ['ai', '和地球基因組合，也許能孵出新的鳥。']]);
-  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛：40 根。'], ['ai', '已足夠列印太陽能板支架。在設計室的「太空站零件」。']]);
+  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛：40 根。'], ['ai', '已足夠列印太陽能板支架。在設計室的「特殊」。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛：100 根。'], ['ai', '已足夠列印圓頂玻璃片。']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['ai', '確認：主電池。保管者：湯圓芽。'], ['me', '謝謝你，湯圓芽。']]);
   if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三處修理完成。開始充電。'], ['ai', '電力會一格一格恢復。充滿需要一點時間。']]);
