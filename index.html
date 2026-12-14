@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261215k">
+<link rel="stylesheet" href="css/game.css?v=20261215l">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -156,6 +156,8 @@
       </defs>
       <!-- 叢林星背景（12-15 GPT 畫，ai-art/51-jungle-bg.png）；右邊平台放太空站、左下溫泉；前景物件另外疊 -->
       <image class="j-bg" href="art/jungle-bg.webp" x="0" y="-20" width="780" height="780"/>
+      <!-- 12-15 第三版：太空站沒電時溫泉是冷的（背景擦掉蒸氣，tools-art/desteam.cjs → ai-art/59-jungle-bg-cold.png）；通電後淡掉露出冒蒸氣的那張 -->
+      <image class="j-bg-cold" href="art/jungle-bg-cold.webp" x="0" y="-20" width="780" height="780"/>
       <g class="st-place" transform="translate(-30 -96)">
       <g class="station" id="station" role="button" aria-label="廢棄太空站">
         <!-- 12-15 葉子屋（GPT 畫，ai-art/57-station-leaf.png；壞的那間植物用 tools-art/wither.cjs 調枯黃）：壞→圓頂補好（植物變綠）→通電窗戶亮 -->
@@ -530,6 +532,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261215k"></script>
+<script type="module" src="js/main.js?v=20261215l"></script>
 </body>
 </html>

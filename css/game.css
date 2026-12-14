@@ -1059,6 +1059,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .out-btn.off b { background: #b8b3d6; box-shadow: 0 2px 0 #9b95bd; }
 .phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .in-planet, .arranging) .out-btn:not(.back) { display: none; }
 #phone:has(.veil.show, .look.show) .out-btn { display: none; }   /* 打開名單、圖鑑、孵化卡片、造型時先收起來，免得誤觸 */
+#phone:has(.st-talk) .out-btn { visibility: hidden; }   /* 12-15 對話時也收起來（會從對話框底下透出來） */
 
 /* ================= 叢林星（12-11 小樣 v17）：外出後的星球畫面（class 用 .onplanet，.planet 是舷窗裡的星球） =================
    一張 780 寬的場景，左右滑動；粉橘黃昏的天空、帶環月亮、極光；溫泉、發光蘑菇樹、螢火 */
@@ -1183,6 +1184,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-talk.me { justify-content: center; text-align: center; background: rgba(255,255,255,.9); color: var(--ink-soft); box-shadow: 0 4px 14px rgba(20,18,50,.25); }   /* 主角的心裡話：淡色 */
 .st-talk.me p { font-weight: 500; font-size: 15px; }
 .st-talk .ava { width: 46px; height: 43px; flex: none; filter: drop-shadow(0 0 6px var(--glow)); }
+.st-talk p .ln, .st-talk p .li { display: block; }   /* 12-15 第三版：一行一行、條列 */
+.st-talk p .li { position: relative; padding-left: 1em; margin-top: 4px; font-size: 15px; }
+.st-talk p .li::before { content: '・'; position: absolute; left: 0; }
+.st-talk p .aside { font-size: 13px; font-weight: 500; opacity: .62; }
+.st-talk.think { justify-content: center; text-align: center; background: rgba(255,255,255,.72); color: var(--ink-soft); box-shadow: 0 4px 14px rgba(20,18,50,.18); }   /* 心裡話：比說出口的更淡 */
+.st-talk.think p { font-weight: 500; font-size: 14px; opacity: .85; }
 .st-talk .more { position: absolute; right: 14px; bottom: 10px; font-style: normal; font-size: 11px; opacity: .6; animation: blink 1.4s infinite; }
 .st-ring { position: absolute; border-radius: 18px; box-shadow: 0 0 0 3px var(--butter); animation: stPulse 1.2s ease-in-out infinite; }
 @keyframes stPulse { 50% { box-shadow: 0 0 0 7px rgba(255,229,154,.55); } }
@@ -1305,3 +1312,22 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-14：圖鑑研究資料不夠的地方蓋黑塊 */
 .redact { display: inline-block; max-width: 100%; height: 1.05em; vertical-align: middle; border-radius: 4px; background: var(--navy); opacity: .82; }
 .research { margin-top: 10px; font-size: 12px; font-weight: 800; color: var(--ink-soft); text-align: center; }
+
+/* 12-15 第三版劇本：冷泉→通電後冒蒸氣；唱歌失敗的歪音符；陷阱籃子；點心盤旁唱歌的玄鳳 */
+.j-bg-cold { transition: opacity 2.4s ease; }
+.warm .j-bg-cold { opacity: 0; }
+.st-badsong { position: absolute; left: 0; right: 0; top: 300px; height: 160px; pointer-events: none; }
+.st-badsong i { position: absolute; font-style: normal; font-size: 34px; color: #8d88c4; animation: badNote 1.6s ease-in-out infinite; }
+.st-badsong i:nth-child(2n) { color: #c06a86; animation-duration: 1.2s; }
+@keyframes badNote { 0% { transform: translate(0, 20px) rotate(-30deg); opacity: 0; } 30% { opacity: 1; } 50% { transform: translate(8px, -10px) rotate(40deg) scale(1.2); } 75% { transform: translate(-10px, -24px) rotate(-50deg) scaleY(.6); } 100% { transform: translate(4px, -50px) rotate(170deg); opacity: 0; } }
+.p-basket { animation: basketDrop .45s cubic-bezier(.5,0,.8,.4) both; }
+.p-basket.up { animation: basketUp .7s ease-in both; }
+@keyframes basketDrop { from { transform: translateY(-160px); } to { transform: none; } }
+@keyframes basketUp { to { transform: translateY(-200px); opacity: 0; } }
+.p-alien.shiver { animation: shiver .18s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes shiver { 50% { transform: translateX(1.5px); } }
+.p-singer { transform-box: fill-box; transform-origin: 50% 100%; animation: singerBob 1.1s ease-in-out infinite; }
+@keyframes singerBob { 50% { transform: translateY(-3px) rotate(-3deg); } }
+.p-note { font-size: 18px; font-weight: 700; fill: #c06a86; animation: pNote 2.2s ease-out infinite; transform-box: fill-box; }
+.p-note.b { fill: #3d9c92; animation-delay: -1.1s; }
+@keyframes pNote { from { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } to { transform: translate(10px, -26px); opacity: 0; } }

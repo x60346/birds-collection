@@ -10,14 +10,19 @@ export function makeStory(phone, { avatar }) {
   const until = (cond, every = 250) => new Promise(ok => { if (cond()) return ok(); const t = setInterval(() => { if (cond()) { clearInterval(t); ok(); } }, every); });
   const block = () => { const b = document.createElement('div'); b.className = 'st-block'; layer.append(b); return b; };
 
-  // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）或 'me'（主角心裡話，淡色小字）。對話時整個畫面點哪裡都是下一句
+  // 12-15 第三版：\n 換行；「・」開頭的行是條列；AI 句子裡的（……）是小聲嘀咕（小字淡色）
+  const fmt = (who, text) => text.split('\n').map(l => {
+    const h = who === 'ai' ? l.replace(/（[^（）]*）/g, m => `<small class="aside">${m}</small>`) : l;
+    return l.startsWith('・') ? `<span class="li">${h.slice(1)}</span>` : `<span class="ln">${h}</span>`;
+  }).join('');
+  // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）、'me'（主角說的話）、'think'（主角心裡話，淡色小字）。對話時整個畫面點哪裡都是下一句
   async function talk(lines) {
     const catcher = document.createElement('div'); catcher.className = 'st-catch';
     const t = document.createElement('div'); t.className = 'st-talk';
     layer.append(catcher, t);
     for (const [who, text] of lines) {
       t.className = 'st-talk ' + who;
-      t.innerHTML = (who === 'ai' ? '<svg class="ava"></svg>' : '') + `<p>${text}</p><i class="more">▼</i>`;
+      t.innerHTML = (who === 'ai' ? '<svg class="ava"></svg>' : '') + `<p>${fmt(who, text)}</p><i class="more">▼</i>`;
       if (who === 'ai') avatar(t.querySelector('.ava'));
       t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
       await wait(350);   // 太快點會跳過還沒看到的句子

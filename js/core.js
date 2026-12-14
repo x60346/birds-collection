@@ -37,7 +37,7 @@ export const FURNITURE = {
   swing:   { name: '甜甜圈鞦韆', intro: '看起來甜甜的，好想咬一口。晃呀晃，晃到頭暈也不想下來。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
   // rules：每個位子誰能玩（家具規劃.md）。sizes＝體型、species＝鳥種；不合的鳥只會站著不玩；only＝不合的鳥連站都不站
   cupcake: { name: '杯子蛋糕屋', intro: '香香的奶油屋頂，裡面是最安心的小窩。', place: 'floor', spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
-  teacup:  { name: '茶杯食盆', intro: '下午茶時間！杯子裡裝的是種子，不是紅茶。', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
+  teacup:  { name: '暖暖點心盤', intro: '熱熱的點心，香味會飄很遠。小鳥也可以來啄兩口。', place: 'floor', spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
   ladder:  { name: '餅乾棒梯子', intro: '一節一節往上爬，爬到最上面就是勝利。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
   bath:    { name: '果凍浴盆', intro: 'Q 彈的果凍浴盆，洗完澡羽毛亮晶晶。', place: 'floor', spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
   rack:    { name: '基因試管架', intro: '一排會發光的試管，投影小鳥最喜歡停在這裡。', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
@@ -312,7 +312,10 @@ export const PARTS = {
 };
 export const REPAIR_T = { first: 4 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 12 * MIN, song: 1 * MIN, giftAt: 3 };   // song＝通電後湯圓芽在門口唱歌多久（唱歌時不會去喝茶）
 export const PLANET_SLOTS = 3;
-const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null });
+const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null, singer: null, trapped: false });
+// 12-15 第三版：湯圓芽第一次要「點心盤＋玄鳳唱歌」才會偷偷來，來了就一直吃到被陷阱抓住（trapAlien）；舊存檔來玩過的照舊
+const caught = r => !!(r.trapped || r.visits > 0);
+const lured = r => caught(r) || r.singer != null;
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
 // 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
 export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
@@ -354,7 +357,7 @@ export function placeOnSlot(s, i, id, now) {
   if (r.slots[i]) return { ok: false, reason: '這裡已經有東西了' };
   if (planetSpare(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name };
   r.slots[i] = { id };
-  if (id === 'teacup' && r.nextAt == null && !r.visit) r.nextAt = now + (r.visits ? REPAIR_T.again : REPAIR_T.first);
+  if (id === 'teacup' && lured(r) && r.nextAt == null && !r.visit) r.nextAt = now + (r.visits ? REPAIR_T.again : REPAIR_T.first);
   return { ok: true };
 }
 export function clearSlot(s, i) {
@@ -364,17 +367,36 @@ export function clearSlot(s, i) {
   if (!r.slots.some(x => x && x.id === 'teacup')) r.nextAt = null;
   return { ok: true };
 }
-// 時間往前走：湯圓芽來玩 → 玩完留下東西（第 1 次暖芽、第 giftAt 次主電池、其他次羽毛）
+// 帶玄鳳到點心盤旁唱歌：第一次湯圓芽就是被歌聲引來的
+export function bringSinger(s, uid, now) {
+  const r = repairOf(s);
+  if (caught(r)) return { ok: false };
+  if (!s.birds.some(b => b.uid === uid)) return { ok: false, reason: '找不到這隻鳥' };
+  r.singer = uid;
+  if (r.slots.some(x => x && x.id === 'teacup') && r.nextAt == null && !r.visit) r.nextAt = now + REPAIR_T.first;
+  return { ok: true };
+}
+// 陷阱：湯圓芽正在吃點心時蓋住牠 → 誤會解開，牠把主電池和一顆種子（暖芽）留在盤子旁
+export function trapAlien(s, now) {
+  const r = repairOf(s);
+  if (!r.visit || caught(r)) return { ok: false };
+  const slot = r.visit.slot; r.visit = null; r.visits++; r.trapped = true; r.singer = null;
+  if (!r.fixed.battery && !r.parts.battery) r.drops.push({ kind: 'battery', slot });
+  r.drops.push({ kind: 'gene', slot });
+  r.nextAt = r.slots.some(x => x && x.id === 'teacup') ? now + REPAIR_T.again : null;
+  return { ok: true };
+}
+// 時間往前走：湯圓芽來玩 → 玩完留下東西（舊做法：第 1 次暖芽、第 giftAt 次主電池；抓過以後都是羽毛）
 export function simulatePlanet(s, now) {
   const r = repairOf(s), ev = [];
-  if (r.visit && now >= r.visit.until) {
+  if (r.visit && now >= r.visit.until && caught(r)) {
     const n = ++r.visits, slot = r.visit.slot; r.visit = null;
-    const drop = n === 1 ? 'gene' : n === REPAIR_T.giftAt && !r.fixed.battery ? 'battery' : 'feathers';
+    const drop = r.trapped ? 'feathers' : n === 1 ? 'gene' : n === REPAIR_T.giftAt && !r.fixed.battery ? 'battery' : 'feathers';
     if (drop !== 'feathers' || r.drops.filter(d => d.kind === 'feathers').length < 3) r.drops.push({ kind: drop, slot });   // 羽毛最多疊 3 個，離開太久不會堆滿地
     ev.push({ type: 'left', drop });
     r.nextAt = r.slots.some(x => x && x.id === 'teacup') ? now + REPAIR_T.again : null;
   }
-  if (!r.visit && r.nextAt != null && now >= r.nextAt && !singing(s, now)) {
+  if (!r.visit && r.nextAt != null && now >= r.nextAt && !singing(s, now) && lured(r)) {
     const slot = r.slots.findIndex(x => x && x.id === 'teacup');
     if (slot >= 0) { r.visit = { slot, until: now + REPAIR_T.play }; r.nextAt = null; ev.push({ type: 'came', slot }); } else r.nextAt = null;
   }
@@ -390,6 +412,7 @@ export function collectPlanetDrop(s, k) {
 }
 export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
 export const repairState = s => repairOf(s);
+export const alienCaught = s => caught(repairOf(s));
 export const singing = (s, now) => { const r = repairOf(s); if (r.chargeAt == null) return false; const t = now - r.chargeAt - REPAIR_T.charge; return t >= 0 && t < REPAIR_T.song; };
 
 export function serialize(state) { return JSON.stringify(state); }
