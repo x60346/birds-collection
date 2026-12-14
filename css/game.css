@@ -1092,6 +1092,18 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes steamUp { 0% { opacity: 0; transform: translateY(4px) scale(.8); } 35% { opacity: .95; } 100% { opacity: 0; transform: translateY(-26px) scale(1.12); } }
 .alien { cursor: pointer; }
 .alien .bob { animation: alienBob 3s ease-in-out infinite; }
+/* 12-15 新湯圓芽：在溫泉上繞橢圓盤旋（前面往左游、後面往右游，後面略小），轉彎時翻面；漣漪跟著走 */
+.alien .orbit { animation: alienOrbit 16s linear infinite; transform-box: view-box; transform-origin: 212px 560px; }
+.alien .face { animation: alienFace 16s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes alienOrbit { 0% { transform: translate(0.0px, 16.0px) scale(1.000); } 6.25% { transform: translate(-26.8px, 14.8px) scale(0.995); } 12.50% { transform: translate(-49.5px, 11.3px) scale(0.982); } 18.75% { transform: translate(-64.7px, 6.1px) scale(0.963); } 25% { transform: translate(-70.0px, 0.0px) scale(0.940); } 31.25% { transform: translate(-64.7px, -6.1px) scale(0.917); } 37.50% { transform: translate(-49.5px, -11.3px) scale(0.898); } 43.75% { transform: translate(-26.8px, -14.8px) scale(0.885); } 50% { transform: translate(-0.0px, -16.0px) scale(0.880); } 56.25% { transform: translate(26.8px, -14.8px) scale(0.885); } 62.50% { transform: translate(49.5px, -11.3px) scale(0.898); } 68.75% { transform: translate(64.7px, -6.1px) scale(0.917); } 75% { transform: translate(70.0px, -0.0px) scale(0.940); } 81.25% { transform: translate(64.7px, 6.1px) scale(0.963); } 87.50% { transform: translate(49.5px, 11.3px) scale(0.982); } 93.75% { transform: translate(26.8px, 14.8px) scale(0.995); } 100% { transform: translate(0.0px, 16.0px) scale(1.000); } }
+@keyframes alienFace { 0%, 22% { transform: scaleX(1); } 28%, 72% { transform: scaleX(-1); } 78%, 100% { transform: scaleX(1); } }
+.alien .nap-g { opacity: 0; pointer-events: none; transition: opacity .8s; }
+.alien .orbit { transition: opacity .8s; }
+.alien.nap .orbit { opacity: 0; pointer-events: none; }
+.alien.nap .nap-g { opacity: 1; pointer-events: auto; }
+.alien .nap-img { animation: napBreathe 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes napBreathe { 50% { transform: scale(1.015, 1.03); } }
+@media (prefers-reduced-motion: reduce) { .alien .orbit, .alien .face, .alien .nap-img { animation: none; } }
 @keyframes alienBob { 50% { transform: translateY(3px); } }
 .flowers .fglow { animation: blink 2.8s ease-in-out infinite; }
 .pslot { cursor: pointer; }

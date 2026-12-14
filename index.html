@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261215l">
+<link rel="stylesheet" href="css/game.css?v=20261215m">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -179,14 +179,18 @@
       <g id="notes"><g transform="translate(700 330)"><g class="note n0"><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#c06a86" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#ffb3c6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="4.3" ry="3.2" transform="rotate(-22)" fill="#ffb3c6" stroke="#c06a86" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-1.4" cy="-1" r=".9" fill="#fff"/></g></g><g transform="translate(756 431)"><g class="note n1"><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#3d9c92" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#7ff0dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="4.3" ry="3.2" transform="rotate(-22)" fill="#7ff0dc" stroke="#3d9c92" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-1.4" cy="-1" r=".9" fill="#fff"/></g></g><g transform="translate(743 418)"><g class="note n2"><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#c06a86" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.4 0 V-13 q5.5 1.5 6.5 8" fill="none" stroke="#ffd0dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="4.3" ry="3.2" transform="rotate(-22)" fill="#ffd0dc" stroke="#c06a86" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-1.4" cy="-1" r=".9" fill="#fff"/></g></g></g>
       </g>
       <g class="spring-place" transform="translate(-40 -12)">
-      <!-- 外星動物：湯圓芽（GPT 畫，ai-art/07；v17/art/alien-tangyuan.webp 裁切縮小）。身體裁在水面線上，水面一圈漣漪 -->
+      <!-- 外星動物：湯圓芽（12-15 新造型：溫泉守護靈，GPT 畫，ai-art/60-tangyuan-spirit-cut.png → art/alien-spirit.webp）。飄在溫泉上方，水面一圈漣漪 -->
       <g class="alien" id="alien" role="button" aria-label="外星動物">
+        <g class="orbit">
         <path d="M178 584 A34 8 0 0 1 246 584" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-        <g clip-path="url(#jAlienClip)"><g class="bob">
-          <image href="art/alien-tangyuan.webp" x="170" y="508" width="84" height="95"/>
+        <g class="face"><g class="bob">
+          <image href="art/alien-spirit.webp" x="152" y="500" width="118" height="82"/>
         </g></g>
         <path d="M178 584 A34 8 0 0 0 246 584" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
         <path d="M164 590 q6 -4 12 0 M250 590 q6 -4 12 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+        </g>
+        <!-- 12-15 泡溫泉午睡（GPT 畫，ai-art/62-tangyuan-nap-cut.png）：和盤旋輪流（main.js napLoop） -->
+        <g class="nap-g"><image class="nap-img" href="art/alien-nap.webp" x="140" y="520" width="144" height="72"/></g>
       </g>
       </g>
       <!-- 空位：放食物、家具（需求 P2） -->
@@ -532,6 +536,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261215l"></script>
+<script type="module" src="js/main.js?v=20261215m"></script>
 </body>
 </html>

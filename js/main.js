@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215l';
-import { makeStory } from './story.js?v=20261215l';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215l';
+import * as G from './core.js?v=20261215m';
+import { makeStory } from './story.js?v=20261215m';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215m';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1655,7 +1655,7 @@ const LOBBY_ICON = {
   seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
 };
 const LOBBY_SAY = {
-  feathers: [['ai', '羽毛 140 根。先收著，之後列印東西用得到。']],
+  feathers: [['ai', '羽毛 ' + G.LOBBY_FEATHERS + ' 根。先收著，之後列印東西用得到。']],
   blueprint: [['ai', '一張設計圖，「暖暖點心盤」？我先傳到設計室。']],
   moon: [['ai', '這管基因……不是地球的。灰銀色，像月光一樣。'], ['ai', '是誰留在這裡的呢？先叫它「月塵」好了。']],
   seed: [['ai', '種子 3 顆。船上還沒地方種，我先幫你收好。']],
@@ -1837,6 +1837,8 @@ async function stClean() {
   }
   await ST.talk([['ai', '出發了，小管家會去接牠。到了之後，牠就住在這裡囉。']]);
 }
+// 12-15 湯圓芽在溫泉：盤旋 40 秒 → 趴在石頭上午睡 30 秒，輪流（淡入淡出）
+{ let napping = false; const napLoop = () => { napping = !napping; $('alien').classList.toggle('nap', napping); setTimeout(napLoop, napping ? 30000 : 40000); }; setTimeout(napLoop, 40000); }
 $('alien').onclick = e => { e.stopPropagation(); showCard('<b>湯圓芽</b><small>頭上長著嫩芽的小傢伙，最喜歡泡溫泉和唱歌。以前和太空站的人是好朋友。</small>', 'alien'); };
 for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); slotCard(+s.dataset.slot); };
 function slotCard(i) {
@@ -1869,14 +1871,14 @@ function renderPlanet() {
     im.onclick = e => { e.stopPropagation(); slotCard(i); };   // 12-15 走查：盤子的圖蓋住空位，點盤子也要打開小卡
     pLayer.append(im);
   });
-  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; const a = svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 96, y: y - 52, width: 50, height: 57, class: 'p-alien' + (trapState ? ' shiver' : ''), role: 'button' });
+  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; const a = svgEl('image', { href: 'art/alien-spirit.webp', x: x - 112, y: y - 50, width: 76, height: 53, class: 'p-alien' + (trapState ? ' shiver' : ''), role: 'button' });
     a.onclick = e => { e.stopPropagation(); if (!G.alienCaught(state) && !trapState) trapState = 'drop'; }; pLayer.append(a);
     if (trapState) { const g = svgEl('g', { class: 'p-basket' + (trapState === 'up' ? ' up' : '') }); g.innerHTML = BASKET(x - 109, y + 6); pLayer.append(g); } }
   // 點心盤旁唱歌的玄鳳（湯圓芽被歌聲引來）
   const singAt = r.singer != null && !r.trapped ? r.slots.findIndex(x => x && x.id === 'teacup') : -1;
   if (singAt >= 0 && tielArt) { const [x, y] = SLOT_XY[singAt]; pLayer.append(singerEl(x + 44, y + 4)); }
   if (sing && tielArt && tielBird()) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(); const x = (bb && bb.width ? bb.x : 640) + (m ? m.matrix.e : 0), y = (bb && bb.height ? bb.y + bb.height : 457) + (m ? m.matrix.f : 0); pLayer.append(singerEl(x + 52, y)); }
-  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
+  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-spirit.webp', x: x - 10, y: y - 44, width: 60, height: 42, class: 'p-alien sing' })); }
   r.drops.forEach((d, k) => {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
@@ -2325,7 +2327,7 @@ async function stWindow() {
   }
   const room = document.querySelector('#lobby .lb-room'), dark = room.querySelector('.lb-dark');
   const g = svgEl('g', { class: 'lb-peek', 'clip-path': 'url(#lbB3c0)' });
-  g.innerHTML = '<g class="pk-body"><image href="art/alien-tangyuan.webp" x="150" y="318" width="74" height="84"/><g class="pk-bat" transform="translate(214 352) rotate(18)">' + PART_ICON.battery.replace('<svg', '<svg width="26" height="26"') + '</g></g>';
+  g.innerHTML = '<g class="pk-body"><image href="art/alien-spirit.webp" x="138" y="336" width="100" height="70"/><g class="pk-bat" transform="translate(214 352) rotate(18)">' + PART_ICON.battery.replace('<svg', '<svg width="26" height="26"') + '</g></g>';
   room.insertBefore(g, dark);
   await ST.wait(1400);
   await ST.talk([['ai', '窗外……有東西在看我們。']]);
@@ -2355,10 +2357,10 @@ function repairNudge() {
   }
   if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
   if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '跟地球的基因配配看，說不定會孵出新的鳥。']]);
-  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛有 40 根了，可以印太陽能板支架。在設計室的「特殊」。']]);
+  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了，先印太陽能板支架（40 根）。在設計室的「特殊」。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛有 100 根了，圓頂玻璃片也能印了。']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['me', '謝謝你，湯圓芽。']]);
-  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了，開始充電。電力會一格一格回來。']]);
+  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了，開始充電。電力會一格一格回來。'], ['ai', '充電要幾分鐘。要不要回培育室，用暖芽配配看？說不定會孵出新的鳥。']]);
   if (!f.power && lv === 1 && view === 'planet') { state.story.named = 1; renderDock(); renderPlanet();
     const lines = [['ai', '成功了！這裡不再是廢棄太空站了。'], ['ai', '資料庫也連上了……找到了，這顆星球叫做「叢林星」。'], ['me', '叢林星……很適合呢。']];
     if (G.singing(state, now())) lines.push(...[['me', '你聽，溫泉冒煙了……湯圓芽在門口唱歌。'], ['ai', '是日誌上那首吧。……今天的日誌，我也來記一筆：\n・「○月○日，晴。和湯圓芽、玄鳳一起唱歌。」']]);

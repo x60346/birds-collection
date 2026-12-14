@@ -310,7 +310,8 @@ export const PARTS = {
   stand: { name: '太陽能板支架', intro: '把倒下的太陽能板撐起來。', price: 40, fix: 'panel' },
   glass: { name: '圓頂玻璃片', intro: '補上圓頂裂開的洞，雨就不會漏進去。', price: 100, fix: 'dome' },
 };
-export const REPAIR_T = { first: 4 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 12 * MIN, song: 1 * MIN, giftAt: 3 };   // song＝通電後湯圓芽在門口唱歌多久（唱歌時不會去喝茶）
+export const REPAIR_T = { first: 1 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 5 * MIN,   // 12-15 使用者：前 30 分鐘不要等超過 5 分鐘（first＝玄鳳唱歌後湯圓芽多久來、charge＝充電）
+  song: 1 * MIN, giftAt: 3 };   // song＝通電後湯圓芽在門口唱歌多久（唱歌時不會去喝茶）
 export const PLANET_SLOTS = 3;
 const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null, singer: null, trapped: false });
 // 12-15 第三版：湯圓芽第一次要「點心盤＋玄鳳唱歌」才會偷偷來，來了就一直吃到被陷阱抓住（trapAlien）；舊存檔來玩過的照舊
@@ -319,7 +320,7 @@ const lured = r => caught(r) || r.singer != null;
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
 // 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
 export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
-export const LOBBY_FEATHERS = 140;   // 12-15：剛好夠印太陽能板支架（40）＋圓頂玻璃片（100），先修這兩個
+export const LOBBY_FEATHERS = 260;   // 12-15：剛好夠印太陽能板支架（40）＋圓頂玻璃片（100）＋暖暖點心盤（120），不用等鳥鳥掉羽毛
 export const LOBBY_SEEDS = 3;
 export const lobbyDone = s => !!(s.repair && s.repair.scanned);
 export function pickLobby(s, k) {
