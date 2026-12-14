@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215h';
-import { makeStory } from './story.js?v=20261215h';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215h';
+import * as G from './core.js?v=20261215i';
+import { makeStory } from './story.js?v=20261215i';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215i';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1270,9 +1270,9 @@ function renderPad() {
   } else if (shopTab === 'part') {
     const p = G.PARTS[key], got = rp().parts[key] || rp().fixed[p.fix];
     real = PART_ICON[key].replace('<svg', '<svg width="104" height="104"');
-    $('padName').textContent = p.name; $('padOwn').textContent = got ? (rp().fixed[p.fix] ? '已經裝上了' : '印好了，到叢林星的太空站裝上') : p.intro;
+    $('padName').textContent = p.name; $('padOwn').textContent = got ? (rp().fixed[p.fix] ? '已經裝上了' : '印好了，到星球上的太空站裝上') : p.intro;
     $('padDwg').textContent = 'PART-' + String(Object.keys(G.PARTS).indexOf(key) + 1).padStart(3, '0') + ' · 太空站零件';
-    if (!got) buy.append(buyBtn('p:' + key, p.price, print(() => { const r = G.buyPart(state, key); if (r.ok) toast('印好了' + p.name + '，到叢林星的太空站裝上'); return r; })));
+    if (!got) buy.append(buyBtn('p:' + key, p.price, print(() => { const r = G.buyPart(state, key); if (r.ok) toast('印好了' + p.name + '，到星球上的太空站裝上'); return r; })));
   } else {
     const p = G.cabinPrice(state);
     real = CABIN_ICON(104);
@@ -1525,13 +1525,18 @@ function shipAt() {
   const k = Math.min(1, (now() - tr.startAt) / (tr.arriveAt - tr.startAt));   // 慢慢飛過去（12-13 使用者：沒有道具不能躍遷）
   return { x: SHIP_HOME.x + (end.x - SHIP_HOME.x) * k, y: SHIP_HOME.y + (end.y - SHIP_HOME.y) * k };
 }
+// 12-15 使用者：星球一開始名字是亂碼，太空站通電、資料庫恢復後才知道叫「叢林星」
+const named = () => !!(state.story.named || state.open.station);
+const pName = id => named() || id !== 'jungle' ? G.PLANETS[id].name : '▓▒░▒▓';
+const pIntro = id => named() || id !== 'jungle' ? G.PLANETS[id].intro : '資料毀損。讀得到的只有：溫暖、潮濕、大片綠色。';
 function renderDock() {
   const p = PLANETS.find(q => q.id === docked);
   const tr = state.travel, to = tr && PLANETS.find(q => q.id === tr.to);
-  $('dockTx').textContent = to ? '航行中・' + fmtClock(tr.arriveAt - now()) : p ? '停靠中・' + p.name : '漂流中';
+  $('dockTx').textContent = to ? '航行中・' + fmtClock(tr.arriveAt - now()) : p ? '停靠中・' + pName(p.id) : '漂流中';
   $('dockPill').classList.toggle('adrift', !p);
-  $('driftTx').textContent = to ? 'CRUISING · 前往' + to.name : 'DRIFTING · 宇宙漂流中';
+  $('driftTx').textContent = to ? 'CRUISING · 前往' + pName(to.id) : 'DRIFTING · 宇宙漂流中';
   $('outBtn').classList.toggle('off', !p);
+  $('planetTag').textContent = named() ? 'JUNGLE' : '#▒▓?▒';   // 名字還不知道：星球上的牌子也是亂碼
   $('bridge').classList.toggle('docked', !!p);
 }
 function renderBridge() {
@@ -1541,7 +1546,7 @@ function renderBridge() {
     const b = document.createElement('button');
     b.className = 'pbtn' + (p.big ? ' big' : '') + (p.id === mapSel ? ' on' : '');
     b.style.left = p.x + '%'; b.style.top = p.y + '%';
-    b.innerHTML = p.name ? `<span class="pl ${p.id}"></span><small>${p.name}</small>` : `<span class="pl unknown"></span>${UNK}<small>???</small>`;
+    b.innerHTML = p.name ? `<span class="pl ${p.id}"></span><small>${pName(p.id)}</small>` : `<span class="pl unknown"></span>${UNK}<small>???</small>`;
     b.onclick = () => { if (state.travel) return; mapSel = p.id; renderBridge(); };
     field.appendChild(b);
   }
@@ -1551,8 +1556,8 @@ function renderBridge() {
   r.setAttribute('x1', s.x); r.setAttribute('y1', s.y); r.setAttribute('x2', on ? sel.x : s.x); r.setAttribute('y2', on ? sel.y : s.y);
   const card = $('pcard');
   if (!sel.name) card.innerHTML = `<span class="txt"><b>未知星球</b><small>訊號太弱，還看不清楚。</small></span><button class="go" disabled>還沒有座標</button>`;
-  else if (state.travel) card.innerHTML = `<span class="txt"><b>${sel.name}</b><small>${sel.intro}</small></span><button class="go" id="goBtn" disabled>航行中 ${fmtClock(state.travel.arriveAt - now())}</button>`;
-  else card.innerHTML = `<span class="txt"><b>${sel.name}</b><small>${sel.intro}</small></span><button class="go" id="goBtn">${docked === sel.id ? '外出' : '前往'}</button>`;
+  else if (state.travel) card.innerHTML = `<span class="txt"><b>${pName(sel.id)}</b><small>${pIntro(sel.id)}</small></span><button class="go" id="goBtn" disabled>航行中 ${fmtClock(state.travel.arriveAt - now())}</button>`;
+  else card.innerHTML = `<span class="txt"><b>${pName(sel.id)}</b><small>${pIntro(sel.id)}</small></span><button class="go" id="goBtn">${docked === sel.id ? '外出' : '前往'}</button>`;
   const go = $('goBtn'); if (go) go.onclick = () => docked === sel.id ? goOut() : jumpTo(sel);
   renderDock();
 }
@@ -1564,7 +1569,7 @@ function jumpTo(p) {
 // 每秒：飛的時候更新星圖和上面的倒數；到了就停靠
 function flightTick() {
   if (!state.travel) return;
-  if (G.landCheck(state, now())) { docked = state.docked; save(); if (G.isOpen(state, 'out')) toast('停靠在' + G.PLANETS[docked].name + '了！按「外出」就能下去走走'); }
+  if (G.landCheck(state, now())) { docked = state.docked; save(); if (G.isOpen(state, 'out')) toast('停靠在' + pName(docked) + '了！按「外出」就能下去走走'); }
   if (view === 'bridge') renderBridge(); else renderDock();
 }
 setInterval(flightTick, 1000);
@@ -1597,8 +1602,11 @@ const PART_ICON = {
 const FIXES = [
   { fix: 'panel', part: 'stand', name: '太陽能板', bad: '倒在地上', how: () => '設計室列印「' + G.PARTS.stand.name + '」' },
   { fix: 'dome', part: 'glass', name: '圓頂', bad: '破了一個洞', how: () => '設計室列印「' + G.PARTS.glass.name + '」' },
-  { fix: 'battery', part: 'battery', name: '主電池', bad: '不見了', how: () => '湯圓芽好像知道在哪⋯' },
+  { fix: 'battery', part: 'battery', name: '主電池', bad: '不見了', how: () => met() ? '被湯圓芽帶走了，用溫溫的東西引牠過來⋯' : '下落不明⋯' },
 ];
+// 湯圓芽見過了沒（12-15：剛到星球時不在，修好太陽能板和圓頂後才在大廳窗外出現；舊存檔玩過茶杯的也算）
+const needPeek = () => { const r = rp(); return !!(r.fixed.panel && r.fixed.dome && !r.fixed.battery && !met()); };
+const met = () => !!(state.story.r9 && (state.story.r9.window || state.story.r9.teacup)) || rp().visits > 0;
 const fixCount = () => FIXES.filter(f => rp().fixed[f.fix]).length;
 let pcard = null;   // 小卡現在顯示什麼：'station'、'alien'、'slot:0' …；時間到會自己更新
 function showCard(html, key) { pcard = key; $('pinfo').innerHTML = html; $('pinfo').classList.add('show'); }
@@ -1625,6 +1633,7 @@ $('pinfo').addEventListener('click', e => {
 $('station').onclick = e => {
   e.stopPropagation();
   if (!G.lobbyDone(state)) { hideCard(); openLobby(); return; }   // 第 8 段：先進破大廳撿東西，撿完才掃描出修理清單
+  if (needPeek()) { hideCard(); openLobby(); return; }   // 12-15：修好太陽能板和圓頂 → 進大廳看到窗外的湯圓芽
   if (G.chargeLevel(state, now()) === 1) { hideCard(); openStation(); return; }   // 第 10 段：通電後＝乾淨大廳（太空站房間）
   stationCard();
 };
@@ -1637,12 +1646,13 @@ const LOBBY_ICON = {
   seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
 };
 const LOBBY_SAY = {
-  feathers: [['ai', '回收羽毛：120 根。'], ['ai', '足夠列印一個茶杯。不多不少。']],
+  feathers: [['ai', '回收羽毛：140 根。'], ['ai', '足夠列印太陽能板支架和圓頂玻璃片。不多不少。']],
   blueprint: [['ai', '取得設計圖：茶杯食盆。'], ['ai', '已同步到設計室，可以列印。']],
   moon: [['ai', '偵測到基因樣本。'], ['ai', '比對結果：不屬於地球。來源：不明。'], ['ai', '灰銀色，反光近似月光。暫定名稱：「月塵」。已存進培育室。']],
   seed: [['ai', '取得種子：3 顆。'], ['ai', '船上沒有栽種設施。由我先保管。']],
 };
 let lobbyTalking = false;
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('.lb-peek'); if (g) g.classList.add('run'); });
 async function openLobby() {
   $('lobby').hidden = false; renderLobby();
   if (state.lobby && Object.keys(state.lobby).length) return;
@@ -1675,8 +1685,7 @@ async function pickLobbyItem(k, b) {
     G.scanStation(state); save();
     lb.hidden = true; renderPlanet(); stationCard();
     lobbyTalking = false;
-    if (!storyBusy) { storyBusy = true; stTeacup().finally(() => storyBusy = false); }
-    return;
+    return;   // 12-15：先修太陽能板和圓頂（repairNudge 提醒），湯圓芽之後才出現
   }
   lobbyTalking = false;
 }
@@ -1825,6 +1834,7 @@ function slotCard(i) {
   const it = rp().slots[i];
   if (it) return showCard(`<b>${G.FURNITURE[it.id].name}</b><small>放在這裡，溫溫的茶香會把湯圓芽引過來。</small><div class="fx-acts"><button class="fx-btn ghost" data-take="${i}">收回</button></div>`, 'slot:' + i);
   const n = G.planetSpare(state, 'teacup');
+  if (!met()) return showCard('<b>空位</b><small>一塊平平的空地。</small>', 'slot:' + i);
   showCard(`<b>空位</b><small>放溫溫的東西，湯圓芽就會過來玩。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}">放茶杯食盆（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">沒有茶杯食盆，去設計室列印</button>'}</div>`, 'slot:' + i);
 }
 // 畫面：空位上的家具、來玩的湯圓芽、掉的東西、太空站修好的部分
@@ -1837,7 +1847,7 @@ function renderPlanet() {
   st.dataset.charge = lv == null ? 0 : Math.floor(lv * 5);
   const sing = G.singing(state, now());
   $('planet').classList.toggle('singing', sing);
-  $('alien').classList.toggle('away', !!r.visit || sing);
+  $('alien').classList.toggle('away', !!r.visit || sing || !met());
   $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/3';
   const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
   if (sig === pLayer.dataset.sig) return; pLayer.dataset.sig = sig;
@@ -1847,12 +1857,12 @@ function renderPlanet() {
     pLayer.append(svgEl('image', { href: ART.teacup.src, x: x - w / 2, y: y + 8 - h * .83, width: w, height: h, class: 'p-furn' }));
   });
   if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 96, y: y - 52, width: 50, height: 57, class: 'p-alien' })); }
-  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const x = bb && bb.width ? bb.x : 706, y = bb && bb.height ? bb.y + bb.height : 470; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
+  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-tangyuan.webp', x: x - 4, y: y - 46, width: 40, height: 46, class: 'p-alien sing' })); }
   r.drops.forEach((d, k) => {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
     g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
-      toast(res.kind === 'gene' ? '得到叢林星的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
     pLayer.append(g);
   });
 }
@@ -2052,11 +2062,7 @@ async function stPalms() {
   palEl = await showPalms();
   await ST.wait(1200);
   await ST.talk([['me', '好小，好可愛。'], ['me', '這是什麼鳥？'], ['ai', '比對資料庫：虎皮鸚鵡。來自太陽系第三顆行星「地球」。']]);
-  openSys('dex');
-  const stop = ST.coach($('navDex'), '', 'above', false);   // 只圈圖鑑，不放字（12-14：字和對話框疊在一起）
-  await ST.talk([['ai', '部分資料已寫入「圖鑑」，在下方。'], ['ai', '研究進度：未完成。樣本越多，越可能有新發現。']]);
-  stop();
-  setStep('print');
+  setStep('print');   // 12-15 使用者：圖鑑改到等第 2 顆蛋的時候才開（stDex）
 }
 // 第 5 段：沒有地方給牠休息 → 抖下羽毛 → 靈光一閃 → AI 帶去設計室印棚架
 async function stPrint() {
@@ -2149,8 +2155,37 @@ async function stSecond() {
       if (view !== 'lab') await ST.guide($('navLab'), '去培育室', () => view === 'lab');
       await ST.guide(() => document.querySelector('#lab .stage') || $('lab'), '', () => state.incubator || view !== 'lab', 'above', true, false);
     }
-    await ST.talk([['ai', '預計需要一段時間。'], ['ai', '等待期間，建議在船上走走。這項建議，我調高了優先度。']]);
+    await ST.talk([['ai', '預計需要一段時間。']]);
   }
+  setStep('dex');
+}
+// 12-15 使用者：等第 2 顆蛋有點久 → 這時開放圖鑑、帶玩家去看；離開圖鑑就遇到亂流（stQuake）
+async function stDex() {
+  openSys('dex');
+  if (view !== 'dex') {
+    await ST.talk([['ai', '等待期間，可以看看「圖鑑」。'], ['ai', '小虎皮的資料，已經寫進去了。']]);
+    await ST.guide($('navDex'), '看看圖鑑', () => view === 'dex');
+  }
+  await ST.wait(1200);
+  await ST.talk([['ai', '研究進度：未完成。樣本越多，越可能有新發現。']]);
+  await ST.until(() => view !== 'dex');
+  setStep('quake');
+}
+// 亂流：船晃好幾下 → 被附近星球的引力拉住 → 控制台 → 前往（星球名字資料毀損，通電後才知道叫叢林星）
+async function stQuake() {
+  if (G.isOpen(state, 'bridge')) { setStep('free'); return; }
+  await ST.wait(600);
+  const shake = () => { phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake'); };
+  shake(); await ST.wait(800); shake(); await ST.wait(700);
+  await ST.talk([['ai', '警告：遭遇亂流。'], ['me', '哇、哇！']]);
+  shake(); await ST.wait(800); phone.classList.remove('st-quake');
+  await ST.talk([['ai', '原因：船體被附近星球的引力牽引。'], ['ai', '距離很近，航行約 1 分鐘。建議：前往停靠，脫離亂流。'], ['ai', '下一步：到控制台確認。']]);
+  openSys('bridge');
+  await ST.guide($('navBridge'), '控制台', () => view === 'bridge');
+  mapSel = 'jungle'; renderBridge();
+  await ST.talk([['ai', '這是星圖。發亮的那顆，就是拉住我們的星球。'], ['ai', '名稱：資料毀損，無法讀取。']]);
+  await ST.guide(() => $('goBtn'), '按「前往」', () => state.travel || state.docked, 'above');
+  await ST.talk([['ai', '航線確認。約 1 分鐘後抵達。'], ['ai', '航行期間，可以去看看鳥鳥。抵達時，我會通知你。']]);
   setStep('free');
 }
 // 第 6 段：自己玩。第 2 隻鳥 → 船員名單；第 3 隻鳥 → AI 想換造型（開關燈在第一次天黑，見 applyLight）
@@ -2160,12 +2195,12 @@ function storyFree() {
   if (!at('free') || storyBusy) return;
   const say = (k, lines) => { storyBusy = true; openSys(k); ST.talk(lines).then(() => storyBusy = false); };
   if (state.birds.length >= 2 && !G.isOpen(state, 'roster')) say('roster', [['ai', '船上鳥鳥的資料，已顯示在牆上的螢幕。'], ['ai', '點螢幕即可查看。船艙上限：12 隻。']]);
-  else if (G.isOpen(state, 'roster') && !G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stPlanet().finally(() => storyBusy = false); }
+  else if (!G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stQuake().finally(() => storyBusy = false); }
   else if (state.docked && !G.isOpen(state, 'out')) { storyBusy = true; stArrive().finally(() => storyBusy = false); }
   else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '申請：我也想試試其他外型。'], ['ai', '點我，可以幫我選造型。']]);
   else repairNudge();
 }
-async function stPlanet() {
+async function stPlanetOld() {   // 12-15 改成 stQuake，留著備查
   phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake'); setTimeout(() => phone.classList.remove('st-quake'), 700);   // 船晃一下
   await ST.wait(900);
   await ST.talk([['ai', '注意：雷達偵測到反應。'], ['ai', '附近有一顆星球。距離很近，航行約 1 分鐘。'], ['ai', '下一步：到控制台確認。']]);
@@ -2183,15 +2218,16 @@ async function stArrive() {
   else { if (view !== 'room') showView('room'); await ST.guide($('outBtn'), '下去看看', () => view === 'planet', 'above'); }
 }
 // ---------- 第 9 段：修太空站（新手劇情.md 31～35，沿用原本的修理做法）----------
-// 羽毛只撿到 120 根，剛好印茶杯：所以先放茶杯引湯圓芽，支架（40）、玻璃片（100）等鳥鳥的羽毛存夠了再提醒
+// 12-15：大廳 140 根先修太陽能板和圓頂 → 湯圓芽窗外逃跑（stWindow）→ 這裡教印茶杯、放空地（羽毛靠鳥鳥存）
 const r9 = () => state.story.r9 || (state.story.r9 = {});
 async function stTeacup() {
   if (r9().teacup) return;
   const placed = () => rp().slots.some(x => x && x.id === 'teacup');
   if (!placed()) {
-    await ST.talk([['ai', '撿到的羽毛，可以先列印一個茶杯。'], ['ai', '放在外面的空地，也許能吸引當地生物。']]);
+    // 12-15：建議茶杯的話在 stWindow 說過了；羽毛不夠只提醒一次（teacupWait）
     if (!(G.planetSpare(state, 'teacup') > 0)) {
-      if (state.feathers < G.FURNITURE.teacup.price) { await ST.talk([['ai', '羽毛不足。存到 120 根即可列印。']]); return; }
+      if (state.feathers < G.FURNITURE.teacup.price) { if (!r9().teacupWait) { r9().teacupWait = 1; save(); await ST.talk([['ai', '列印茶杯需要 120 根羽毛。'], ['ai', '鳥鳥玩完會留下羽毛。存夠了，我會提醒你。']]); } return; }
+      if (r9().teacupWait === 1) { r9().teacupWait = 2; save(); await ST.talk([['ai', '羽毛：120 根。可以列印茶杯了。']]); }
       await ST.guide($('navShop'), '去設計室', () => view === 'shop');
       shopTab = 'furn'; shopSel.furn = 'teacup'; renderShop();
       while (!(G.planetSpare(state, 'teacup') > 0)) {
@@ -2207,9 +2243,30 @@ async function stTeacup() {
       if (!$('pinfo').querySelector('[data-put]')) await ST.guide(() => document.querySelector('.pslot'), '點空地', () => !!$('pinfo').querySelector('[data-put]') || view !== 'planet', 'above', false);
       if ($('pinfo').querySelector('[data-put]')) await ST.guide(() => $('pinfo').querySelector('[data-put]'), '放茶杯', () => placed() || !$('pinfo').querySelector('[data-put]'), 'above', false);
     }
-    await ST.talk([['ai', '茶杯已放置。溫度適中。等待訪客。'], ['me', '太陽能板和圓頂呢？'], ['ai', '零件需要用羽毛列印。羽毛足夠時，我會提醒你。']]);
+    await ST.talk([['ai', '茶杯已放置。等待訪客。']]);
   }
   r9().teacup = 1; save();
+}
+// 12-15 使用者：太陽能板和圓頂修好 → 湯圓芽出現在大廳窗外 → 玩家靠近窗戶 → 逃跑，帶著像電池的東西 → AI 建議用牠喜歡的東西吸引
+async function stWindow() {
+  if ($('lobby').hidden) {
+    await ST.talk([['ai', '太空站內部：偵測到動靜。']]);
+    await ST.guide($('station'), '進去看看', () => !$('lobby').hidden || view !== 'planet', 'above', false);
+    if ($('lobby').hidden) return;
+  }
+  const room = document.querySelector('#lobby .lb-room'), dark = room.querySelector('.lb-dark');
+  const g = svgEl('g', { class: 'lb-peek', 'clip-path': 'url(#lbB3c0)' });
+  g.innerHTML = '<g class="pk-body"><image href="art/alien-tangyuan.webp" x="150" y="318" width="74" height="84"/><g class="pk-bat" transform="translate(214 352) rotate(18)">' + PART_ICON.battery.replace('<svg', '<svg width="26" height="26"') + '</g></g>';
+  room.insertBefore(g, dark);
+  await ST.wait(1400);
+  await ST.talk([['ai', '窗外：偵測到生物反應。']]);
+  await ST.guide(g, '靠近窗戶看看', () => g.classList.contains('run') || $('lobby').hidden, 'above', false);
+  g.classList.add('run');
+  await ST.wait(1300); g.remove();
+  await ST.talk([['me', '啊，跑掉了。'], ['ai', '剛才的生物，帶著一個東西。形狀：類似電池。'], ['me', '是太空站的主電池嗎？'], ['ai', '可能性：高。'],
+    ['ai', '建議：用牠喜歡的東西吸引牠。'], ['me', '牠喜歡什麼呢？'], ['ai', '牠剛才從溫泉的方向過來。推測：喜歡溫溫的東西。'], ['ai', '設計室有茶杯食盆的設計圖。可以試試。']]);
+  r9().window = 1; save();
+  $('lobby').hidden = true; renderPlanet();   // 破大廳沒有出口鈕：說完回到星球
 }
 // 修理途中的提醒：每件事只說一次（state.story.r9）
 function repairNudge() {
@@ -2217,20 +2274,24 @@ function repairNudge() {
   const f = r9(), R = rp(), lv = G.chargeLevel(state, now());
   const once = (k, lines) => { f[k] = 1; save(); storyBusy = true; ST.talk(lines).then(() => storyBusy = false); };
   const calm = view === 'room' || view === 'planet' || view === 'lab';
-  if (!f.teacup) { if (view === 'room' || view === 'planet') { storyBusy = true; stTeacup().finally(() => storyBusy = false); } return; }
-  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。分析結果：叢林星的基因「暖芽」。'], ['ai', '和地球基因組合，也許能孵出新的鳥。']]);
+  if (!f.window && R.fixed.panel && R.fixed.dome) {
+    if (met() || R.fixed.battery) { f.window = 1; save(); }   // 舊存檔已經認識湯圓芽
+    else { if (view === 'planet') { storyBusy = true; stWindow().finally(() => storyBusy = false); } return; }
+  }
+  if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
+  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。分析結果：這顆星球的基因。暫定名稱：「暖芽」。'], ['ai', '和地球基因組合，也許能孵出新的鳥。']]);
   if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛：40 根。'], ['ai', '已足夠列印太陽能板支架。在設計室的「太空站零件」。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛：100 根。'], ['ai', '已足夠列印圓頂玻璃片。']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['ai', '確認：主電池。保管者：湯圓芽。'], ['me', '謝謝你，湯圓芽。']]);
   if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三處修理完成。開始充電。'], ['ai', '電力會一格一格恢復。充滿需要一點時間。']]);
-  if (!f.power && lv === 1 && view === 'planet') return once('power', [['ai', '供電恢復。這裡，不再是廢棄太空站了。'], ['me', '燈亮起來了，湯圓芽在門口唱歌呢。']]);
+  if (!f.power && lv === 1 && view === 'planet') { state.story.named = 1; renderDock(); return once('power', [['ai', '供電恢復。這裡，不再是廢棄太空站了。'], ['me', '燈亮起來了，湯圓芽在門口唱歌呢。'], ['ai', '太空站資料庫：重新連線。'], ['ai', '這顆星球的登錄名稱：「叢林星」。'], ['me', '叢林星……很適合呢。']]); }
   if (f.power && !state.open.station && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
     storyBusy = true;
     ST.guide($('station'), '進去看看', () => !$('lobby').hidden || view !== 'planet', 'above', false).then(() => storyBusy = false);
   }
 }
 setInterval(storyFree, 1500);
-const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit, second: stSecond };
+const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit, second: stSecond, dex: stDex, quake: stQuake };
 async function runStory() {
   applyGates();
   if (!at('lab') && view !== 'room') showView('room');

@@ -316,7 +316,7 @@ const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
 // 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
 export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
-export const LOBBY_FEATHERS = 120;   // 剛好夠印一個茶杯
+export const LOBBY_FEATHERS = 140;   // 12-15：剛好夠印太陽能板支架（40）＋圓頂玻璃片（100），先修這兩個
 export const LOBBY_SEEDS = 3;
 export const lobbyDone = s => !!(s.repair && s.repair.scanned);
 export function pickLobby(s, k) {

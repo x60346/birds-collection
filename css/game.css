@@ -1096,6 +1096,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pslot { cursor: pointer; }
 .pslot ellipse { fill: rgba(255,255,255,.45); stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; animation: slotpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+/* 叢林星前景：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
+.j-fg { pointer-events: none; }
+.j-fg image { transform-box: fill-box; }
+.fg-tree { transform-origin: 31% 100%; animation: fgSway 6s ease-in-out infinite; }
+.fg-leaves { transform-origin: 50% 100%; animation: fgSway 4.6s ease-in-out -1s infinite; }
+.fg-vine { transform-origin: 50% 0; animation: fgSwing 5s ease-in-out infinite; }
+.fg-vine.b { animation-duration: 6.2s; animation-delay: -2s; }
+@keyframes fgSway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes fgSwing { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-3deg); } }
 .fireflies circle { animation: firefly 6s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff6b0); }
 .fireflies circle:nth-child(2) { animation-delay: -2s; } .fireflies circle:nth-child(3) { animation-delay: -4s; } .fireflies circle:nth-child(4) { animation-delay: -1s; } .fireflies circle:nth-child(5) { animation-delay: -3s; }
 @keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: .3; } 50% { transform: translate(14px, -18px); opacity: 1; } }
@@ -1108,16 +1117,19 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pinfo b { font-size: 15px; font-weight: 900; color: var(--navy); }
 .pinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
 /* 太空站修理的各階段：JS 在 g#station 上加 class（fix-panel／fix-dome／charging／powered／scanning）和 data-charge="0".."5" */
-.station .st-panel-new, .station .st-patch, .station .st-light, .station .st-rings, .station .st-meter, .station .st-scan { display: none; }
+.station .st-fixed, .station .st-lit, .station .st-panel-new, .station .st-patch, .station .st-light, .station .st-rings, .station .st-meter, .station .st-scan { display: none; }
 .station.fix-panel .st-panel-old { display: none; }
 .station.fix-panel .st-panel-new { display: inline; }
 .station.fix-dome .st-crack { display: none; }
 .station.fix-dome .st-patch { display: inline; }
+.station.fix-dome .st-broken { display: none; } .station.fix-dome .st-fixed { display: inline; }
+.station.powered .st-fixed { display: none; } .station.powered .st-lit { display: inline; }
 .station.charging .st-meter, .station.powered .st-meter { display: inline; }
 #station[data-charge="1"] .seg:nth-child(-n+1), #station[data-charge="2"] .seg:nth-child(-n+2), #station[data-charge="3"] .seg:nth-child(-n+3),
 #station[data-charge="4"] .seg:nth-child(-n+4), #station[data-charge="5"] .seg, .station.powered .seg { fill: #7ff0dc; }
 .station.powered .st-light, .station.powered .st-rings { display: inline; }
-.station.powered .st-light { filter: drop-shadow(0 0 3px #ffe59a); }
+.station.powered .st-light { opacity: .7; animation: stGlow 3s ease-in-out infinite; }
+@keyframes stGlow { 50% { opacity: .4; } }
 .station.powered .dead { fill: #ffd9a8; stroke: #c06a86; animation: stBeacon 1.4s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffe59a); }
 @keyframes stBeacon { 50% { fill: #ffd0dc; opacity: .55; } }
 .station .st-rings circle { transform-box: fill-box; transform-origin: center; animation: stRing 2s ease-out infinite; opacity: 0; }
@@ -1214,6 +1226,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 
 /* ---------- 第 8 段：廢棄太空站的破大廳（12-14，暫代圖） ---------- */
 .lobby { position: absolute; inset: 0; z-index: 20; background: #2b2a4f; animation: fade .5s; }
+/* 12-15 湯圓芽從大廳窗外探頭（帶著像電池的東西），點窗戶就往右跑掉 */
+.lb-peek { cursor: pointer; pointer-events: auto; }
+.lb-peek .pk-body { animation: pkUp 1.2s ease-out both; }
+.lb-peek.run .pk-body { animation: pkRun 1.1s ease-in forwards; }
+@keyframes pkUp { from { transform: translateY(70px); } 60% { transform: translateY(-4px); } to { transform: none; } }
+@keyframes pkRun { 0% { transform: none; } 15% { transform: translate(-4px, -10px); } to { transform: translate(170px, -20px); opacity: 0; } }
 .lobby[hidden] { display: none; }
 .lb-room { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lb-spark { animation: stPulse 1.4s ease-in-out infinite; }
