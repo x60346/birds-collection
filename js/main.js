@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215f';
-import { makeStory } from './story.js?v=20261215f';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215f';
+import * as G from './core.js?v=20261215h';
+import { makeStory } from './story.js?v=20261215h';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215h';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -292,8 +292,9 @@ function perchPoint(furnitureUid, spot) {
   return { x: g.X(p.ix), y: g.Y(p.iy), w: p.w, faceR, flip: m < 0, play: p.play, fuid: f.uid,
     walk: p.walk && p.walk.map(P), leap: p.leap, nest: p.nest && p.nest.map(P), rungs: p.rungs && p.rungs.map(P), seeds: P(p.seeds), hangY: p.hang && g.Y(p.hang), bell: P(A.bell), pivot: P(A.pivot) };
 }
-// 羽毛掉的地方：家具左下（同一件家具的羽毛合成一堆）
-const dropSpotOf = furnitureUid => {
+// 羽毛的位置：12-15 使用者「留在鳥來過的地方，不要掉下去」→ 放在鳥站的位置（腳下）；同一件家具的羽毛合成一堆，放在第一支掉的那隻鳥的位置
+const dropSpotOf = (furnitureUid, spot) => {
+  const pp = perchPoint(furnitureUid, spot ?? 0); if (pp) return { left: pp.x - 40, top: pp.y - 58, on: true };
   const f = state.room.furniture.find(x => x.uid === furnitureUid), g = f && geo(f); if (!g) return null;
   return G.FURNITURE[f.id].place === 'wall' ? { left: (g.body.l + g.body.r) / 2 - 40, top: g.body.b - 4 } : { left: g.body.l - 10, top: g.body.b - 56 };
 };
@@ -583,19 +584,19 @@ setInterval(() => {
   }
 }, 100);
 
-// ---------- 羽毛（掉在家具旁；1～10 一支、11～20 兩支、21 以上三支） ----------
+// ---------- 羽毛（留在鳥站過的地方；1～10 一支、11～20 兩支、21 以上三支） ----------
 const pileOf = n => n <= 10 ? 'f1' : n <= 20 ? 'f2' : 'f3';
 function renderDrops() {
   const groups = new Map();
-  for (const d of state.drops) { const g = groups.get(d.furnitureUid) || { n: 0, uids: [] }; g.n += d.feathers; g.uids.push(d.uid); groups.set(d.furnitureUid, g); }
+  for (const d of state.drops) { const g = groups.get(d.furnitureUid) || { n: 0, uids: [], spot: d.spot }; g.n += d.feathers; g.uids.push(d.uid); groups.set(d.furnitureUid, g); }
   const box = $('drops');
   for (const el of [...box.children]) if (!el.classList.contains('gone') && !groups.has(Number(el.dataset.spot))) el.remove();
   for (const [spot, g] of groups) {
-    const at = dropSpotOf(spot); if (!at) continue;
+    const at = dropSpotOf(spot, g.spot); if (!at) continue;
     let el = box.querySelector(`[data-spot="${spot}"]:not(.gone)`);
     if (!el) {
       el = document.createElement('button'); el.className = 'fdrop'; el.dataset.spot = spot; el.setAttribute('aria-label', '收羽毛');
-      el.style.left = at.left + 'px'; el.style.top = at.top + 'px';
+      el.style.left = at.left + 'px'; el.style.top = at.top + 'px'; el.classList.toggle('onshelf', !!at.on);
       el.onclick = () => collect(el);
       box.append(el);
     }
@@ -1414,6 +1415,9 @@ function holoSpots() {
   return out;
 }
 // 指引「點 AI 小鳥」時，小鳥在畫面外（房間捲到另一邊）就把房間捲過去，不然被教學擋住捲不回來（12-14 手機）
+// 12-15 使用者：家具放在畫面外（或放好後滑走），劇情要看的東西看不到也點不到 → 不在畫面裡就把房間捲過去
+const showInRoom = el => { if (!el) return el; const k = phone.getBoundingClientRect().width / 390, r = el.getBoundingClientRect(), s = scroller.getBoundingClientRect(), w = scroller.clientWidth;
+  const cx = (r.left + r.width / 2 - s.left) / k; if (cx < 50 || cx > w - 50) scroller.scrollTo({ left: scroller.scrollLeft + cx - w / 2, behavior: 'smooth' }); return el; };
 const holoInView = () => { const sx = HB.x + 155 - scroller.scrollLeft; if (sx < 10 || sx > 320) scroller.scrollTo({ left: HB.x + 155 - 165, behavior: 'smooth' }); return holo; };
 const holoView = () => { const l = scroller.scrollLeft - 155; return { l: l + 20, r: l + 390 - 70 }; };
 const inView = p => { const v = holoView(); return p.x > v.l && p.x < v.r; };
@@ -2113,6 +2117,8 @@ async function stFood() {
 async function stVisit() {
   const b = state.birds[0], f = state.room.furniture[0];
   if (b && f && !state.drops.length && !state.visitors.some(v => v.birdUid === b.uid)) {   // 第一次一定馬上來
+    if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
+    showInRoom(elOf(f.uid)); await ST.wait(600);   // 先把棚架捲到畫面裡，才看得到鳥飛來
     const t = now();
     state.visitors.push({ uid: state.nextUid++, birdUid: b.uid, species: b.species, furnitureUid: f.uid, spot: 0, arrivedAt: t, leaveAt: t + 60 * 1000, favFurniture: false, favFood: false });
     save(); tick(false);
@@ -2122,9 +2128,10 @@ async function stVisit() {
   const v = b && state.visitors.find(x => x.birdUid === b.uid);   // 說完就飛走（12-14 使用者：不要讓玩家等）
   if (v) { v.leaveAt = Math.min(v.leaveAt, now() + 1200); save(); }
   const free = ST.lockAll();
-  await ST.until(() => state.drops.length > 0);
+  await ST.until(() => { if (v) showInRoom(elOf(v.furnitureUid)); return state.drops.length > 0; });
   free();
-  await ST.guide(() => $('drops').querySelector('.fdrop:not(.gone)'), '點羽毛撿起來', () => !state.drops.length);
+  if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
+  await ST.guide(() => showInRoom($('drops').querySelector('.fdrop:not(.gone)')), '點羽毛撿起來', () => !state.drops.length);
   await ST.talk([['ai', '羽毛用途：列印家具。']]);
   setStep('second');
 }
