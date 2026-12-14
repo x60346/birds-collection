@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215i';
-import { makeStory } from './story.js?v=20261215i';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215i';
+import * as G from './core.js?v=20261215j';
+import { makeStory } from './story.js?v=20261215j';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215j';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1541,14 +1541,13 @@ function renderDock() {
 }
 function renderBridge() {
   const field = $('smField');
-  field.querySelectorAll('.pbtn').forEach(b => b.remove());
+  // 星球按鈕只建一次，之後只改有變的地方（12-15：飛行中每秒重畫會讓選中星球的旋轉一直重來，看起來一跳一跳）
   for (const p of PLANETS) {
-    const b = document.createElement('button');
-    b.className = 'pbtn' + (p.big ? ' big' : '') + (p.id === mapSel ? ' on' : '');
-    b.style.left = p.x + '%'; b.style.top = p.y + '%';
-    b.innerHTML = p.name ? `<span class="pl ${p.id}"></span><small>${pName(p.id)}</small>` : `<span class="pl unknown"></span>${UNK}<small>???</small>`;
-    b.onclick = () => { if (state.travel) return; mapSel = p.id; renderBridge(); };
-    field.appendChild(b);
+    let b = field.querySelector(`.pbtn[data-id="${p.id}"]`);
+    if (!b) { b = document.createElement('button'); b.dataset.id = p.id; b.style.left = p.x + '%'; b.style.top = p.y + '%'; b.onclick = () => { if (state.travel) return; mapSel = p.id; renderBridge(); }; field.appendChild(b); }
+    const cls = 'pbtn' + (p.big ? ' big' : '') + (p.id === mapSel ? ' on' : ''); if (b.className !== cls) b.className = cls;
+    const html = p.name ? `<span class="pl ${p.id}"></span><small>${pName(p.id)}</small>` : `<span class="pl unknown"></span>${UNK}<small>???</small>`;
+    if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   }
   const s = shipAt(), sel = PLANETS.find(q => q.id === mapSel);
   $('smShip').style.left = s.x + '%'; $('smShip').style.top = s.y + '%';
