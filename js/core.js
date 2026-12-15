@@ -65,6 +65,8 @@ export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'f
 export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
 export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
 export const isOpen = (s, k) => !!s.open[k];
+// 太空站開門（第 10 段）：一定要同時記下開始算的時間，不然 simulateStation 會把經過的時間丟掉
+export function openStation(s, now) { s.open.station = 1; s.station.lastAt = now; }
 export const hasBlueprint = (s, id) => !!s.blueprints[id];
 // 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
 export const CABIN_STEP = 4, CABIN_MAX = 24;

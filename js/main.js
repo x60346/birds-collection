@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215p';
-import { makeStory } from './story.js?v=20261215p';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215p';
+import * as G from './core.js?v=20261215q';
+import { makeStory } from './story.js?v=20261215q';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215q';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -78,7 +78,7 @@ function birdPic(box, species, w, colors) {   // box 裡先放黑影；鳥畫好
   box.insertAdjacentHTML('afterbegin', PH_BIRD); const ph = box.firstElementChild;
   birdFrames(species, w, colors).then(fr => ph.replaceWith(cloneCanvas(fr.open, 'open'))).catch(() => {});
 }
-const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img class="thumb" src="${ART[id].src}" alt="" onload="this.classList.add('ok')" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;aspect-ratio:${ART[id].img.w}/${ART[id].img.h};object-fit:contain">` : '';
+const thumbOf = (id, w = 76, h = Math.round(w * 1.15)) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img class="thumb" src="${ART[id].src}" alt="" onload="this.classList.add('ok')" style="width:${w}px;max-height:${h}px;aspect-ratio:${ART[id].img.w}/${ART[id].img.h};object-fit:contain">` : '';
 
 // 進度清空（12-12、12-14 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
 const RESET_TAG = '20261214c', RESET_KEY = 'birds-collection-reset';
@@ -694,7 +694,7 @@ function renderTray() {
   for (const id of ids) {
     const place = G.FURNITURE[id].place, full = G.placedCount(state, place) >= G.ROOM_CAP[place];
     const c = document.createElement('div'); c.className = 'tcard' + (full ? ' off' : '');
-    c.innerHTML = `<span class="where w-${place}">${place === 'wall' ? '牆上' : '地上'}</span><span class="n">${G.spareFurniture(state, id)}</span><div class="pic">${thumbOf(id, 78)}</div><b>${G.FURNITURE[id].name}</b>`;
+    c.innerHTML = `<span class="where w-${place}">${place === 'wall' ? '牆上' : '地上'}</span><span class="n">${G.spareFurniture(state, id)}</span><div class="pic">${thumbOf(id, 78, 58)}</div><b>${G.FURNITURE[id].name}</b>`;
     c.onpointerdown = e => full ? toast((place === 'wall' ? '牆上' : '地上') + '已經放滿了') : startNew(e, id);
     box.append(c);
   }
@@ -861,8 +861,8 @@ function renderLab() {
   go.classList.toggle('ready', ready);
   go.textContent = inc ? (ready ? '孵化' : '孵化中') : '融合';
   go.disabled = inc ? !ready : !(a && b);
-  $('cabinN').textContent = state.birds.length + '/' + state.cabin; renderMonitor();
-  $('cabinBtn').classList.toggle('full', state.birds.length >= state.cabin);
+  $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
+  $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
   renderGenes();
 }
 for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };
@@ -924,7 +924,7 @@ let rosterTab = 'ship';
 const onShip = b => G.birdLoc(b) === 'ship';
 document.querySelectorAll('#rtabs button').forEach(k => k.onclick = () => { if (crewBusy) return; rosterTab = k.dataset.t; renderCrewList(); });
 function renderCrewList() {
-  const tabs = $('rtabs'), st = !!state.open.station; tabs.hidden = !st; if (!st) rosterTab = 'ship';
+  const tabs = $('rtabs'), st = !!G.isOpen(state, 'station'); tabs.hidden = !st; if (!st) rosterTab = 'ship';
   const nShip = state.birds.filter(onShip).length, nSt = state.birds.length - nShip;
   tabs.querySelectorAll('button').forEach(k => { k.classList.toggle('on', k.dataset.t === rosterTab); k.querySelector('i').textContent = k.dataset.t === 'ship' ? nShip : nSt; });
   $('rosterN').textContent = rosterTab === 'ship' ? G.shipCount(state) + ' / ' + state.cabin : G.stationCount(state) + ' / ' + G.STATION_CAP;
@@ -987,7 +987,7 @@ function renderCrewInfo() {
     <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}</div>
     <div class="facts">孵出來 ${fmtDate(b.bornAt)}・${here ? '正在房間玩' : loc === 'station' ? '住在太空站' : loc === 'pod' ? '在運輸艙，等你接上船' : loc === 'moving' ? (b.move.to === 'station' ? '運輸中・前往太空站' : '運輸中・回太空船') : '在艙房休息'}</div>
     <div class="chips"><i>喜歡</i>${redact(G.researchOf(state, b.species), 2, `<span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span>`, 9)}</div>
-    <div class="acts">${state.open.station ? `<button class="send move"${loc === 'moving' ? ' disabled' : ''}>${loc === 'station' ? '接回太空船' : loc === 'pod' ? '接上船' : loc === 'moving' ? '運輸中' : '送到太空站'}</button>` : ''}<button class="send away">送走</button></div>`;
+    <div class="acts">${G.isOpen(state, 'station') ? `<button class="send move"${loc === 'moving' ? ' disabled' : ''}>${loc === 'station' ? '接回太空船' : loc === 'pod' ? '接上船' : loc === 'moving' ? '運輸中' : '送到太空站'}</button>` : ''}<button class="send away">送走</button></div>`;
   const send = box.querySelector('.send.away'), mv = box.querySelector('.send.move');
   send.disabled = here || loc !== 'ship';
   if (mv) mv.onclick = () => { const r = loc === 'pod' ? G.boardBird(state, b.uid) : G.moveBird(state, b.uid, loc === 'station' ? 'ship' : 'station', now()); if (!r.ok) return toast(r.reason); save(); if (loc === 'pod') syncBirds(false); renderPodBtn(); rosterTab = onShip(b) ? 'ship' : 'station'; renderCrewList(); crewIdx = Math.max(0, crewList.indexOf(b)); if (crewBird) crewBird.el.classList.toggle('ghost-bird', !onShip(b)); renderCrewInfo(); renderMonitor(); renderStation(); toast(loc === 'pod' ? G.SPECIES[b.species].short + '上船了' : '運輸艙出發了，' + fmtMove(r.arriveAt - now()) + '後到'); };
@@ -1289,7 +1289,7 @@ function renderPad() {
   } else {
     const p = G.cabinPrice(state);
     real = CABIN_ICON(104);
-    left = [ico(ICO.crew(state.birds.length + '/' + state.cabin), `現在住 ${state.birds.length} 隻，最多 ${state.cabin} 隻`)];
+    left = [ico(ICO.crew(G.shipCount(state) + '/' + state.cabin), `現在住 ${G.shipCount(state)} 隻，最多 ${state.cabin} 隻`)];
     $('padName').textContent = '艙房擴建模組';
     $('padOwn').textContent = p !== null ? `多住 ${G.CABIN_STEP} 隻：${state.cabin} → ${state.cabin + G.CABIN_STEP}（最多 ${G.CABIN_MAX}）` : '已經擴建到最大了';
     $('padDwg').textContent = 'MOD-001 · SCALE 1:20';
@@ -1539,7 +1539,7 @@ function shipAt() {
   return { x: SHIP_HOME.x + (end.x - SHIP_HOME.x) * k, y: SHIP_HOME.y + (end.y - SHIP_HOME.y) * k };
 }
 // 12-15 使用者：星球一開始名字是亂碼，太空站通電、資料庫恢復後才知道叫「叢林星」
-const named = () => !!(state.story.named || state.open.station);
+const named = () => !!(state.story.named || G.isOpen(state, 'station'));
 const pName = id => named() || id !== 'jungle' ? G.PLANETS[id].name : '▓▒░▒▓';
 const pIntro = id => named() || id !== 'jungle' ? G.PLANETS[id].intro : '資料毀損。讀得到的只有：溫暖、潮濕、大片綠色。';
 function renderDock() {
@@ -1641,7 +1641,7 @@ function stationCard() {
     const act = done ? '<span class="fx-ok">修好了</span>' : have ? `<button class="fx-btn" data-fix="${f.fix}">裝上</button>` : f.part !== 'battery' ? '<button class="fx-btn ghost" data-go="shop">去列印</button>' : '';
     return `<div class="fx-row${done ? ' done' : ''}"><i class="fx-ic">${PART_ICON[f.part]}</i><span><b>${f.name}</b><small>${done ? '' : have ? '零件有了' : f.bad + '：' + f.how()}</small></span>${act}</div>`;
   }).join('');
-  showCard(`<b>廢棄太空站 · 修理 ${fixCount()}/3</b>${rows}`, 'station');
+  showCard(`<b>廢棄太空站 · 修理 ${fixCount()}/${FIXES.length}</b>${rows}`, 'station');
 }
 $('pinfo').addEventListener('click', e => {
   e.stopPropagation();
@@ -1735,7 +1735,7 @@ function openStation() {
   const lb = $('lobby'); lb.hidden = false; lb.classList.add('clean'); $('lbItems').hidden = true; $('sbRoom').hidden = false;
   $('sbCard').hidden = true; $('sbPick').hidden = true;
   renderStation();
-  if (!state.open.station && !cleanRunning) {   // 指引圈（storyBusy）收掉後再開始劇情
+  if (!G.isOpen(state, 'station') && !cleanRunning) {   // 指引圈（storyBusy）收掉後再開始劇情
     cleanRunning = true;
     ST.until(() => !storyBusy).then(() => { storyBusy = true; return stClean(); }).finally(() => { storyBusy = false; cleanRunning = false; });
   }
@@ -1760,7 +1760,7 @@ async function renderStation() {
   const live = stationBirds(), moving = state.birds.filter(b => b.move && b.move.to === 'station').length;
   $('sbN').innerHTML = SB_BIRD + '<b>' + live.length + '/' + G.STATION_CAP + '</b>' + (moving ? '<small>路上 ' + moving + '</small>' : '');
   const st = $('sbStash'), n = state.station.stash; st.hidden = !n; st.textContent = n;
-  $('sbSend').hidden = !state.open.station; $('sbWalk').classList.toggle('sleep', !state.open.station);
+  $('sbSend').hidden = !G.isOpen(state, 'station'); $('sbWalk').classList.toggle('sleep', !G.isOpen(state, 'station'));
   // 頭上載的鳥：每分鐘換一隻（只有 1 隻時也載，地上就空著）
   sbSeatUid = live.length ? live[Math.floor(now() / 60000) % live.length].uid : null;
   const box = $('sbBirds'), seat = $('sbSeat'), keep = new Set(live.map(b => b.uid));
@@ -1790,7 +1790,7 @@ function sbBotCard() {
     <div class="row">${n ? '<button class="fx-btn" data-sb="take">領取</button>' : ''}<button class="fx-btn ghost" data-sb="close">關閉</button></div>
     <label><input type="checkbox" data-sb="auto"${state.station.auto ? ' checked' : ''}> 撿到就寄回太空船</label>`;
 }
-$('sbBot').onclick = e => { e.stopPropagation(); if (!state.open.station) return; botSay('嗶♪', 900); sbBotCard(); };
+$('sbBot').onclick = e => { e.stopPropagation(); if (!G.isOpen(state, 'station')) return; botSay('嗶♪', 900); sbBotCard(); };
 $('sbCard').addEventListener('click', e => {
   e.stopPropagation();
   const t = e.target.closest('[data-sb]'); if (!t) return;
@@ -1881,7 +1881,7 @@ $('sbGo').onclick = () => {
 };
 // 太空船右下的運輸艙按鈕：太空站開放後出現；在路上顯示倒數，到了等你接就跳
 function renderPodBtn() {
-  const k = $('podBtn'), tag = $('podTag'); k.hidden = !state.open.station; if (k.hidden) return;
+  const k = $('podBtn'), tag = $('podTag'); k.hidden = !G.isOpen(state, 'station'); if (k.hidden) return;
   const trip = podTrip(), wait = podBirds().length, t = now();
   tag.hidden = !trip; tag.classList.toggle('wait', !!wait && !(trip && trip.arriveAt > t));
   if (trip) tag.textContent = trip.arriveAt > t ? fmtClock(trip.arriveAt - t) : '接 ' + wait + ' 隻';
@@ -1906,8 +1906,8 @@ async function stClean() {
   await ST.talk([['ai', '嗶、嗶嗶。']]);
   botSay('……？', 1200); await ST.wait(1300);
   $('sbWalk').classList.remove('sleep'); botSay('嗶！', 1400); await ST.wait(1500);
-  await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '它答應幫忙了。從現在起：\n・鳥鳥可以住在這裡，最多 25 隻\n・這裡有免費飼料\n・掉的羽毛，小管家會幫忙撿']]);
-  state.open.station = 1; state.station.lastAt = now(); save(); renderStation();
+  await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '它答應幫忙了。從現在起：\n・鳥鳥可以住在這裡，最多 ' + G.STATION_CAP + ' 隻\n・這裡有免費飼料\n・掉的羽毛，小管家會幫忙撿']]);
+  G.openStation(state, now()); save(); renderStation();
   const canSend = () => state.birds.some(b => G.birdLoc(b) === 'ship' && !state.visitors.some(v => v.birdUid === b.uid));
   if (!canSend()) { await ST.talk([['ai', '之後想讓鳥鳥搬過來，點「運輸艙」就可以。']]); return; }
   await ST.talk([['ai', '要不要讓一隻鳥鳥搬過來看看？點「運輸艙」。']]);
@@ -1943,7 +1943,7 @@ function renderPlanet() {
   $('planet').classList.toggle('singing', sing);
   $('planet').classList.toggle('warm', lv === 1);   // 12-15 第三版：通電＝暖氣管通了，溫泉重新冒蒸氣
   $('alien').classList.toggle('away', !!r.visit || sing || !met());
-  $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/3';
+  $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/' + FIXES.length;
   const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing, r.singer, r.trapped, !!tielArt, trapState]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
   if (sig === pLayer.dataset.sig) return; pLayer.dataset.sig = sig;
   pLayer.innerHTML = '';
@@ -2447,7 +2447,7 @@ function repairNudge() {
     const lines = [['ai', '成功了！這裡不再是廢棄太空站了。'], ['ai', '資料庫也連上了……找到了，這顆星球叫做「叢林星」。'], ['me', '叢林星……很適合呢。']];
     if (G.singing(state, now())) lines.push(...[['me', '你聽，溫泉冒煙了……湯圓芽在門口唱歌。'], ['ai', '是日誌上那首吧。……今天的日誌，我也來記一筆：\n・「○月○日，晴。和湯圓芽、玄鳳一起唱歌。」']]);
     return once('power', lines); }
-  if (f.power && !state.open.station && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
+  if (f.power && !G.isOpen(state, 'station') && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
     storyBusy = true;
     ST.guide(() => seePlanet($('station')), '進去看看', () => !$('lobby').hidden || view !== 'planet', 'above', false).then(() => storyBusy = false);
   }
