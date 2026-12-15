@@ -275,7 +275,8 @@ export function newSave(now, seed = Date.now()) {
     recipes: {},          // 試過的組合：'a+b' → 品種 id 或 'fail'
     seenColors: {},       // 圖鑑：每種鳥收集到的花色 { 品種: { 花色名: 第一次孵出的時間 } }
     seenFurniture: {},    // 圖鑑：放過的家具 { 家具 id: 第一次放的時間 }
-    station: { stash: 0, acc: 0, lastAt: now, auto: false },   // 第 10 段太空站：小機器人撿的羽毛（stash）、還沒滿一根的（acc）、自動寄回太空船（auto）。開放＝open.station
+    station: { stash: 0, acc: 0, lastAt: now, auto: false },
+    pods: Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null })),   // 12-15 運輸艙   // 第 10 段太空站：小機器人撿的羽毛（stash）、還沒滿一根的（acc）、自動寄回太空船（auto）。開放＝open.station
     research: {},         // 圖鑑研究資料：每種鳥孵過幾隻 { 品種: 數量 }（12-14：孵越多，圖鑑的黑塊解開越多，RESEARCH_FULL 隻全開）
   };
 }
@@ -480,6 +481,8 @@ export function deserialize(text) {
   }
   // 12-14：圖鑑研究資料。舊存檔（沒有 research）當作全部看過的鳥都研究完
   if (!s.station) s.station = { stash: 0, acc: 0, lastAt: s.lastTick || 0, auto: false };   // 12-14：第 10 段太空站
+  if (!s.pods) { s.pods = Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null }));   // 12-15：運輸艙；之前就在路上的鳥，算坐在第 1 艘
+    const go = s.birds.filter(b => b.move); if (go.length) { s.pods[0].trip = { to: go[0].move.to, birds: go.map(b => b.uid), arriveAt: Math.max(...go.map(b => b.move.arriveAt)) }; for (const b of go) b.move.pod = 1; } }
   if (!s.research) { s.research = {}; for (const id in s.seen) s.research[id] = RESEARCH_FULL; }
   // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
@@ -495,24 +498,47 @@ export const STATION_HOME = 'jungle';            // 太空站在叢林星
 export const MOVE_NEAR = 1 * MIN, MOVE_FAR = 10 * MIN;   // 太空船停在叢林星＝近；在別處、航行中＝遠（之後有更多星球再照距離算）
 export const STATION_RATE = 15 * MIN;            // 住太空站的鳥，每隻每 15 分鐘掉一根羽毛給小機器人撿（有免費飼料，不用放）
 export const STASH_MAX = 300;                    // 小機器人最多幫你收著幾根
-export const birdLoc = b => b.move ? 'moving' : (b.loc === 'station' ? 'station' : 'ship');
-const headedTo = b => b.move ? b.move.to : birdLoc(b);
+// 12-15 運輸艙（獨立系統，太空船、太空站都能叫）：一開始 1 艘、一艘坐 5 隻。出發時就定好要飛多久，之後太空船移動也不變。
+// 使用中（在路上，或停在太空船等玩家接鳥）不能再叫同一艘。在運輸艙裡的鳥不吃飼料、不掉羽毛。
+// 到太空站：小機器人接走，直接住下。到太空船：停在運輸艙（b.loc＝'pod'），玩家點了才上船。
+export const POD_SEATS = 5, POD_START = 1;
+export const birdLoc = b => b.move ? 'moving' : b.loc === 'pod' ? 'pod' : (b.loc === 'station' ? 'station' : 'ship');
+const headedTo = b => b.move ? b.move.to : birdLoc(b) === 'pod' ? 'ship' : birdLoc(b);
+export const freePod = s => s.pods.find(p => !p.trip);
+export const podRoom = (s, to) => to === 'station' ? STATION_CAP - stationCount(s) : s.cabin - shipCount(s);   // 目的地還有幾個位子
 export const shipCount = s => s.birds.filter(b => headedTo(b) === 'ship').length;          // 艙房名額：在船上＋正在回船上的
 export const stationCount = s => s.birds.filter(b => headedTo(b) === 'station').length;    // 太空站名額：住著＋正在過去的
 export const moveTime = s => s.docked === STATION_HOME ? MOVE_NEAR : MOVE_FAR;
-export function moveBird(s, birdUid, to, now) {
+// 叫一艘運輸艙載鳥（1～5 隻，要從同一邊出發）
+export function sendPod(s, uids, to, now) {
   simulate(s, now); simulateStation(s, now);
   if (!s.open.station) return { ok: false, reason: '太空站還沒開放' };
+  const from = to === 'station' ? 'ship' : 'station', birds = [...new Set(uids)].map(u => s.birds.find(x => x.uid === u));
+  if (!birds.length) return { ok: false, reason: '先選要送的鳥鳥' };
+  if (birds.length > POD_SEATS) return { ok: false, reason: '運輸艙最多坐 ' + POD_SEATS + ' 隻' };
+  for (const b of birds) {
+    if (!b) return { ok: false, reason: '找不到這隻鳥' };
+    const at = birdLoc(b);
+    if (at === 'moving') return { ok: false, reason: '牠還在路上' };
+    if (at === 'pod') return { ok: false, reason: '牠還在運輸艙裡，先接牠上船' };
+    if (at !== from) return { ok: false, reason: to === 'station' ? '牠已經住在太空站了' : '牠已經在太空船上了' };
+    if (to === 'station' && s.visitors.some(v => v.birdUid === b.uid)) return { ok: false, reason: '牠正在房間玩，等牠離開再送' };
+  }
+  if (birds.length > podRoom(s, to)) return { ok: false, reason: to === 'station' ? '太空站住滿了（' + STATION_CAP + ' 隻）' : '艙房住滿了' };
+  const pod = freePod(s); if (!pod) return { ok: false, reason: '運輸艙正在使用中' };
+  const arriveAt = now + moveTime(s);
+  pod.trip = { to, birds: birds.map(b => b.uid), arriveAt };
+  for (const b of birds) b.move = { to, arriveAt, pod: pod.id };
+  return { ok: true, arriveAt, pod: pod.id };
+}
+export const moveBird = (s, birdUid, to, now) => sendPod(s, [birdUid], to, now);   // 只送一隻
+// 運輸艙停在太空船：點一隻，牠就上船；全部上船後運輸艙空出來
+export function boardBird(s, birdUid) {
   const b = s.birds.find(x => x.uid === birdUid);
-  if (!b) return { ok: false, reason: '找不到這隻鳥' };
-  if (b.move) return { ok: false, reason: '牠還在路上' };
-  if (birdLoc(b) === to) return { ok: false, reason: to === 'station' ? '牠已經住在太空站了' : '牠已經在太空船上了' };
-  if (to === 'station') {
-    if (s.visitors.some(v => v.birdUid === birdUid)) return { ok: false, reason: '牠正在房間玩，等牠離開再送' };
-    if (stationCount(s) >= STATION_CAP) return { ok: false, reason: '太空站住滿了（' + STATION_CAP + ' 隻）' };
-  } else if (shipCount(s) >= s.cabin) return { ok: false, reason: '艙房住滿了' };
-  b.move = { to, arriveAt: now + moveTime(s) };
-  return { ok: true, arriveAt: b.move.arriveAt };
+  if (!b || birdLoc(b) !== 'pod') return { ok: false, reason: '牠不在運輸艙裡' };
+  delete b.loc;
+  for (const p of s.pods) if (p.trip) { p.trip.birds = p.trip.birds.filter(u => u !== birdUid); if (!p.trip.birds.length) p.trip = null; }
+  return { ok: true };
 }
 // 時間往前走：到了的鳥住下來；住太空站的鳥掉羽毛（依時間分段算，中途到的鳥從到的時候開始算）
 export function simulateStation(s, now) {
@@ -521,7 +547,9 @@ export function simulateStation(s, now) {
   let t = from;
   const due = s.birds.filter(b => b.move && b.move.arriveAt <= now).sort((a, b) => a.move.arriveAt - b.move.arriveAt);
   const grow = until => { if (until <= t) return; const n = s.birds.filter(b => birdLoc(b) === 'station').length; st.acc += n * (until - t) / STATION_RATE; t = until; };
-  for (const b of due) { grow(Math.max(t, b.move.arriveAt)); b.loc = b.move.to; delete b.move; arrived.push(b); }
+  for (const b of due) { grow(Math.max(t, b.move.arriveAt)); b.loc = b.move.to === 'ship' ? 'pod' : b.move.to; delete b.move; arrived.push(b); }
+  for (const p of s.pods) if (p.trip && p.trip.arriveAt <= now && p.trip.to === 'station') p.trip = null;   // 到太空站：小機器人接走，運輸艙空出來
+  for (const p of s.pods) if (p.trip) { p.trip.birds = p.trip.birds.filter(u => s.birds.some(b => b.uid === u)); if (!p.trip.birds.length) p.trip = null; }
   grow(now);
   const whole = Math.floor(st.acc);
   if (whole > 0) { st.acc -= whole; if (st.auto) s.feathers += whole; else st.stash = Math.min(STASH_MAX, st.stash + whole); }
