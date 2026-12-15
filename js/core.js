@@ -285,6 +285,15 @@ export function newSave(now, seed = Date.now()) {
 export const PLANETS = {
   jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
+// 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
+// facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
+export const PLANET_DEX = {
+  terra: { name: '泰拉星', intro: '藍色的水之星。船上資料庫裡的鳥鳥和家具設計圖，幾乎都來自這裡。',
+    facts: [['位置', '黃色恆星的第三顆行星'], ['衛星', '1 顆'], ['一天', '24 小時'], ['一年', '365 天'], ['表面', '大約七成是海洋'], ['氣溫', '平均 15°C'], ['空氣', '氮 78%、氧 21%'], ['鸚鵡', '澳洲、非洲、南美洲都有'], ['現況', null]] },
+  jungle: { name: '叢林星', intro: PLANETS.jungle.intro,
+    facts: [['氣溫', '26°C 左右'], ['環境', '空氣、重力都跟泰拉星差不多'], ['特產', PLANETS.jungle.goods], ['基因', GENES[PLANETS.jungle.gene].name], ['建築', '一座廢棄太空站']] },
+};
+export const PLANET_DEX_UNKNOWN = 2;
 // 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
 export function startFlight(s, id, now) {
   if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };

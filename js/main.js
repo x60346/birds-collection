@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216a';
-import { makeStory } from './story.js?v=20261216a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216a';
+import * as G from './core.js?v=20261216b';
+import { makeStory } from './story.js?v=20261216b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -907,19 +907,35 @@ $('dockPill').onclick = () => { if (G.isOpen(state, 'bridge')) showView('bridge'
 const geneChip = id => `<span class="chip">${vialSVG(id, 22)}${G.GENES[id].name}</span>`;
 const birdChip = sp => `<span class="chip"><b class="spark">✦</b>${G.SPECIES[sp].short}</span>`;
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + mm + ':' + ss : mm + ':' + ss; };
+// 12-16 使用者選 B：依來源分段（泰拉星、叢林星…），一排 5 格、上下滑。有基因的段才有標題（一開始沒基因時什麼都不顯示）。
+// 下面還有就切到一點、底部淡出，看得出能往下滑
 function renderGenes() {
-  const box = $('genes'); box.innerHTML = '';
-  for (const [id, n] of Object.entries(state.genes)) {
-    if (!(n === -1 || n > 0) || !G.GENES[id]) continue;
-    const b = document.createElement('button'); b.className = 'gene';
-    b.innerHTML = `${vialSVG(id, 38)}${G.GENES[id].name}<span class="n">${n === -1 ? '∞' : '×' + n}</span>`;
-    b.onclick = () => {
-      if (state.incubator) { toast('培育機裡已經有蛋了'); return; }
-      mix[mix[0] ? 1 : 0] = id; renderLab();   // 先填第 1 格，再填（或換掉）第 2 格
-    };
-    box.append(b);
+  const box = $('genes'), groups = new Map();
+  for (const [id, g] of Object.entries(G.GENES)) {
+    const n = state.genes[id]; if (!(n === -1 || n > 0)) continue;
+    const k = g.from || '泰拉星'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([id, n]);
   }
+  // 遊戲每次更新都會叫到這裡：基因沒變就不重畫，不然正在滑的時候會被打斷
+  const sig = JSON.stringify([...groups]); if (box.dataset.sig === sig) { genesMore(); return; }
+  box.dataset.sig = sig; const top = box.scrollTop; box.innerHTML = '';
+  for (const [from, list] of groups) {
+    const sec = document.createElement('div'); sec.className = 'gsec'; sec.textContent = from;
+    const grid = document.createElement('div'); grid.className = 'ggrid';
+    for (const [id, n] of list) {
+      const b = document.createElement('button'); b.className = 'gene';
+      b.innerHTML = `${vialSVG(id, 22)}${G.GENES[id].name}<span class="n">${n === -1 ? '∞' : '×' + n}</span>`;
+      b.onclick = () => {
+        if (state.incubator) { toast('培育機裡已經有蛋了'); return; }
+        mix[mix[0] ? 1 : 0] = id; renderLab();   // 先填第 1 格，再填（或換掉）第 2 格
+      };
+      grid.append(b);
+    }
+    box.append(sec, grid);
+  }
+  box.scrollTop = top; genesMore();
 }
+function genesMore() { const b = $('genes'); b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
+$('genes').addEventListener('scroll', genesMore, { passive: true });
 function renderLab() {
   const t = now(), inc = state.incubator, ready = G.eggReady(state, t);
   lab.classList.toggle('has-egg', !!inc); lab.classList.toggle('egg-ready', ready);
@@ -1169,7 +1185,20 @@ function renderDex() {
   $('dnBird').textContent = sp.filter(id => id in state.seen).length + '/' + sp.length;
   $('dnFurn').textContent = fu.filter(id => id in state.seenFurniture).length + '/' + fu.length;
   const grid = $('dgrid'); grid.innerHTML = ''; grid.lastRegion = null;
-  $('dexStatus').textContent = '> ' + (dexTab === 'bird' ? $('dnBird').textContent : dexTab === 'furn' ? $('dnFurn').textContent : '0/?') + ' FOUND';
+  const pl = Object.keys(G.PLANET_DEX).filter(planetSeen).length;
+  $('dexStatus').textContent = '> ' + (dexTab === 'bird' ? $('dnBird').textContent : dexTab === 'furn' ? $('dnFurn').textContent : dexTab === 'planet' ? pl + '/?' : '0/?') + ' FOUND';
+  if (dexTab === 'planet') {
+    for (const [n, id] of Object.keys(G.PLANET_DEX).entries()) {
+      const seen = planetSeen(id), card = document.createElement('button');
+      card.className = 'dcard' + (seen ? '' : ' unseen');
+      card.innerHTML = `${fileNo(n + 1)}<div class="pic">${seen ? planetSVG(id, 70) : UNKNOWN_ORB}</div>${cardName(seen ? G.PLANET_DEX[id].name : '？？？')}`;
+      if (seen) card.onclick = () => openDexPlanet(id);
+      grid.append(card);
+    }
+    const n0 = Object.keys(G.PLANET_DEX).length;
+    for (let i = 0; i < G.PLANET_DEX_UNKNOWN; i++) grid.insertAdjacentHTML('beforeend', `<div class="dcard unseen">${fileNo(n0 + i + 1)}<div class="pic">${UNKNOWN_ORB}</div>${cardName('？？？')}</div>`);
+    return;
+  }
   if (dexTab === 'alien') {
     grid.innerHTML = '<div class="dempty">&gt; 停靠星球後會遇到_</div>' + Array.from({ length: 6 }, (_, i) => `<div class="dcard unseen">${fileNo(i + 1)}<div class="pic">${UNKNOWN_PIC}</div>${cardName('？？？')}</div>`).join('');
     return;
@@ -1263,6 +1292,29 @@ function openDexBird(id) {
     <div class="row"><h4>收集到的花色 ${Object.keys(colors).length}/${G.colorCount(id)}</h4><div class="chips">${Object.keys(colors).map(n => `<span class="tag">${n}</span>`).join('')}</div></div>${researchNote(lv)}`);
   $('wikiBtn').onclick = () => openDexWiki(id);
   showBigBird(id, undefined);
+}
+// ---------- 12-16 圖鑑「星球」：泰拉星一開始就有（鳥鳥的老家），其他停靠過才有 ----------
+const planetSeen = id => id === 'terra' || (id === 'jungle' && G.isOpen(state, 'out'));
+const UNKNOWN_ORB = '<svg class="unk-shape" viewBox="0 0 80 70"><circle cx="40" cy="36" r="25"/><ellipse cx="40" cy="38" rx="38" ry="8" fill="none" stroke="#3b3a6b" stroke-width="4" transform="rotate(-12 40 38)"/></svg><b class="unk">UNKNOWN</b>';
+let orbN = 0;
+function planetSVG(id, w) {
+  const g = 'pg' + (++orbN), c = 'pc' + orbN;
+  const look = {
+    // 泰拉星：藍色海洋、幾塊綠色和沙色的陸地、白雲，旁邊一顆小衛星
+    terra: { a: '#9fd6f5', b: '#4f8fd6', in: '<path d="M22 40c6-8 16-7 18 0s-4 10-2 16-8 8-12 3-10-12-4-19Z" fill="#94d49a"/><path d="M54 30c8-3 18 1 20 9s-6 7-9 13-9 2-9-5-8-14-2-17Z" fill="#94d49a"/><path d="M58 62c5-2 11 1 10 6s-7 5-10 2-4-6 0-8Z" fill="#e9d49c"/><path d="M30 66c4 0 7 3 5 6s-7 1-7-2 0-4 2-4Z" fill="#e9d49c"/><path d="M14 50q14-6 26-1M50 76q14-5 28-1M44 24q10-4 22 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".85"/>', moon: '<circle cx="88" cy="18" r="7" fill="#e6e3f2" stroke="#3a3968" stroke-width="1.8"/><circle cx="86" cy="16" r="1.6" fill="#c9c4de"/><circle cx="90" cy="20" r="1.1" fill="#c9c4de"/>' },
+    // 叢林星：綠色森林、深綠斑塊、一小池溫泉冒白煙
+    jungle: { a: '#b6e7a6', b: '#5aa772', in: '<path d="M18 44c8-6 18-4 20 3s-6 12-14 10-12-8-6-13Z" fill="#428b5e"/><path d="M56 26c9-2 17 4 16 11s-10 6-15 4-8-13-1-15Z" fill="#428b5e"/><path d="M48 62c10-4 22 0 22 8s-12 8-18 6-10-10-4-14Z" fill="#428b5e"/><ellipse cx="40" cy="70" rx="7" ry="4" fill="#8fe3e0" stroke="#fff" stroke-width="1.2"/><path d="M37 64q-3-4 0-8M43 64q3-4 0-8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>', moon: '' },
+  }[id];
+  return `<svg class="pl-orb" width="${w}" height="${w}" viewBox="0 0 100 100"><defs><radialGradient id="${g}" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="${look.a}"/><stop offset="1" stop-color="${look.b}"/></radialGradient><clipPath id="${c}"><circle cx="50" cy="52" r="36"/></clipPath></defs>
+    <circle cx="50" cy="52" r="41" fill="${look.a}" opacity=".28"/><circle cx="50" cy="52" r="36" fill="url(#${g})"/><g clip-path="url(#${c})">${look.in}<circle cx="64" cy="66" r="34" fill="#2c2a5e" opacity=".14"/></g>
+    <path d="M28 36a26 26 0 0 1 18-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/><circle cx="50" cy="52" r="36" fill="none" stroke="#3a3968" stroke-width="2.4"/>${look.moon}</svg>`;
+}
+function openDexPlanet(id) {
+  const d = G.PLANET_DEX[id];
+  openDex('PLANET', d.name, `<div class="big" style="align-items:center">${planetSVG(id, 140)}</div>
+    <p>${d.intro}</p>
+    <div class="wiki"><h4>PLANET DATA</h4>${d.facts.map(([k, v]) => `<div class="kv"><b>${k}</b><span>${v ?? '<span class="redact" style="width:7em" aria-label="資料損毀"></span>'}</span></div>`).join('')}</div>`);
+  $('dd').querySelectorAll('.kv').forEach((r, i) => r.style.animationDelay = (.15 + i * .08) + 's');
 }
 // 詳細資料：像百科一樣的正經介紹
 function openDexWiki(id) {
@@ -1745,7 +1797,7 @@ const LOBBY_ICON = {
 const LOBBY_SAY = {
   feathers: [['ai', '羽毛 ' + G.LOBBY_FEATHERS + ' 根。先收著，之後列印東西用得到。']],
   blueprint: [['ai', '一張設計圖，「暖暖點心盤」？我先傳到設計室。']],
-  moon: [['ai', '這管基因……不是地球的。灰銀色，像月光一樣。'], ['ai', '是誰留在這裡的呢？先叫它「月塵」好了。']],
+  moon: [['ai', '這管基因……不是泰拉星的。灰銀色，像月光一樣。'], ['ai', '是誰留在這裡的呢？先叫它「月塵」好了。']],
   seed: [['ai', '種子 3 顆。船上還沒地方種，我先幫你收好。']],
 };
 let lobbyTalking = false;
@@ -2248,7 +2300,7 @@ async function stLab() {
     await new Promise(ok => { bank.onclick = () => { bank.classList.remove('st-shake'); void bank.offsetWidth; bank.classList.add('st-shake'); setTimeout(() => bank.classList.remove('st-shake'), 450); if (++n >= 3) { bank.onclick = null; ok(); } }; });
     stop();
     state.genes.green = -1; save(); renderLab();
-    await ST.talk([['me', '嗯？這裡有一管……\n寫著「翠羽」。'], ['ai', '比對完成：來自地球的基因。\n說明書上寫只要放進機器，就能孵出真正的小鳥。'], ['me', '真的小鳥？摸得到的那種？'], ['ai', '摸得到的那種。\n不是投影，也不是船艙。'], ['me', '……廣義上的鳥類？'], ['ai', '你先放進去試試看嘛！']]);
+    await ST.talk([['me', '嗯？這裡有一管……\n寫著「翠羽」。'], ['ai', '比對完成：來自泰拉星的基因。\n說明書上寫只要放進機器，就能孵出真正的小鳥。'], ['me', '真的小鳥？摸得到的那種？'], ['ai', '摸得到的那種。\n不是投影，也不是船艙。'], ['me', '……廣義上的鳥類？'], ['ai', '你先放進去試試看嘛！']]);
   }
   setStep('egg');
 }
@@ -2285,7 +2337,7 @@ async function showPalms() {
 async function stPalms() {
   palEl = await showPalms();
   await ST.wait(1200);
-  await ST.talk([['me', '好小……好可愛……'], ['ai', '看吧，是正常的小鳥。我就說嘛。'], ['me', '你剛剛明明自己說了「廣義」。'], ['ai', '這是什麼鳥呢——我查到了！虎皮鸚鵡，老家在太陽系第三顆行星，「地球」。'], ['me', '地球……'], ['think', '（聽起來好像很懷念。為什麼？）']]);
+  await ST.talk([['me', '好小……好可愛……'], ['ai', '看吧，是正常的小鳥。我就說嘛。'], ['me', '你剛剛明明自己說了「廣義」。'], ['ai', '這是什麼鳥呢——我查到了！虎皮鸚鵡，老家在一顆叫「泰拉」的星球。'], ['me', '泰拉星……在哪裡？'], ['ai', '很遠很遠的地方。資料我先記下來，之後給你看！']]);
   setStep('print');   // 12-15 使用者：圖鑑改到等第 2 顆蛋的時候才開（stDex）
 }
 // 第 5 段：沒有地方給牠休息 → 抖下羽毛 → 靈光一閃 → AI 帶去設計室印棚架
@@ -2436,7 +2488,7 @@ async function stPlanetOld() {   // 12-15 改成 stQuake，留著備查
   await ST.talk([['ai', '航線確認。約 1 分鐘後抵達。'], ['ai', '航行期間，可以去看看鳥鳥。抵達時，我會通知你。']]);
 }
 async function stArrive() {
-  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都跟地球差不多。地球的鳥鳥也能出去玩，我會幫你看著牠們！'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境
+  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都跟泰拉星差不多。泰拉星的鳥鳥也能出去玩，我會幫你看著牠們！'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境
   openSys('out');
   if (view === 'bridge') await ST.guide(() => $('goBtn'), '按「外出」', () => view === 'planet', 'above');
   else { if (view !== 'room') showView('room'); await ST.guide($('outBtn'), '下去看看', () => view === 'planet', 'above'); }
@@ -2545,7 +2597,7 @@ function repairNudge() {
     else { if (view === 'planet') { storyBusy = true; stWindow().finally(() => storyBusy = false); } return; }
   }
   if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
-  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '跟地球的基因配配看，說不定會孵出新的鳥。']]);
+  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '跟泰拉星的基因配配看，說不定會孵出新的鳥。']]);
   if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了，先印太陽能板支架（40 根）。在設計室的「特殊」。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛有 100 根了，圓頂玻璃片也能印了。']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['me', '謝謝你，湯圓芽。']]);

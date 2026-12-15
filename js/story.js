@@ -6,6 +6,20 @@ export function makeStory(phone, { avatar }) {
   // 元素在手機畫面裡的位置（設計稿座標 390×844）
   const box = el => { const P = phone.getBoundingClientRect(), r = el.getBoundingClientRect(), s = k();
     return { l: (r.left - P.left) / s, t: (r.top - P.top) / s, w: r.width / s, h: r.height / s }; };
+  // 12-16 使用者：要圈的東西在畫面外（房間、星球、清單捲走了）就捲過來，不然教學把四周擋住，玩家滑不回去
+  let revealAt = 0;
+  const reveal = el => {
+    if (performance.now() - revealAt < 700) return;   // 正在捲，等它捲完
+    for (let p = el.parentElement; p && p !== phone; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      const sx = p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(cs.overflowX), sy = p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(cs.overflowY);
+      if (!sx && !sy) continue;
+      const b = box(el), w = box(p), to = {};
+      if (sx && (b.l < w.l + 8 || b.l + b.w > w.l + w.w - 8)) to.left = p.scrollLeft + b.l + b.w / 2 - (w.l + w.w / 2);
+      if (sy && (b.t < w.t + 8 || b.t + b.h > w.t + w.h - 8)) to.top = p.scrollTop + b.t + b.h / 2 - (w.t + w.h / 2);
+      if ('left' in to || 'top' in to) { p.scrollTo({ ...to, behavior: 'smooth' }); revealAt = performance.now(); return; }
+    }
+  };
   const wait = ms => new Promise(ok => setTimeout(ok, ms));
   const until = (cond, every = 250) => new Promise(ok => { if (cond()) return ok(); const t = setInterval(() => { if (cond()) { clearInterval(t); ok(); } }, every); });
   const block = () => { const b = document.createElement('div'); b.className = 'st-block'; layer.append(b); return b; };
@@ -43,6 +57,7 @@ export function makeStory(phone, { avatar }) {
       const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       ring.hidden = !ok || !showRing; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
       if (!ok) return;
+      reveal(el);
       const b = box(el);
       // .btn 下面有 4px 的立體邊，圈要連它一起圈，上下才會一樣寬
       const pad = 6, L = b.l - pad, T = b.t - pad, R = b.l + b.w + pad, B = b.t + b.h + pad + (el.matches('.btn') ? 4 : 0);
