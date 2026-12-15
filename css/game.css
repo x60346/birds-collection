@@ -858,6 +858,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .tcard .where { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 8px; background: var(--lav); color: var(--ink); }
 .tcard .where.w-floor { background: var(--mint-l, #dcf6ef); color: var(--mint-dd); }
 .tcard.off { opacity: .4; }
+.tcard.pick { height: 92px; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }   /* 星球空位的小卡：點一下放家具 */
+.tcard.pick .pic { height: 48px; }
+.tcard.pick b { font-size: 12px; color: var(--ink); }
 .tempty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; color: var(--sub, #7a789f); font-weight: 700; }
 /* 拖曳：格子點、不能放的地方、綠框紅框（房間座標，會跟著縮小） */
 .arr-dragging .world::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
@@ -1133,6 +1136,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 空位上的家具、來玩的湯圓芽、掉下來的東西 */
 .p-alien { animation: alienHop .9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .p-alien.sing { animation-duration: 1.4s; }
+.p-alien.hover { animation: alienHover 7s ease-in-out infinite; }   /* 12-15 在家具旁邊盤旋 */
+@keyframes alienHover { 25% { transform: translate(-10px, -9px); } 50% { transform: translate(0, -16px); } 75% { transform: translate(10px, -7px); } }
+.p-bird { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 2.8s ease-in-out infinite; cursor: pointer; }   /* 在外面玩的鳥 */
 @keyframes alienHop { 50% { transform: translateY(-5px) scale(1.03, .97); } }
 .alien.away { display: none; }
 .p-drop { cursor: pointer; animation: dropBob 1.6s ease-in-out infinite; transform-box: fill-box; }

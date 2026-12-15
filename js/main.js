@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215q';
-import { makeStory } from './story.js?v=20261215q';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215q';
+import * as G from './core.js?v=20261215r';
+import { makeStory } from './story.js?v=20261215r';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215r';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1052,7 +1052,7 @@ $('rosterClose').onclick = async () => {
   $('rosterVeil').classList.remove('show'); crewBusy = false;
 };
 
-$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast(state.room.foods.length ? '牠會來房間玩' : '放食物，鳥鳥就會來玩'); };   // 劇情中由劇情接手
+$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast(state.room.foods.length ? '牠會出來玩' : '放食物，鳥鳥就會出來玩'); };   // 劇情中由劇情接手
 
 // ---------- 圖鑑（需求 D1～D3）：沒見過的是黑影；點開看介紹、配方、收集到的花色 ----------
 let dexTab = 'bird';
@@ -1307,7 +1307,7 @@ function tick(first) {
   const before = new Set(state.visitors.map(v => v.uid));
   G.simulate(state, now());
   const fresh = state.visitors.filter(v => !before.has(v.uid));
-  if (!first && fresh.length) toast(G.SPECIES[fresh[0].species].name + ' 來玩了！');
+  if (!first && fresh.length) toast(G.SPECIES[fresh[0].species].name + ' 出來玩了！');
   syncBirds(!first);
   renderDrops(); renderHud(); save();
   $('navLab').classList.toggle('badge', G.eggReady(state, now()) || (!state.birds.length && !state.incubator));
@@ -1649,7 +1649,7 @@ $('pinfo').addEventListener('click', e => {
   if (sing) { const b = tielBird(); if (!b) return; const r = G.bringSinger(state, b.uid, now()); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); toast('玄鳳站到點心盤旁邊，吹起口哨⋯'); }
   if (fx) { const r = G.installPart(state, fx.dataset.fix, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); toast(r.allDone ? '三樣都修好了！開始充電' : '裝好了！'); stationCard(); }
   if (go) { hideCard(); shopTab = 'part'; shopSel.part = rp().parts.stand || rp().fixed.panel ? 'glass' : 'stand'; showView('shop'); }
-  if (put) { const r = G.placeOnSlot(state, +put.dataset.put, 'teacup', now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); hideCard(); toast('放好了，點心的香味飄出去了⋯'); }
+  if (put) { const id = put.dataset.id || 'teacup', r = G.placeOnSlot(state, +put.dataset.put, id, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); hideCard(); toast(G.alienCaught(state) ? '放好了！' : '放好了，點心的香味飄出去了⋯'); }
   if (take) { const r = G.clearSlot(state, +take.dataset.take); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); }
 });
 $('station').onclick = e => {
@@ -1924,15 +1924,39 @@ async function stClean() {
 $('alien').onclick = e => { e.stopPropagation(); showCard('<b>湯圓芽</b><small>頭上長著嫩芽的小傢伙，最喜歡泡溫泉和唱歌。以前和太空站的人是好朋友。</small>', 'alien'); };
 for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); slotCard(+s.dataset.slot); };
 function slotCard(i) {
-  const it = rp().slots[i];
-  if (it) { const r = rp(), sing = !G.alienCaught(state) && r.singer == null && tielBird();   // 12-15 第三版：點心盤旁請玄鳳唱歌
-    return showCard(`<b>${G.FURNITURE[it.id].name}</b><small>${G.alienCaught(state) ? '熱熱的點心，湯圓芽偶爾會來吃。' : r.singer != null ? '玄鳳在旁邊吹口哨，香味和歌聲都飄出去了⋯' : '點心的香味飄出去了。再來點歌聲？'}</small><div class="fx-acts">${sing ? `<button class="fx-btn" data-sing="${i}">請玄鳳來唱歌</button>` : ''}<button class="fx-btn ghost" data-take="${i}">收回</button></div>`, 'slot:' + i); }
-  const n = G.planetSpare(state, 'teacup');
+  const it = rp().slots[i], caught = G.alienCaught(state), out = G.isOpen(state, 'outdoor');
+  if (it) { const r = rp(), sing = !caught && r.singer == null && tielBird();   // 12-15 第三版：點心盤旁請玄鳳唱歌
+    const say = !caught ? (r.singer != null ? '玄鳳在旁邊吹口哨，香味和歌聲都飄出去了⋯' : '點心的香味飄出去了。再來點歌聲？') : out ? '湯圓芽和鳥鳥會來這裡玩。' : '湯圓芽偶爾會來玩。';
+    return showCard(`<b>${G.FURNITURE[it.id].name}</b><small>${say}</small><div class="fx-acts">${sing ? `<button class="fx-btn" data-sing="${i}">請玄鳳來唱歌</button>` : ''}<button class="fx-btn ghost" data-take="${i}">收回</button></div>`, 'slot:' + i); }
   if (!met()) return showCard('<b>空位</b><small>一塊平平的空地。</small>', 'slot:' + i);
-  showCard(`<b>空位</b><small>放熱熱的點心，湯圓芽也許會過來。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}">放暖暖點心盤（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">沒有點心盤，去設計室列印</button>'}</div>`, 'slot:' + i);
+  if (!out) { const n = G.planetSpare(state, 'teacup');   // 湯圓芽的事結束前：只能放點心盤
+    return showCard(`<b>空位</b><small>放熱熱的點心，湯圓芽也許會過來。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}" data-id="teacup">放暖暖點心盤（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">沒有點心盤，去設計室列印</button>'}</div>`, 'slot:' + i); }
+  // 12-15 使用者：戶外什麼地上家具都能擺（掛牆的不行）
+  const ids = Object.keys(G.FURNITURE).filter(id => G.outdoorOk(state, id) && ART[id] && G.planetSpare(state, id) > 0);
+  showCard(`<b>空位</b><small>擺家具，湯圓芽和鳥鳥會來玩。</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">沒有多的地上家具，去設計室列印</button></div>'}`, 'slot:' + i);
 }
 // 畫面：空位上的家具、來玩的湯圓芽、掉的東西、太空站修好的部分
 const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.append(pLayer);
+// 12-15 戶外家具：跟房間用同一張圖、同一套站點，縮成遠景大小（點心盤在外面 112 寬＝房間的 0.56 倍）
+const OUT_K = .56;
+function slotGeo(i) {
+  const it = rp().slots[i], A = it && ART[it.id]; if (!A || !A.img) return null;
+  const [x, y] = SLOT_XY[i], s = A.size * OUT_K / A.img.w, [ax, ay] = A.anchor || [A.img.w / 2, A.img.h];
+  return { A, s, w: A.img.w * s, h: A.img.h * s, X: ix => x + (ix - ax) * s, Y: iy => y + 12 + (iy - ay) * s };
+}
+// 在外面玩的鳥：站在家具的站點上，呼吸；點了看名字
+const outArt = new Map();   // 鳥 uid → { href, ratio, foot, w }
+function outBirdEl(v) {
+  const g = slotGeo(v.slot), p = g && (g.A.birds[v.spot] || g.A.birds[0]); if (!p) return null;
+  const A = BIRD_ART[v.species] || BIRD_ART.tiel, w = Math.round(p.w * A.scale * (G.SPECIES[v.species].size || 1) * OUT_K), art = outArt.get(v.birdUid);
+  if (!art) { outArt.set(v.birdUid, null); const b = state.birds.find(x => x.uid === v.birdUid);
+    birdFrames(v.species, w, b && b.colors).then(fr => { outArt.set(v.birdUid, { href: fr.open.toDataURL(), ratio: fr.ratio, foot: A.foot }); renderPlanet(); }).catch(() => outArt.delete(v.birdUid));
+    return null; }
+  const fx = g.X(p.ix), fy = g.Y(p.iy), h = w * art.ratio, wrap = svgEl('g', p.faceR ? { transform: `translate(${2 * fx} 0) scale(-1 1)` } : {});
+  const im = svgEl('image', { href: art.href, x: fx - w * art.foot.x, y: fy - h * art.foot.y, width: w, height: h, class: 'p-bird', role: 'button' });
+  im.onclick = e => { e.stopPropagation(); showCard(`<b>${G.SPECIES[v.species].name}</b><small>從太空船出來外面玩。</small>`, 'obird:' + v.uid); };
+  wrap.append(im); return wrap;
+}
 function svgEl(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
 function renderPlanet() {
   const r = rp(), st = $('station'), lv = G.chargeLevel(state, now());
@@ -1942,30 +1966,35 @@ function renderPlanet() {
   const sing = G.singing(state, now());
   $('planet').classList.toggle('singing', sing);
   $('planet').classList.toggle('warm', lv === 1);   // 12-15 第三版：通電＝暖氣管通了，溫泉重新冒蒸氣
-  $('alien').classList.toggle('away', !!r.visit || sing || !met());
+  $('alien').classList.toggle('away', !!r.visit || sing || !met() || lv !== 1);   // 12-15 使用者：通電前溫泉是冷的，湯圓芽不在溫泉裡
   $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/' + FIXES.length;
-  const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing, r.singer, r.trapped, !!tielArt, trapState]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
+  const outs = G.outdoorVisitors(state);
+  const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing, r.singer, r.trapped, !!tielArt, trapState, outs.map(v => v.uid + ':' + !!outArt.get(v.birdUid))]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
   if (sig === pLayer.dataset.sig) return; pLayer.dataset.sig = sig;
   pLayer.innerHTML = '';
   r.slots.forEach((it, i) => {
-    if (!it) return; const [x, y] = SLOT_XY[i], w = 112, h = w * 1024 / 1536;
-    const im = svgEl('image', { href: ART.teacup.src, x: x - w / 2, y: y + 8 - h * .83, width: w, height: h, class: 'p-furn', role: 'button' });
+    const g = slotGeo(i); if (!g) return;
+    const im = svgEl('image', { href: g.A.src, x: g.X(0), y: g.Y(0), width: g.w, height: g.h, class: 'p-furn', role: 'button' });
     im.onclick = e => { e.stopPropagation(); slotCard(i); };   // 12-15 走查：盤子的圖蓋住空位，點盤子也要打開小卡
     pLayer.append(im);
   });
-  if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; const a = svgEl('image', { href: 'art/alien-spirit.webp', x: x - 112, y: y - 50, width: 76, height: 53, class: 'p-alien' + (trapState ? ' shiver' : ''), role: 'button' });
+  for (const v of outs) { const el = outBirdEl(v); if (el) pLayer.append(el); }   // 12-15 船上的鳥出來玩
+  if (r.visit && G.alienCaught(state)) { const g = slotGeo(r.visit.slot);   // 12-15 使用者：湯圓芽在家具旁邊盤旋（原本大小）
+    if (g) { const cx = g.X(g.A.solid[0]) - 40, by = g.Y(g.A.solid[3]) - 22, a = svgEl('image', { href: 'art/alien-spirit.webp', x: cx - 59, y: by - 82, width: 118, height: 82, class: 'p-alien hover', role: 'button' });
+      a.onclick = e => { e.stopPropagation(); $('alien').onclick(e); }; pLayer.append(a); } }
+  else if (r.visit) { const [x, y] = SLOT_XY[r.visit.slot]; const a = svgEl('image', { href: 'art/alien-spirit.webp', x: x - 154, y: y - 79, width: 118, height: 82, class: 'p-alien' + (trapState ? ' shiver' : ''), role: 'button' });
     a.onclick = e => { e.stopPropagation(); if (!G.alienCaught(state) && !trapState) trapState = 'drop'; }; pLayer.append(a);
-    if (trapState) { const g = svgEl('g', { class: 'p-basket' + (trapState === 'up' ? ' up' : '') }); g.innerHTML = BASKET(x - 109, y + 6); pLayer.append(g); } }
+    if (trapState) { const g = svgEl('g', { class: 'p-basket' + (trapState === 'up' ? ' up' : '') }); g.innerHTML = '<g transform="translate(' + (x - 95) + ' ' + (y + 6) + ') scale(1.4) translate(-38 0)">' + BASKET(0, 0) + '</g>'; pLayer.append(g); } }
   // 點心盤旁唱歌的玄鳳（湯圓芽被歌聲引來）
   const singAt = r.singer != null && !r.trapped ? r.slots.findIndex(x => x && x.id === 'teacup') : -1;
   if (singAt >= 0 && tielArt) { const [x, y] = SLOT_XY[singAt]; pLayer.append(singerEl(x + 44, y + 4)); }
   if (sing && tielArt && tielBird()) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(); const x = (bb && bb.width ? bb.x : 640) + (m ? m.matrix.e : 0), y = (bb && bb.height ? bb.y + bb.height : 457) + (m ? m.matrix.f : 0); pLayer.append(singerEl(x + 52, y)); }
-  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-spirit.webp', x: x - 10, y: y - 44, width: 60, height: 42, class: 'p-alien sing' })); }
+  if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-spirit.webp', x: x - 100, y: y - 84, width: 118, height: 82, class: 'p-alien sing' })); }   // 12-15 使用者：原本大小（往左移，不擋門口唱歌的玄鳳）
   r.drops.forEach((d, k) => {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
     g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
-      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 5 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 ' + res.n + ' 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
     pLayer.append(g);
   });
 }
@@ -1987,7 +2016,9 @@ function planetTick() {
   for (const e of ev) {
     if (view !== 'planet') continue;
     if (e.type === 'came') toast(G.alienCaught(state) ? '湯圓芽跑過來吃點心了！' : '草叢裡好像有東西⋯');
-    if (e.type === 'left') toast(e.drop === 'gene' ? '湯圓芽玩得很開心，芽上結了一顆小種子⋯' : e.drop === 'battery' ? '湯圓芽叼來一個東西⋯是主電池！' : '湯圓芽玩完回去泡湯了');
+    if (e.type === 'left') toast(e.drop === 'gene' ? '湯圓芽玩得很開心，芽上結了一顆小種子⋯' : e.drop === 'battery' ? '湯圓芽叼來一個東西⋯是主電池！' : (G.chargeLevel(state, now()) === 1 ? '湯圓芽玩完回去泡湯了' : '湯圓芽玩完鑽回草叢裡了'));
+    if (e.type === 'bCame') toast('有鳥鳥出來外面玩了！');
+    if (e.type === 'bLeft') toast(G.SPECIES[e.species].name + ' 玩完回船上了');
   }
   const lv = G.chargeLevel(state, now());
   if (ev.length || lv != null) { if (ev.length) save(); renderPlanet(); if (pcard === 'station' && lv != null) { if (lv === 1) hideCard(); else stationCard(); } }   // 12-15 走查：充飽時小卡開著會直接跳進大廳，通電台詞就被跳過
@@ -2329,7 +2360,7 @@ async function stPlanetOld() {   // 12-15 改成 stQuake，留著備查
   await ST.talk([['ai', '航線確認。約 1 分鐘後抵達。'], ['ai', '航行期間，可以去看看鳥鳥。抵達時，我會通知你。']]);
 }
 async function stArrive() {
-  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);
+  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都跟地球差不多。地球的鳥鳥也能出去玩，我會幫你看著牠們！'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境
   openSys('out');
   if (view === 'bridge') await ST.guide(() => $('goBtn'), '按「外出」', () => view === 'planet', 'above');
   else { if (view !== 'room') showView('room'); await ST.guide($('outBtn'), '下去看看', () => view === 'planet', 'above'); }
@@ -2387,7 +2418,7 @@ async function stTeacup() {
   await ST.guide(() => seePlanet(pLayer.querySelector('.p-alien')), '現在！', () => trapState || view !== 'planet', 'above');
   if (!trapState) return;
   renderPlanet(); await ST.wait(900);
-  await ST.talk([['me', '對不起，嚇到你了。我們不是壞人。'], ['ai', '我來翻譯。……牠說：「你們不是以前的人。」'], ['me', '嗯。可是我們想把太空站修好。'], ['ai', '牠說：「溫泉冷掉了。」'], ['ai', '啊，我懂了：\n・溫泉是靠太空站的暖氣管加熱\n・太空站斷電，溫泉就變冷\n・牠把電池泡進溫泉，想讓水變熱'], ['me', '所以牠不是偷，是想救溫泉。'], ['me', '把電池借給我們，修好太空站，溫泉就會變熱了。']]);
+  await ST.talk([['me', '對不起，嚇到你了。我們不是壞人。'], ['ai', '我來翻譯。……牠說：「好像在哪裡……聞過？」'], ['ai', '牠歪著頭想了很久。……想不起來的樣子。'], ['think', '（聞過？我們？）'], ['me', '沒關係。我們想把太空站修好。'], ['ai', '牠說：「溫泉冷掉了。」'], ['ai', '啊，我懂了：\n・溫泉是靠太空站的暖氣管加熱\n・太空站斷電，溫泉就變冷\n・牠把電池泡進溫泉，想讓水變熱'], ['me', '所以牠不是偷，是想救溫泉。'], ['me', '把電池借給我們，修好太空站，溫泉就會變熱了。']]);
   trapState = 'up'; renderPlanet(); await ST.wait(800);
   G.trapAlien(state, now()); trapState = null; r9().warm = 1; r9().battery = 1; save(); renderPlanet();
   await ST.wait(700);
@@ -2416,7 +2447,7 @@ async function stWindow() {
   await ST.guide(g, '靠近窗戶看看', () => g.classList.contains('run') || $('lobby').hidden, 'above', false);
   g.classList.add('run');
   await ST.wait(1300); g.remove();
-  await ST.talk([['me', '啊，跑掉了。'], ['ai', '等一下，牠抱著的那個，跟太空站的主電池長得一模一樣。'], ['me', '小偷？'], ['ai', '先別急，我在壞掉的資料庫裡挖到一段日誌：\n・「○月○日，晴。和湯圓芽在溫泉一起唱歌。」'], ['me', '湯圓芽……以前的人認識牠？'], ['ai', '看起來是好朋友。牠大概是聽到太空站又有聲音，以為朋友回來了。'], ['think', '（結果看到的是不認識的我。）'], ['ai', '我有個好主意。日誌上說牠喜歡唱歌，船長，我們用歌聲叫牠回來吧！'], ['me', '誰唱？我唱嗎？'], ['ai', '當然，你是這附近唯一的人類了。']]);
+  await ST.talk([['me', '啊，跑掉了。'], ['ai', '等一下，牠抱著的那個，跟太空站的主電池長得一模一樣。'], ['me', '小偷？'], ['ai', '先別急，我在壞掉的資料庫裡挖到一段日誌：\n・「○月○日，晴。和湯圓芽在溫泉一起唱歌。」'], ['me', '湯圓芽……以前的人認識牠？'], ['ai', '看起來是好朋友。牠大概是聽到太空站又有聲音，以為朋友回來了。'], ['think', '（結果跑來一看……又跑掉了。）'], ['ai', '我有個好主意。日誌上說牠喜歡唱歌，船長，我們用歌聲叫牠回來吧！'], ['me', '誰唱？我唱嗎？'], ['ai', '當然，你是這附近唯一的人類了。']]);
   // 唱歌失敗：歪七扭八的音符
   const bad = document.createElement('div'); bad.className = 'st-badsong';
   bad.innerHTML = [[60, 40, '♪'], [130, 80, '♫'], [200, 20, '♪'], [260, 90, '♬'], [320, 50, '♪']].map(([l, t, c], i) => `<i style="left:${l}px;top:${t}px;animation-delay:${i * -.3}s">${c}</i>`).join('');
@@ -2447,6 +2478,13 @@ function repairNudge() {
     const lines = [['ai', '成功了！這裡不再是廢棄太空站了。'], ['ai', '資料庫也連上了……找到了，這顆星球叫做「叢林星」。'], ['me', '叢林星……很適合呢。']];
     if (G.singing(state, now())) lines.push(...[['me', '你聽，溫泉冒煙了……湯圓芽在門口唱歌。'], ['ai', '是日誌上那首吧。……今天的日誌，我也來記一筆：\n・「○月○日，晴。和湯圓芽、玄鳳一起唱歌。」']]);
     return once('power', lines); }
+  if (G.isOpen(state, 'station') && !G.isOpen(state, 'outdoor') && view === 'planet' && $('lobby').hidden) {   // 12-15 第 11 段：湯圓芽的事結束 → 戶外什麼家具都能擺，船上的鳥會出來玩
+    storyBusy = true;
+    ST.talk([['ai', '船長，湯圓芽的事總算告一段落了！'], ['ai', '外面的空地，現在地上的家具都能擺。'], ['ai', '擺了家具，船上的鳥鳥就會出來玩，湯圓芽也會來。']])
+      .then(() => { openSys('outdoor'); const i = rp().slots.findIndex(x => !x); if (i >= 0) return ST.guide(() => seePlanet(document.querySelectorAll('.pslot')[i]), '點空地', () => pcard != null || view !== 'planet', 'above', false); })
+      .finally(() => storyBusy = false);
+    return;
+  }
   if (f.power && !G.isOpen(state, 'station') && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
     storyBusy = true;
     ST.guide(() => seePlanet($('station')), '進去看看', () => !$('lobby').hidden || view !== 'planet', 'above', false).then(() => storyBusy = false);
