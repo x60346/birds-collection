@@ -7,18 +7,14 @@ export const SAVE_KEY = 'birds-save-2';   // 存在瀏覽器的名字，改了�
 export const MIN = 60 * 1000;
 export const HOUR = 60 * MIN;
 
-export const RULES = {
+export const RULES = {   // 來訪、停留的數字現在只給星球戶外用（房間改分配座位，見 SEAT）
   checkMin: 15 * MIN,             // 每 15～60 分鐘來訪檢查一次
   checkMax: 60 * MIN,
   countWeights: [20, 50, 25, 5],  // 一次來 0、1、2、3 隻的機率（%）
-  goodFoodWeights: [10, 45, 33, 12], // 有「好食物」時
   stayMin: 60 * MIN,              // 停留 60～180 分鐘
   stayMax: 180 * MIN,
-  favFurnitureBonus: 30 * MIN,
-  favFoodBonus: 30 * MIN,
   longStay: 120 * MIN,            // 停超過 2 小時 +1 根羽毛
-  rareMultiplier: 2,               // ★★ 以上的鳥羽毛 ×2
-  rareWeightGoodFood: 2,          // 有好食物時 ★★ 以上的鳥被抽到的權重 ×2
+  rareMultiplier: 2,              // ★★ 以上的鳥羽毛 ×2
   offlineCap: 24 * HOUR,          // 離開再久也只算 24 小時（需求 G5）
   maxFoods: 2,                    // 房間最多放 2 盤食物
   logSize: 50,
@@ -60,7 +56,7 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 // 圖鑑研究：孵 1 隻看得到名字、介紹、產地；2 隻解開喜歡和外型資料；3 隻全開
 export const RESEARCH_FULL = 3;
 export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
-export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'food', 'visit', 'second', 'free'];   // second＝放好家具後孵第 2 隻（12-14）
+export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'free'];   // second＝放好家具後孵第 2 隻（12-14）
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor'];   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
 export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
 export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
@@ -68,9 +64,9 @@ export const isOpen = (s, k) => !!s.open[k];
 // 太空站開門（第 10 段）：一定要同時記下開始算的時間，不然 simulateStation 會把經過的時間丟掉
 export function openStation(s, now) { s.open.station = 1; s.station.lastAt = now; }
 export const hasBlueprint = (s, id) => !!s.blueprints[id];
-// 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 200、300、400
+// 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 400、800、1,200（12-15 分配制）
 export const CABIN_STEP = 4, CABIN_MAX = 24;
-export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 200 + 100 * Math.round((s.cabin - CABIN_START) / CABIN_STEP);
+export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 400 * (1 + Math.round((s.cabin - CABIN_START) / CABIN_STEP));
 // 還沒擺出來的家具數量
 export const spareFurniture = (s, id) => (s.owned[id] || 0) - s.room.furniture.filter(f => f.id === id).length;
 // 房間自由擺放（12-11 使用者選，規則在 房間擺放.md）：家具記 x,y（房間座標：畫面中間那塊 390 寬的左上角是 0,0；
@@ -101,7 +97,7 @@ export const SPECIES = {
   bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子的凱克，脾氣跟白腹凱克一樣調皮：踢正步、頭貼地滑行，樣樣都來。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
   // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
   gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去，玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
-  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', needs: { furniture: 'cupcake', food: 'millet' }, hatch: 2 * HOUR },
+  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', hatch: 2 * HOUR },
 };
 
 // ---------- 培育室（需求 H1～H5） ----------
@@ -256,8 +252,9 @@ export function newSave(now, seed = Date.now()) {
     rng: seed >>> 0,
     createdAt: now,
     lastTick: now,
-    nextCheck: now + RULES.checkMin,
+    nextCheck: now + SEAT.freeMin,
     feathers: 0,
+    goods: {},            // 星球特產 { 星球 id: 數量 }（12-15 素材提案 1）
     nextUid: 1,
     story: { step: 'cryo' },
     open: {},
@@ -286,7 +283,7 @@ export function newSave(now, seed = Date.now()) {
 // 12-11 控制台：星圖上的星球。第一版只開放叢林星，其他是 UNKNOWN（之後再加）。
 // state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
 export const PLANETS = {
-  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm' },   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
+  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
 // 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
 export function startFlight(s, id, now) {
@@ -319,7 +316,7 @@ export const REPAIR_T = { first: 1 * MIN, again: 15 * MIN, play: 1 * MIN, charge
 export const PLANET_SLOTS = 3;
 const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null, singer: null, trapped: false });
 // 12-15 第三版：湯圓芽第一次要「點心盤＋玄鳳唱歌」才會偷偷來，來了就一直吃到被陷阱抓住（trapAlien）；舊存檔來玩過的照舊
-const caught = r => !!(r.trapped || r.visits > 0);
+const caught = r => !!(r.trapped || r.visits > 0 || r.fixed.battery);   // 主電池只有湯圓芽會給：裝好了就算認識了（劇情全開的存檔）
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
 // 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
 export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
@@ -357,15 +354,68 @@ export function installPart(s, fix, now) {
 }
 // ---------- 星球戶外（12-15 使用者）----------
 // 湯圓芽：主線抓到之前，要點心盤＋玄鳳唱歌才會來；之後空地擺什麼家具都會吸引牠，玩完留下這顆星球的常態基因（地上最多 GENE_GROUND_MAX 管）
-// 船上的鳥：open.outdoor 之後、太空船停在這顆星球、空地有家具 → 會出來玩（時間照房間的規則，不用食物），走的時候羽毛留在家具旁
-// 玩家不在畫面上、關掉遊戲也照時間補算（最多 24 小時）；太空船飛走前，外面的鳥都先回船上（callBirdsIn）
+// 船上的鳥（12-15 分配制）：open.outdoor 之後、太空船停在這顆星球 → 玩家把鳥放到戶外家具的座位上（seat），
+//   坐著的鳥帶回星球特產（每 60 分鐘 1 個，喜歡的家具 45 分；★★ 一次 2 個），存在家具旁，最多 8 小時的份量，點了才收。
+//   沒分配的鳥偶爾自己出來玩 10～20 分鐘（跟房間一樣，不帶東西）。
+// 玩家不在畫面上、關掉遊戲也照時間補算（最多 24 小時）；太空船飛走前，外面的鳥都先回船上（callBirdsIn），特產留在地上
 export const ALIEN_T = { gapMin: 15 * MIN, gapMax: 45 * MIN, playMin: 5 * MIN, playMax: 10 * MIN };
 export const GENE_GROUND_MAX = 3;
-export const OUT_FIRST = 2 * MIN;   // 第一次放家具後，多久檢查一次有沒有鳥出來玩（之後照 RULES.checkMin～checkMax）
+export const OUT_FIRST = 2 * MIN;   // 第一次放家具後，多久檢查一次有沒有鳥出來玩（之後照 SEAT.freeMin～freeMax）
+export const OUT_SEAT = { rate: 60 * MIN, favRate: 45 * MIN };
+export const goodsName = (planet = STATION_HOME) => PLANETS[planet].goods;
+export const outSpotCount = id => FURNITURE[id].outSpots ?? FURNITURE[id].spots ?? 1;   // 戶外能坐幾隻
 export const outdoorOk = (s, id) => !!(FURNITURE[id] && FURNITURE[id].outdoor) && (id === 'teacup' || isOpen(s, 'outdoor'));
 const outOf = s => s.outdoor || (s.outdoor = { visitors: [], nextCheck: null });
 export const outdoorVisitors = s => outOf(s).visitors;
 export const birdOutside = (s, birdUid) => outOf(s).visitors.some(v => v.birdUid === birdUid);
+export const outSeatOf = (s, birdUid) => outOf(s).visitors.find(v => v.seat && v.birdUid === birdUid);
+const leaveOutside = (s, birdUid) => { const o = outOf(s); o.visitors = o.visitors.filter(v => v.birdUid !== birdUid); };
+function outRate(r, v) {
+  const sp = SPECIES[v.species], it = r.slots[v.slot];
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) / (it && it.id === sp.favFurniture ? OUT_SEAT.favRate : OUT_SEAT.rate);
+}
+const slotRate = (s, i) => outOf(s).visitors.filter(v => v.seat && v.slot === i).reduce((a, v) => a + outRate(repairOf(s), v), 0);
+export const outTrayCap = (s, i) => Math.round(slotRate(s, i) * SEAT.trayMax);
+export const outTrayOf = (s, i) => repairOf(s).drops.filter(d => d.kind === 'goods' && d.slot === i).reduce((a, d) => a + d.n, 0);
+// 戶外座位上的鳥在 [a, b) 帶回特產（跟房間的 grow 一樣：坐的鳥只有玩家操作時會變，操作前都先補算）
+function growOut(s, a, b) {
+  if (!(b > a)) return;
+  const r = repairOf(s);
+  r.slots.forEach((it, i) => {
+    if (!it) return;
+    const rate = slotRate(s, i); if (!rate) return;
+    const cap = Math.round(rate * SEAT.trayMax), have = outTrayOf(s, i);
+    if (have >= cap) { it.acc = 0; return; }
+    it.acc = (it.acc || 0) + rate * (b - a);
+    const n = Math.min(Math.floor(it.acc + 1e-9), cap - have);
+    it.acc = have + n >= cap ? 0 : it.acc - n;
+    if (n > 0) { const d = r.drops.find(x => x.kind === 'goods' && x.slot === i); if (d) d.n += n; else r.drops.push({ kind: 'goods', slot: i, n }); }
+  });
+}
+// 放到戶外座位上：牠在房間、在外面別的位子都搬過來；這個位子原本的鳥回船上
+export function seatOutdoor(s, birdUid, i, spot, now) {
+  simulate(s, now); simulatePlanet(s, now);
+  const r = repairOf(s), o = outOf(s), it = r.slots[i], b = s.birds.find(x => x.uid === birdUid);
+  if (!b) return { ok: false, reason: '找不到這隻鳥' };
+  if (!isOpen(s, 'outdoor') || s.docked !== STATION_HOME) return { ok: false, reason: '太空船要停在叢林星' };
+  if (!it || !(spot >= 0 && spot < outSpotCount(it.id))) return { ok: false, reason: '這裡沒有位子' };
+  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在太空船上' };
+  if (!adaptsTo(STATION_HOME, b.species)) return { ok: false, reason: '牠不適應這顆星球' };
+  if (!canStand(b.species, it.id, spot)) return { ok: false, reason: '這個位子對牠來說太小了' };
+  const old = o.visitors.find(v => v.slot === i && v.spot === spot);
+  if (old && old.seat && old.birdUid === birdUid) return { ok: true, swapped: null };
+  leaveRoom(s, birdUid);
+  o.visitors = o.visitors.filter(v => v.birdUid !== birdUid && v !== old);
+  o.visitors.push({ uid: uid(s), birdUid, species: b.species, slot: i, spot, arrivedAt: now, leaveAt: null, seat: true });
+  return { ok: true, swapped: old && old.seat ? old.birdUid : null };
+}
+// 叫回船上（存在地上的特產還在）
+export function unseatOutdoor(s, birdUid, now) {
+  simulatePlanet(s, now);
+  if (!outSeatOf(s, birdUid)) return { ok: false, reason: '牠沒有在外面' };
+  leaveOutside(s, birdUid);
+  return { ok: true };
+}
 const filled = r => r.slots.map((x, i) => (x ? i : -1)).filter(i => i >= 0);
 const alienSlots = r => caught(r) ? filled(r) : r.singer != null ? filled(r).filter(i => r.slots[i].id === 'teacup') : [];   // 主線：只認點心盤
 const alienGap = (s, r) => caught(r) ? randInt(s, ALIEN_T.gapMin, ALIEN_T.gapMax) : REPAIR_T.first;
@@ -379,14 +429,17 @@ export function placeOnSlot(s, i, id, now) {
   if (o.nextCheck == null) o.nextCheck = now + OUT_FIRST;
   return { ok: true };
 }
-export function clearSlot(s, i) {
+export function clearSlot(s, i, now) {
+  if (now != null) simulatePlanet(s, now);
   const r = repairOf(s), o = outOf(s); if (!r.slots[i]) return { ok: false };
   if (r.visit && r.visit.slot === i) return { ok: false, reason: '湯圓芽正在玩，等牠玩完' };
-  if (o.visitors.some(v => v.slot === i)) return { ok: false, reason: '鳥鳥正在玩，等牠玩完' };
+  const goods = outTrayOf(s, i);
+  if (goods) { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
+  o.visitors = o.visitors.filter(v => v.slot !== i);
   r.slots[i] = null;
   if (!alienSlots(r).length) r.nextAt = null;
   if (!filled(r).length) o.nextCheck = null;
-  return { ok: true };
+  return { ok: true, goods };
 }
 // 帶玄鳳到點心盤旁唱歌：第一次湯圓芽就是被歌聲引來的
 export function bringSinger(s, uid, now) {
@@ -420,14 +473,14 @@ function outdoorCheck(s, t) {
   if (!isOpen(s, 'outdoor') || s.docked !== planet) return 0;
   const free = outdoorSpots(s), out = new Set(outOf(s).visitors.map(v => v.birdUid)), inRoom = new Set(s.visitors.map(v => v.birdUid));
   const pool = s.birds.filter(b => birdLoc(b) === 'ship' && !out.has(b.uid) && !inRoom.has(b.uid) && adaptsTo(planet, b.species));
-  const count = Math.min(pickWeighted(s, [0, 1, 2, 3], n => RULES.countWeights[n]), free.length, pool.length);
+  const count = Math.min(pickWeighted(s, [0, 1, 2], n => SEAT.freeWeights[n]), free.length, pool.length);
   let came = 0;
   for (let i = 0; i < count; i++) {
     const { slot, spot } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
     const fits = pool.filter(b => canStand(b.species, r.slots[slot].id, spot)); if (!fits.length) continue;
     const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight);
     pool.splice(pool.indexOf(bird), 1);
-    outOf(s).visitors.push({ uid: uid(s), birdUid: bird.uid, species: bird.species, slot, spot, arrivedAt: t, leaveAt: t + randInt(s, RULES.stayMin, RULES.stayMax) });
+    outOf(s).visitors.push({ uid: uid(s), birdUid: bird.uid, species: bird.species, slot, spot, arrivedAt: t, leaveAt: t + randInt(s, SEAT.freeStayMin, SEAT.freeStayMax) });
     log(s, t, SPECIES[bird.species].name + '到外面玩了'); came++;
   }
   return came;
@@ -443,6 +496,7 @@ export function simulatePlanet(s, now) {
   if (r.nextAt != null && r.nextAt < from) r.nextAt = from;
   if (o.nextCheck != null && o.nextCheck < from) o.nextCheck = from;
   const say = (t, e) => { if (t > now - 2 * MIN) ev.push(e); };   // 背景分頁計時器會變慢，2 分鐘內的都算剛剛
+  growOut(s, from, now);
   for (let guard = 0; guard < 5000; guard++) {
     let best = null; const take = (t, k, v) => { if (t != null && t <= now && (!best || t < best.t)) best = { t, k, v }; };
     if (r.visit && caught(r)) take(r.visit.until, 'aLeave');
@@ -467,23 +521,21 @@ export function simulatePlanet(s, now) {
       r.visit = { slot, until: t + (caught(r) ? randInt(s, ALIEN_T.playMin, ALIEN_T.playMax) : REPAIR_T.play) };
       say(t, { type: 'came', slot });
     } else if (k === 'bLeave') {
-      o.visitors = o.visitors.filter(x => x !== v);
-      dropFeathers(r, v.slot, 1 + (v.leaveAt - v.arrivedAt > RULES.longStay ? 1 : 0));
+      o.visitors = o.visitors.filter(x => x !== v);   // 自己出來玩的：不帶東西
       log(s, t, SPECIES[v.species].name + '玩完回船上了');
       say(t, { type: 'bLeft', species: v.species });
     } else {
-      o.nextCheck = filled(r).length ? t + randInt(s, RULES.checkMin, RULES.checkMax) : null;
+      o.nextCheck = filled(r).length ? t + randInt(s, SEAT.freeMin, SEAT.freeMax) : null;
       if (outdoorCheck(s, t)) say(t, { type: 'bCame' });
     }
   }
   r.lastAt = now;
   return ev;
 }
-// 太空船要飛走：外面玩的鳥都回船上（羽毛直接帶回來）
+// 太空船要飛走：外面的鳥都回船上（坐著的也是；特產留在地上，回來再收）
 export function callBirdsIn(s, now) {
   simulatePlanet(s, now);
   const o = outOf(s), n = o.visitors.length;
-  for (const v of o.visitors) s.feathers += 1;
   o.visitors = [];
   return n;
 }
@@ -493,6 +545,7 @@ export function collectPlanetDrop(s, k) {
   if (d.kind === 'gene') { const g = PLANETS[STATION_HOME].gene; s.genes[g] = (s.genes[g] > 0 ? s.genes[g] : 0) + 1; }
   if (d.kind === 'battery') r.parts.battery = 1;
   if (d.kind === 'feathers') s.feathers += d.n || 5;
+  if (d.kind === 'goods') s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + d.n;
   return { ok: true, kind: d.kind, n: d.n || 5 };
 }
 export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
@@ -520,6 +573,7 @@ export function deserialize(text) {
     s.recipes = rec;
     if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
   }
+  if (!s.goods) s.goods = {};   // 12-15 星球特產
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
@@ -570,6 +624,7 @@ export function deserialize(text) {
   // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
   // 12-13：開場劇情。舊存檔當作走完了，系統全開、設計圖全有
+  if (s.story && s.story.step === 'food') s.story.step = 'seat';   // 12-15：放飼料教學改成「把鳥放到棚架上」
   if (!s.story) { s.story = { step: 'free', bird: 1 }; s.open = Object.fromEntries(OPEN_KEYS.map(k => [k, 1])); s.blueprints = Object.fromEntries(Object.keys(FURNITURE).map(k => [k, 1])); }
   return { ok: true, state: s };
 }
@@ -579,7 +634,7 @@ export function deserialize(text) {
 export const STATION_CAP = 25;
 export const STATION_HOME = 'jungle';            // 太空站在叢林星
 export const MOVE_NEAR = 1 * MIN, MOVE_FAR = 10 * MIN;   // 太空船停在叢林星＝近；在別處、航行中＝遠（之後有更多星球再照距離算）
-export const STATION_RATE = 15 * MIN;            // 住太空站的鳥，每隻每 15 分鐘掉一根羽毛給小機器人撿（有免費飼料，不用放）
+export const STATION_RATE = 60 * MIN;            // 住太空站的鳥，每隻每 60 分鐘掉一根羽毛給小機器人撿（12-15 分配制：太空站沒家具，比房間慢）
 export const STASH_MAX = 300;                    // 小機器人最多幫你收著幾根
 // 12-15 運輸艙（獨立系統，太空船、太空站都能叫）：一開始 1 艘、一艘坐 5 隻。出發時就定好要飛多久，之後太空船移動也不變。
 // 使用中（在路上，或停在太空船等玩家接鳥）不能再叫同一艘。在運輸艙裡的鳥不吃飼料、不掉羽毛。
@@ -605,14 +660,13 @@ export function sendPod(s, uids, to, now) {
     if (at === 'moving') return { ok: false, reason: '牠還在路上' };
     if (at === 'pod') return { ok: false, reason: '牠還在運輸艙裡，先接牠上船' };
     if (at !== from) return { ok: false, reason: to === 'station' ? '牠已經住在太空站了' : '牠已經在太空船上了' };
-    if (to === 'station' && s.visitors.some(v => v.birdUid === b.uid)) return { ok: false, reason: '牠正在房間玩，等牠離開再送' };
-    if (birdOutside(s, b.uid)) return { ok: false, reason: '牠在外面玩，等牠回來再送' };
   }
   if (birds.length > podRoom(s, to)) return { ok: false, reason: to === 'station' ? '太空站住滿了（' + STATION_CAP + ' 隻）' : '艙房住滿了' };
   const pod = freePod(s); if (!pod) return { ok: false, reason: '運輸艙正在使用中' };
   const arriveAt = now + moveTime(s);
   pod.trip = { to, birds: birds.map(b => b.uid), departAt: now, arriveAt };   // departAt：畫進度條用
-  for (const b of birds) b.move = { to, arriveAt, pod: pod.id };
+  if (birds.some(b => birdOutside(s, b.uid))) simulatePlanet(s, now);
+  for (const b of birds) { b.move = { to, arriveAt, pod: pod.id }; leaveRoom(s, b.uid); leaveOutside(s, b.uid); }   // 在房間、在外面的直接叫走
   return { ok: true, arriveAt, pod: pod.id };
 }
 export const moveBird = (s, birdUid, to, now) => sendPod(s, [birdUid], to, now);   // 只送一隻
@@ -658,84 +712,107 @@ export function freeSpots(s) {
   return out;
 }
 export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[f.id].spots ?? 1), 0);
-// 完全沒有鳥的家具
-export const freeFurniture = s => s.room.furniture.filter(f => !s.visitors.some(v => v.furnitureUid === f.uid));
 
-// 可以來玩的鳥：名單上、現在沒在房間、條件符合（稀有鳥要特定家具＋食物）
-export function eligibleBirds(s, t) {
-  const ok = new Set(eligibleSpecies(s, t)), busy = new Set(s.visitors.map(v => v.birdUid));
-  return s.birds.filter(b => ok.has(b.species) && !busy.has(b.uid) && birdLoc(b) === 'ship' && !birdOutside(s, b.uid));   // 在外面玩的也不會來   // 住在太空站、在路上的不會來船艙房間
+// ---------- 房間：分配座位（12-15 使用者，數值規劃-分配制.md）----------
+// 玩家把船上的鳥放到家具的座位上（visitor.seat＝true、leaveAt＝null，不會自己走），坐著的鳥照時間把羽毛存在家具上，
+// 每件家具最多存 8 小時的份量，點了才收。沒分配的鳥偶爾自己跳到空位子玩一下（不掉東西，給玩家拍照）。
+// 食物不是條件：沒放也照常掉；小米穗（好食物）有效的時間快 1/4。
+export const SEAT = { rate: 20 * MIN, favRate: 15 * MIN, foodBoost: .25, trayMax: 8 * HOUR,
+  freeMin: 30 * MIN, freeMax: 90 * MIN, freeWeights: [50, 40, 10], freeStayMin: 10 * MIN, freeStayMax: 20 * MIN };
+export const seatOf = (s, birdUid) => s.visitors.find(v => v.seat && v.birdUid === birdUid);
+// 一隻坐著的鳥每毫秒掉幾根：喜歡的家具快一點；★★ 以上一次掉 2 根
+export function seatRate(s, v) {
+  const f = s.room.furniture.find(x => x.uid === v.furnitureUid), sp = SPECIES[v.species];
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) / (f && f.id === sp.favFurniture ? SEAT.favRate : SEAT.rate);
 }
-
-export function eligibleSpecies(s, t) {
-  const foods = activeFoods(s, t).map(f => f.id);
-  const furn = s.room.furniture.map(f => f.id);
-  return Object.keys(SPECIES).filter(id => {
-    const n = SPECIES[id].needs;
-    return !n || ((!n.furniture || furn.includes(n.furniture)) && (!n.food || foods.includes(n.food)));
-  });
+const furnRate = (s, fuid) => s.visitors.filter(v => v.seat && v.furnitureUid === fuid).reduce((a, v) => a + seatRate(s, v), 0);
+export const trayCap = (s, fuid) => Math.round(furnRate(s, fuid) * SEAT.trayMax);   // 這件家具最多存幾根（照現在坐的鳥算）
+export const trayOf = (s, fuid) => s.drops.filter(d => d.furnitureUid === fuid).reduce((a, d) => a + d.feathers, 0);
+// 好食物在 [a, b) 之間有效的時間（兩盤重疊只算一次）
+function boostedMs(s, a, b) {
+  const ws = s.room.foods.filter(f => FOODS[f.id].good).map(f => [Math.max(a, f.placedAt), Math.min(b, f.placedAt + FOODS[f.id].lasts)]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
+  let total = 0, end = a;
+  for (const [x, y] of ws) { const lo = Math.max(x, end); if (y > lo) { total += y - lo; end = y; } }
+  return total;
 }
-
-export function feathersFor(v) {
-  const sp = SPECIES[v.species];
-  let n = 1;
-  if (v.leaveAt - v.arrivedAt > RULES.longStay) n++;
-  if (v.favFurniture) n++;
-  if (v.favFood) n++;
-  if (sp.stars > 1) n *= RULES.rareMultiplier;
-  return n;
+// 座位上的鳥在 [a, b) 存羽毛（坐的鳥只有玩家操作時會變，操作前都先補算，所以這段時間速度固定）
+function grow(s, a, b) {
+  if (!(b > a)) return;
+  const boost = boostedMs(s, a, b);
+  for (const f of s.room.furniture) {
+    const r = furnRate(s, f.uid); if (!r) continue;
+    const cap = Math.round(r * SEAT.trayMax), have = trayOf(s, f.uid);
+    if (have >= cap) { f.acc = 0; continue; }
+    f.acc = (f.acc || 0) + r * (b - a + SEAT.foodBoost * boost);
+    const n = Math.min(Math.floor(f.acc + 1e-9), cap - have);   // 1e-9：分段算和一次算，小數誤差不會差一根
+    f.acc = have + n >= cap ? 0 : f.acc - n;
+    if (n > 0) {
+      let d = s.drops.find(x => x.furnitureUid === f.uid);
+      if (!d) { const v = s.visitors.find(x => x.seat && x.furnitureUid === f.uid); d = { uid: uid(s), furnitureUid: f.uid, spot: v ? v.spot : 0, feathers: 0, at: b }; s.drops.push(d); }
+      d.feathers += n; d.at = b;
+    }
+  }
 }
-
-// ---------- 時間往前走：補算來訪、離開 ----------
-function leave(s, v) {
+// 放到座位上：牠原本在別的位子就搬過來；這個位子原本的鳥回艙房（回傳 swapped＝那隻的 uid）
+export function seatBird(s, birdUid, furnitureUid, spot, now) {
+  simulate(s, now);
+  const b = s.birds.find(x => x.uid === birdUid), f = s.room.furniture.find(x => x.uid === furnitureUid);
+  if (!b) return { ok: false, reason: '找不到這隻鳥' };
+  if (!f || !(spot >= 0 && spot < (FURNITURE[f.id].spots ?? 1))) return { ok: false, reason: '這裡沒有位子' };
+  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在太空船上' };
+  if (!canStand(b.species, f.id, spot)) return { ok: false, reason: '這個位子對牠來說太小了' };
+  if (birdOutside(s, birdUid)) { simulatePlanet(s, now); leaveOutside(s, birdUid); }   // 在外面的：叫回來坐
+  const old = s.visitors.find(v => v.furnitureUid === f.uid && v.spot === spot);
+  if (old && old.seat && old.birdUid === birdUid) return { ok: true, swapped: null };
+  s.visitors = s.visitors.filter(v => v.birdUid !== birdUid && v !== old);
+  s.visitors.push({ uid: uid(s), birdUid, species: b.species, furnitureUid: f.uid, spot, arrivedAt: now, leaveAt: null, seat: true });
+  return { ok: true, swapped: old && old.seat ? old.birdUid : null };
+}
+// 叫回艙房（存在家具上的羽毛還在，點了一樣收得到）
+export function unseatBird(s, birdUid, now) {
+  simulate(s, now);
+  const v = seatOf(s, birdUid); if (!v) return { ok: false, reason: '牠沒有在家具上' };
   s.visitors = s.visitors.filter(x => x !== v);
-  const feathers = feathersFor(v);
-  s.drops.push({ uid: uid(s), furnitureUid: v.furnitureUid, spot: v.spot, species: v.species, feathers, at: v.leaveAt });
-  log(s, v.leaveAt, `${SPECIES[v.species].name}離開了，留下 ${feathers} 根羽毛`);
+  return { ok: true };
 }
+const leaveRoom = (s, birdUid) => { s.visitors = s.visitors.filter(v => v.birdUid !== birdUid); };   // 送走、搬去太空站：直接從房間叫走
 
-function visitCheck(s, t) {
-  const foods = activeFoods(s, t);
-  if (!foods.length) return 0;
-  const good = foods.some(f => FOODS[f.id].good);
-  const weights = good ? RULES.goodFoodWeights : RULES.countWeights;
-  let count = pickWeighted(s, [0, 1, 2, 3], n => weights[n]);
-  const free = freeSpots(s);
-  const pool = eligibleBirds(s, t);
-  count = Math.min(count, free.length, pool.length);
+// 可以自己出來玩的鳥：在船上、沒在房間、沒在外面
+export function eligibleBirds(s) {
+  const busy = new Set(s.visitors.map(v => v.birdUid));
+  return s.birds.filter(b => !busy.has(b.uid) && birdLoc(b) === 'ship' && !birdOutside(s, b.uid));
+}
+function freePlay(s, t) {
+  const free = freeSpots(s), pool = eligibleBirds(s);
+  const count = Math.min(pickWeighted(s, [0, 1, 2], n => SEAT.freeWeights[n]), free.length, pool.length);
   for (let i = 0; i < count; i++) {
     let { f: spot, spot: spotIndex } = free.splice(Math.floor(nextRandom(s) * free.length), 1)[0];
     const fits = pool.filter(b => canStand(b.species, spot.id, spotIndex));   // 有體型限制的位子，只有合的鳥會來站
     if (!fits.length) continue;
-    const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight * (good && SPECIES[b.species].stars > 1 ? RULES.rareWeightGoodFood : 1));
+    const bird = pickWeighted(s, fits, b => SPECIES[b.species].weight);
     pool.splice(pool.indexOf(bird), 1);
     if (LOVEBIRDS.includes(bird.species) && !s.visitors.some(v => v.furnitureUid === spot.uid && LOVEBIRDS.includes(v.species))) {   // 愛情鳥：換到有同類的家具
       const j = free.findIndex(x => canStand(bird.species, x.f.id, x.spot) && s.visitors.some(v => v.furnitureUid === x.f.uid && LOVEBIRDS.includes(v.species)));
       if (j >= 0) { const alt = free.splice(j, 1, { f: spot, spot: spotIndex })[0]; spot = alt.f; spotIndex = alt.spot; }
     }
-    const species = bird.species, sp = SPECIES[species];
-    const favFurniture = spot.id === sp.favFurniture;
-    const favFood = foods.some(f => f.id === sp.favFood);
-    let stay = randInt(s, RULES.stayMin, RULES.stayMax);
-    if (favFurniture) stay += RULES.favFurnitureBonus;
-    if (favFood) stay += RULES.favFoodBonus;
-    s.visitors.push({ uid: uid(s), birdUid: bird.uid, species, furnitureUid: spot.uid, spot: spotIndex, arrivedAt: t, leaveAt: t + stay, favFurniture, favFood });
-    log(s, t, `${sp.name}來了`);
+    s.visitors.push({ uid: uid(s), birdUid: bird.uid, species: bird.species, furnitureUid: spot.uid, spot: spotIndex, arrivedAt: t, leaveAt: t + randInt(s, SEAT.freeStayMin, SEAT.freeStayMax) });
+    log(s, t, `${SPECIES[bird.species].name}出來玩了`);
   }
-  return count;
 }
 
+// ---------- 時間往前走：座位存羽毛、自己出來玩的鳥來來去去 ----------
 export function simulate(s, now) {
   if (!(now > s.lastTick)) return s;                 // 時鐘往回調：不動
   const start = Math.max(s.lastTick, now - RULES.offlineCap);
-  if (s.nextCheck < start) s.nextCheck = start;      // 超過 24 小時的部分不補算來訪
+  grow(s, start, now);
+  if (s.nextCheck < start) s.nextCheck = start;
   for (;;) {
-    const next = s.visitors.reduce((m, v) => (v.leaveAt < m.leaveAt ? v : m), { leaveAt: Infinity });
+    const next = s.visitors.filter(v => !v.seat).reduce((m, v) => (v.leaveAt < m.leaveAt ? v : m), { leaveAt: Infinity });
     const t = Math.min(next.leaveAt, s.nextCheck);
     if (t > now) break;
-    if (next.leaveAt <= s.nextCheck) { leave(s, next); continue; }   // 同時發生：先離開，空出位子
-    visitCheck(s, t);
-    s.nextCheck = t + randInt(s, RULES.checkMin, RULES.checkMax);
+    if (next.leaveAt <= s.nextCheck) { s.visitors = s.visitors.filter(x => x !== next); continue; }   // 自己出來玩的：玩完回艙房，不掉東西
+    freePlay(s, t);
+    s.nextCheck = t + randInt(s, SEAT.freeMin, SEAT.freeMax);
   }
   s.lastTick = now;
   return s;
@@ -787,12 +864,16 @@ export function moveFurniture(s, furnitureUid, pos) {
   return { ok: true };
 }
 
+// 收起來：上面的鳥回艙房，存著的羽毛直接收進來
 export function removeFurniture(s, furnitureUid, now) {
   simulate(s, now);
-  if (s.visitors.some(v => v.furnitureUid === furnitureUid)) return { ok: false, reason: '有鳥在上面，等牠離開再收' };
-  const before = s.room.furniture.length;
+  if (!s.room.furniture.some(f => f.uid === furnitureUid)) return { ok: false, reason: '找不到這件家具' };
+  const feathers = trayOf(s, furnitureUid);
+  s.feathers += feathers;
+  s.drops = s.drops.filter(d => d.furnitureUid !== furnitureUid);
+  s.visitors = s.visitors.filter(v => v.furnitureUid !== furnitureUid);
   s.room.furniture = s.room.furniture.filter(f => f.uid !== furnitureUid);
-  return before === s.room.furniture.length ? { ok: false, reason: '找不到這件家具' } : { ok: true };
+  return { ok: true, feathers };
 }
 
 export function placeFood(s, id, now) {
@@ -870,7 +951,7 @@ export function hatch(s, now) {
 }
 
 // 送走（需求 C4）：找新家（宇宙郵差帶到愛鳥家庭，約一天後寄明信片回來）或鳥鳥樂園（和同伴一起生活）。
-// 都不是放生、棄養；圖鑑紀錄保留。不給羽毛（避免一直孵一直送刷羽毛）。在房間玩的要等牠離開
+// 都不是放生、棄養；圖鑑紀錄保留。不給羽毛（避免一直孵一直送刷羽毛）。在房間的直接叫走
 export const DEPART_WAYS = { home: '找新家', park: '鳥鳥樂園' };
 export const POSTCARD_DELAY = 24 * HOUR;
 export function sendAway(s, birdUid, way, now) {
@@ -878,9 +959,9 @@ export function sendAway(s, birdUid, way, now) {
   if (!DEPART_WAYS[way]) return { ok: false, reason: '沒有這種送法' };
   const b = s.birds.find(x => x.uid === birdUid);
   if (!b) return { ok: false, reason: '找不到這隻鳥' };
-  if (s.visitors.some(v => v.birdUid === birdUid)) return { ok: false, reason: '牠正在房間玩，等牠離開再送' };
   if (birdOutside(s, birdUid)) return { ok: false, reason: '牠在外面玩，等牠回來再送' };
   if (birdLoc(b) !== 'ship') return { ok: false, reason: '先接回太空船，再送走' };
+  leaveRoom(s, birdUid);
   s.birds = s.birds.filter(x => x !== b);
   const d = { ...b, way, at: now };
   if (way === 'home') d.postcardAt = now + POSTCARD_DELAY;

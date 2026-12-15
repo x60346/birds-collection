@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215r';
-import { makeStory } from './story.js?v=20261215r';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215r';
+import * as G from './core.js?v=20261216a';
+import { makeStory } from './story.js?v=20261216a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -299,10 +299,11 @@ function perchPoint(furnitureUid, spot) {
     walk: p.walk && p.walk.map(P), leap: p.leap, nest: p.nest && p.nest.map(P), rungs: p.rungs && p.rungs.map(P), seeds: P(p.seeds), hangY: p.hang && g.Y(p.hang), bell: P(A.bell), pivot: P(A.pivot) };
 }
 // 羽毛的位置：12-15 使用者「留在鳥來過的地方，不要掉下去」→ 放在鳥站的位置（腳下）；同一件家具的羽毛合成一堆，放在第一支掉的那隻鳥的位置
+// 12-15 分配制：鳥一直坐著，羽毛堆放在鳥腳下會蓋住牠 → 位子上有鳥就放在家具旁邊
 const dropSpotOf = (furnitureUid, spot) => {
-  const pp = perchPoint(furnitureUid, spot ?? 0); if (pp) return { left: pp.x - 40, top: pp.y - 58, on: true };
+  const pp = !state.visitors.some(v => v.furnitureUid === furnitureUid && v.spot === (spot ?? 0)) && perchPoint(furnitureUid, spot ?? 0); if (pp) return { left: pp.x - 40, top: pp.y - 58, on: true };
   const f = state.room.furniture.find(x => x.uid === furnitureUid), g = f && geo(f); if (!g) return null;
-  return G.FURNITURE[f.id].place === 'wall' ? { left: (g.body.l + g.body.r) / 2 - 40, top: g.body.b - 4 } : { left: g.body.l - 10, top: g.body.b - 56 };
+  return G.FURNITURE[f.id].place === 'wall' ? { left: f.flip ? g.body.l - 50 : g.body.r - 30, top: g.body.t - 52, on: true } : { left: f.flip ? g.body.l - 50 : g.body.r - 30, top: g.body.b - 56 };   // 牆上：放在家具上面的右端（不要像掉下去）；地上：放在右邊（蛋糕屋門口的站棍在左邊）。翻轉就換邊
 };
 
 // ---------- 鳥 ----------
@@ -622,17 +623,91 @@ function collect(el) {
   save(); renderHud();
 }
 
+// ---------- 12-15 分配制：點家具 → 選哪隻鳥坐哪個位子（數值規劃-分配制.md）----------
+// 房間（seatAt＝{ out: false, id: 家具 uid }）和星球戶外（{ out: true, id: 空地編號 }）用同一個選單
+let seatAt = null, seatI = 0;
+const seatSpec = () => {
+  if (!seatAt) return null;
+  if (seatAt.out) {
+    const i = seatAt.id, it = rp().slots[i]; if (!it || !G.isOpen(state, 'outdoor')) return null;
+    const g = G.goodsName();
+    return { fid: it.id, n: G.outSpotCount(it.id), who: k => G.outdoorVisitors(state).find(v => v.slot === i && v.spot === k),
+      have: G.outTrayOf(state, i), cap: G.outTrayCap(state, i), unit: '個' + g, empty: `放鳥鳥出來玩，牠們會帶回${g}`,
+      seat: (u, k) => G.seatOutdoor(state, u, i, k, now()), off: u => G.unseatOutdoor(state, u, now()), offLabel: '叫回船上', ok: b => G.adaptsTo(G.STATION_HOME, b.species) };
+  }
+  const f = state.room.furniture.find(x => x.uid === seatAt.id); if (!f) return null;
+  return { fid: f.id, n: G.FURNITURE[f.id].spots ?? 1, who: k => state.visitors.find(v => v.furnitureUid === f.uid && v.spot === k),
+    have: G.trayOf(state, f.uid), cap: G.trayCap(state, f.uid), unit: '根羽毛', empty: '放鳥鳥上去玩，羽毛會慢慢存在這裡',
+    seat: (u, k) => G.seatBird(state, u, f.uid, k, now()), off: u => G.unseatBird(state, u, now()), offLabel: '叫回艙房', ok: () => true };
+};
+const emptySeat = sp => [...Array(sp.n).keys()].find(i => !(sp.who(i) || {}).seat);   // 自己出來玩的鳥站的位子也算空的
+function openSeat(at) {
+  seatAt = at; const sp = seatSpec(); if (!sp) { seatAt = null; return; }
+  if (!sp.n) { seatAt = null; return toast('只有投影小鳥會停在這裡'); }
+  seatI = emptySeat(sp) ?? 0;
+  $('seatPick').hidden = false; renderSeat();
+}
+// 這隻鳥現在在哪個座位（選單上的小字）
+function seatWhere(b) {
+  const v = G.seatOf(state, b.uid); if (v) { const f = state.room.furniture.find(x => x.uid === v.furnitureUid); return f ? '在' + G.FURNITURE[f.id].name : ''; }
+  return G.outSeatOf(state, b.uid) ? '在外面' : '';
+}
+function renderSeat() {
+  const sp = seatSpec(); if (!sp) { $('seatPick').hidden = true; seatAt = null; return; }
+  const F = G.FURNITURE[sp.fid], n = sp.n, have = sp.have, cap = sp.cap;
+  $('seatName').textContent = F.name;
+  $('seatInfo').textContent = !cap ? sp.empty : have >= cap ? `存滿 ${cap} ${sp.unit[0]}了，收起來才會再存` : `存了 ${have} ${sp.unit}・最多存 ${cap} ${sp.unit[0]}`;
+  const row = $('seatRow'); row.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const v = sp.who(i), sb = v && v.seat && state.birds.find(b => b.uid === v.birdUid);
+    const k = document.createElement('button'); k.className = 'rs-seat' + (i === seatI ? ' on' : '');
+    k.innerHTML = `<span class="pic">${sb ? '' : '<i class="rs-plus">＋</i>'}</span>${sb ? G.SPECIES[sb.species].short : '位子 ' + (i + 1)}`;
+    if (sb) birdPic(k.querySelector('.pic'), sb.species, 56, sb.colors);
+    k.onclick = () => { seatI = i; renderSeat(); };
+    row.append(k);
+  }
+  const cur = sp.who(seatI), curUid = cur && cur.seat ? cur.birdUid : null;
+  $('seatOff').hidden = curUid == null; $('seatOff').textContent = sp.offLabel;
+  $('seatTake').hidden = !seatAt.out;
+  const grid = $('seatGrid'); grid.innerHTML = '';
+  const list = state.birds.filter(b => G.birdLoc(b) === 'ship');
+  if (!list.length) { grid.innerHTML = '<div class="dempty">太空船上沒有鳥鳥</div>'; return; }
+  for (const b of [...list].reverse()) {
+    const fits = G.canStand(b.species, sp.fid, seatI), ok = fits && sp.ok(b), where = seatWhere(b);
+    const k = podCard(b, 'tap' + (b.uid === curUid ? ' sel' : '')); k.disabled = !ok;
+    const tip = !fits ? '位子太小' : !ok ? '不適應這裡' : b.uid === curUid ? '坐在這裡' : where || (G.SPECIES[b.species].favFurniture === sp.fid ? '♥ 喜歡這裡' : '');
+    if (tip) k.querySelector('em').textContent = tip;
+    k.onclick = () => {
+      if (b.uid === curUid) return;
+      const r = sp.seat(b.uid, seatI); if (!r.ok) return toast(r.reason);
+      afterSeat(true);
+      seatI = emptySeat(seatSpec()) ?? seatI; renderSeat();
+    };
+    grid.append(k);
+  }
+}
+function afterSeat(hop) { save(); syncBirds(hop); renderDrops(); renderPlanet(); }
+$('seatOff').onclick = () => { const sp = seatSpec(), v = sp && sp.who(seatI); if (!v || !v.seat) return; sp.off(v.birdUid); afterSeat(false); renderSeat(); };
+$('seatClose').onclick = () => { $('seatPick').hidden = true; seatAt = null; };
+$('seatTake').onclick = () => {   // 戶外：收回家具（坐著的鳥回船上，存的特產直接收）
+  if (!seatAt || !seatAt.out) return;
+  const r = G.clearSlot(state, seatAt.id, now()); if (!r.ok) return r.reason && toast(r.reason);
+  $('seatPick').hidden = true; seatAt = null; afterSeat(false); renderHud();
+  toast(r.goods ? `收回了，順便收了 ${r.goods} 個${G.goodsName()}` : '收回了');
+};
+$('furniture').addEventListener('click', e => { if (arranging || !G.storyAt(state, 'seat')) return; const el = e.target.closest('[data-uid]'); if (el) openSeat({ out: false, id: Number(el.dataset.uid) }); });
+
 // ---------- 上方羽毛數、食物剩多久 ----------
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + 'h' : m + 'm'; }
 function renderHud() {
   $('feathers').textContent = state.feathers.toLocaleString(); renderMonitor();
+  $('goods').textContent = (state.goods[G.STATION_HOME] || 0).toLocaleString(); $('goodsPill').classList.toggle('gated', !G.isOpen(state, 'outdoor'));
   const t = now(), foods = G.activeFoods(state, t);
   let best = null;
   for (const f of foods) { const left = f.placedAt + G.FOODS[f.id].lasts - t; if (!best || left > best.left) best = { left, total: G.FOODS[f.id].lasts }; }
   const pct = best ? Math.max(3, best.left / best.total * 100) : 0;
   $('foodRing').style.background = `conic-gradient(var(--mint-d) 0 ${pct}%, ${best ? '#e3e0f3' : '#fde3ea'} ${pct}% 100%)`;
   $('foodLeft').textContent = best ? fmtLeft(best.left) : '—';
-  $('foodLeft').style.background = best ? '' : 'var(--pink-d)';
   for (const b of document.querySelectorAll('.opt[data-food]')) b.disabled = state.feathers < G.FOODS[b.dataset.food].price;
 }
 
@@ -980,16 +1055,17 @@ async function pickCrew(i) {
   crewBusy = false;
 }
 function renderCrewInfo() {
-  const b = crewList[crewIdx], sp = G.SPECIES[b.species], here = state.visitors.some(v => v.birdUid === b.uid), loc = G.birdLoc(b);
+  const b = crewList[crewIdx], sp = G.SPECIES[b.species], rv = state.visitors.find(v => v.birdUid === b.uid), loc = G.birdLoc(b);
+  const on = rv && rv.seat && state.room.furniture.find(f => f.uid === rv.furnitureUid), here = rv ? (on ? '坐在' + G.FURNITURE[on.id].name + '上' : '正在房間玩') : '';
   const box = $('crewInfo');
   box.innerHTML = `<div class="hw-head"><span>CREW No.${String(state.birds.length - crewIdx).padStart(3, '0')}</span><i></i><i></i><i></i></div>
     <b>${G.colorName(b.species, b.colors)} ${sp.short}</b>
     <div class="facts">${sp.sizeClass}・全長 ${sp.len}・${sp.g}</div>
-    <div class="facts">孵出來 ${fmtDate(b.bornAt)}・${here ? '正在房間玩' : loc === 'station' ? '住在太空站' : loc === 'pod' ? '在運輸艙，等你接上船' : loc === 'moving' ? (b.move.to === 'station' ? '運輸中・前往太空站' : '運輸中・回太空船') : '在艙房休息'}</div>
+    <div class="facts">孵出來 ${fmtDate(b.bornAt)}・${here || (loc === 'station' ? '住在太空站' : loc === 'pod' ? '在運輸艙，等你接上船' : loc === 'moving' ? (b.move.to === 'station' ? '運輸中・前往太空站' : '運輸中・回太空船') : '在艙房休息')}</div>
     <div class="chips"><i>喜歡</i>${redact(G.researchOf(state, b.species), 2, `<span class="tag">${G.FURNITURE[sp.favFurniture].name}</span><span class="tag">${G.FOODS[sp.favFood].name}</span>`, 9)}</div>
     <div class="acts">${G.isOpen(state, 'station') ? `<button class="send move"${loc === 'moving' ? ' disabled' : ''}>${loc === 'station' ? '接回太空船' : loc === 'pod' ? '接上船' : loc === 'moving' ? '運輸中' : '送到太空站'}</button>` : ''}<button class="send away">送走</button></div>`;
   const send = box.querySelector('.send.away'), mv = box.querySelector('.send.move');
-  send.disabled = here || loc !== 'ship';
+  send.disabled = loc !== 'ship';
   if (mv) mv.onclick = () => { const r = loc === 'pod' ? G.boardBird(state, b.uid) : G.moveBird(state, b.uid, loc === 'station' ? 'ship' : 'station', now()); if (!r.ok) return toast(r.reason); save(); if (loc === 'pod') syncBirds(false); renderPodBtn(); rosterTab = onShip(b) ? 'ship' : 'station'; renderCrewList(); crewIdx = Math.max(0, crewList.indexOf(b)); if (crewBird) crewBird.el.classList.toggle('ghost-bird', !onShip(b)); renderCrewInfo(); renderMonitor(); renderStation(); toast(loc === 'pod' ? G.SPECIES[b.species].short + '上船了' : '運輸艙出發了，' + fmtMove(r.arriveAt - now()) + '後到'); };
   send.onclick = () => openPickway(b);
   box.classList.remove('flick'); void box.offsetWidth; box.classList.add('flick');
@@ -1052,7 +1128,7 @@ $('rosterClose').onclick = async () => {
   $('rosterVeil').classList.remove('show'); crewBusy = false;
 };
 
-$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast(state.room.foods.length ? '牠會出來玩' : '放食物，鳥鳥就會出來玩'); };   // 劇情中由劇情接手
+$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast('點家具，讓牠上去玩'); };   // 劇情中由劇情接手
 
 // ---------- 圖鑑（需求 D1～D3）：沒見過的是黑影；點開看介紹、配方、收集到的花色 ----------
 let dexTab = 'bird';
@@ -1485,7 +1561,6 @@ holo.onclick = e => { e.stopPropagation(); if (!state.story.bird) return; aiSide
   awakeUntil = performance.now() + 8000; };
 document.addEventListener('click', e => { if (!aiSide.contains(e.target)) aiSide.classList.remove('open'); });
 for (const id of ['foodBtn', 'editBtn']) document.getElementById(id).addEventListener('click', () => aiSide.classList.remove('open'));
-setInterval(() => aiSide.classList.toggle('hungry', G.isOpen(state, 'food') && document.getElementById('foodLeft').textContent === '—'), 1000);   // 食物還沒開放前不顯示（12-14）
 
 // 換造型：三種樣子 × 四種顏色
 const lookEl = document.getElementById('look');
@@ -1545,7 +1620,7 @@ const pIntro = id => named() || id !== 'jungle' ? G.PLANETS[id].intro : '資料�
 function renderDock() {
   const p = PLANETS.find(q => q.id === docked);
   const tr = state.travel, to = tr && PLANETS.find(q => q.id === tr.to);
-  $('dockTx').textContent = to ? '航行中・' + fmtClock(tr.arriveAt - now()) : p ? '停靠中・' + pName(p.id) : '漂流中';
+  $('dockTx').textContent = to ? '航行中・' + fmtClock(tr.arriveAt - now()) : p ? pName(p.id) : '漂流中';   // 12-15：上方多了特產數量，停靠只寫星球名（綠燈＝停靠中）
   $('dockPill').classList.toggle('adrift', !p);
   $('driftTx').textContent = to ? 'CRUISING · 前往' + pName(to.id) : 'DRIFTING · 宇宙漂流中';
   $('outBtn').classList.toggle('off', !p);
@@ -1610,7 +1685,7 @@ function goOut() {
 }
 // 叢林星畫面：修理太空站流程（需求 C2a）
 // ?fast＝時間縮成 1/30（湯圓芽第一次 4 分鐘 → 8 秒），測試時方便看完整流程
-if ((DEV && new URLSearchParams(location.search).has('fast'))) for (const k of ['first', 'again', 'play', 'charge']) G.REPAIR_T[k] /= 30;   // 唱歌不縮，才看得到
+if (DEV && new URLSearchParams(location.search).has('fast')) for (const k of ['first', 'again', 'play', 'charge']) G.REPAIR_T[k] /= 30;   // 唱歌不縮，才看得到
 const SVGNS = 'http://www.w3.org/2000/svg';
 const pworld = document.querySelector('.pworld');
 const SLOT_XY = [...document.querySelectorAll('.pslot ellipse')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy')]);
@@ -1650,7 +1725,7 @@ $('pinfo').addEventListener('click', e => {
   if (fx) { const r = G.installPart(state, fx.dataset.fix, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); toast(r.allDone ? '三樣都修好了！開始充電' : '裝好了！'); stationCard(); }
   if (go) { hideCard(); shopTab = 'part'; shopSel.part = rp().parts.stand || rp().fixed.panel ? 'glass' : 'stand'; showView('shop'); }
   if (put) { const id = put.dataset.id || 'teacup', r = G.placeOnSlot(state, +put.dataset.put, id, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); hideCard(); toast(G.alienCaught(state) ? '放好了！' : '放好了，點心的香味飄出去了⋯'); }
-  if (take) { const r = G.clearSlot(state, +take.dataset.take); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); }
+  if (take) { const r = G.clearSlot(state, +take.dataset.take, now()); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); }
 });
 $('station').onclick = e => {
   e.stopPropagation();
@@ -1861,8 +1936,8 @@ function openSbPick() {
     for (const k of grid.querySelectorAll('.sb-pk')) k.classList.toggle('full', !k.classList.contains('sel') && n >= room); };
   if (!list.length) { grid.innerHTML = '<div class="dempty">' + (toSt ? '太空船上沒有可以送的鳥鳥' : '太空站還沒有鳥鳥') + '</div>'; syncGo(); return; }
   for (const b of [...list].reverse()) {
-    const off = toSt && busy.has(b.uid), k = podCard(b, sbSel.has(b.uid) ? 'sel' : ''); k.disabled = off;
-    if (off) k.querySelector('em').textContent = '在房間玩';
+    const k = podCard(b, sbSel.has(b.uid) ? 'sel' : '');
+    if (toSt && busy.has(b.uid)) k.querySelector('em').textContent = '從房間叫回';   // 12-15 分配制：在房間的會直接叫走
     k.onclick = () => {
       if (sbSel.has(b.uid)) sbSel.delete(b.uid);
       else if (sbSel.size >= room) return toast(room < G.POD_SEATS ? (toSt ? '太空站住滿了（' + G.STATION_CAP + ' 隻）' : '艙房住滿了') : '運輸艙最多坐 ' + G.POD_SEATS + ' 隻');
@@ -1908,7 +1983,7 @@ async function stClean() {
   $('sbWalk').classList.remove('sleep'); botSay('嗶！', 1400); await ST.wait(1500);
   await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '它答應幫忙了。從現在起：\n・鳥鳥可以住在這裡，最多 ' + G.STATION_CAP + ' 隻\n・這裡有免費飼料\n・掉的羽毛，小管家會幫忙撿']]);
   G.openStation(state, now()); save(); renderStation();
-  const canSend = () => state.birds.some(b => G.birdLoc(b) === 'ship' && !state.visitors.some(v => v.birdUid === b.uid));
+  const canSend = () => state.birds.some(b => G.birdLoc(b) === 'ship');
   if (!canSend()) { await ST.talk([['ai', '之後想讓鳥鳥搬過來，點「運輸艙」就可以。']]); return; }
   await ST.talk([['ai', '要不要讓一隻鳥鳥搬過來看看？點「運輸艙」。']]);
   while (!G.stationCount(state)) {
@@ -1925,6 +2000,7 @@ $('alien').onclick = e => { e.stopPropagation(); showCard('<b>湯圓芽</b><smal
 for (const s of document.querySelectorAll('.pslot')) s.onclick = e => { e.stopPropagation(); slotCard(+s.dataset.slot); };
 function slotCard(i) {
   const it = rp().slots[i], caught = G.alienCaught(state), out = G.isOpen(state, 'outdoor');
+  if (it && caught && out) { hideCard(); return openSeat({ out: true, id: i }); }   // 12-15 分配制：選鳥坐上去、收回家具
   if (it) { const r = rp(), sing = !caught && r.singer == null && tielBird();   // 12-15 第三版：點心盤旁請玄鳳唱歌
     const say = !caught ? (r.singer != null ? '玄鳳在旁邊吹口哨，香味和歌聲都飄出去了⋯' : '點心的香味飄出去了。再來點歌聲？') : out ? '湯圓芽和鳥鳥會來這裡玩。' : '湯圓芽偶爾會來玩。';
     return showCard(`<b>${G.FURNITURE[it.id].name}</b><small>${say}</small><div class="fx-acts">${sing ? `<button class="fx-btn" data-sing="${i}">請玄鳳來唱歌</button>` : ''}<button class="fx-btn ghost" data-take="${i}">收回</button></div>`, 'slot:' + i); }
@@ -1933,7 +2009,7 @@ function slotCard(i) {
     return showCard(`<b>空位</b><small>放熱熱的點心，湯圓芽也許會過來。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}" data-id="teacup">放暖暖點心盤（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">沒有點心盤，去設計室列印</button>'}</div>`, 'slot:' + i); }
   // 12-15 使用者：戶外什麼地上家具都能擺（掛牆的不行）
   const ids = Object.keys(G.FURNITURE).filter(id => G.outdoorOk(state, id) && ART[id] && G.planetSpare(state, id) > 0);
-  showCard(`<b>空位</b><small>擺家具，湯圓芽和鳥鳥會來玩。</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">沒有多的地上家具，去設計室列印</button></div>'}`, 'slot:' + i);
+  showCard(`<b>空位</b><small>擺家具，就能讓鳥鳥出來玩。湯圓芽也會來。</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">沒有多的地上家具，去設計室列印</button></div>'}`, 'slot:' + i);
 }
 // 畫面：空位上的家具、來玩的湯圓芽、掉的東西、太空站修好的部分
 const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.append(pLayer);
@@ -1954,7 +2030,7 @@ function outBirdEl(v) {
     return null; }
   const fx = g.X(p.ix), fy = g.Y(p.iy), h = w * art.ratio, wrap = svgEl('g', p.faceR ? { transform: `translate(${2 * fx} 0) scale(-1 1)` } : {});
   const im = svgEl('image', { href: art.href, x: fx - w * art.foot.x, y: fy - h * art.foot.y, width: w, height: h, class: 'p-bird', role: 'button' });
-  im.onclick = e => { e.stopPropagation(); showCard(`<b>${G.SPECIES[v.species].name}</b><small>從太空船出來外面玩。</small>`, 'obird:' + v.uid); };
+  im.onclick = e => { e.stopPropagation(); if (v.seat) return openSeat({ out: true, id: v.slot }); showCard(`<b>${G.SPECIES[v.species].name}</b><small>自己跑出來外面玩。</small>`, 'obird:' + v.uid); };
   wrap.append(im); return wrap;
 }
 function svgEl(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
@@ -1969,7 +2045,7 @@ function renderPlanet() {
   $('alien').classList.toggle('away', !!r.visit || sing || !met() || lv !== 1);   // 12-15 使用者：通電前溫泉是冷的，湯圓芽不在溫泉裡
   $('fixPill').hidden = !r.scanned; $('fixPill').querySelector('b').textContent = lv === 1 ? '通電' : lv != null ? '充電 ' + Math.floor(lv * 5) + '/5' : '修理 ' + fixCount() + '/' + FIXES.length;
   const outs = G.outdoorVisitors(state);
-  const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing, r.singer, r.trapped, !!tielArt, trapState, outs.map(v => v.uid + ':' + !!outArt.get(v.birdUid))]);   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
+  const sig = JSON.stringify([r.slots, r.visit && r.visit.slot, r.drops, sing, r.singer, r.trapped, !!tielArt, trapState, outs.map(v => v.uid + ':' + !!outArt.get(v.birdUid))]);   // r.drops 有特產的數量，變了會重畫   // 沒變就不重畫（重畫會讓跳跳動畫從頭來）
   if (sig === pLayer.dataset.sig) return; pLayer.dataset.sig = sig;
   pLayer.innerHTML = '';
   r.slots.forEach((it, i) => {
@@ -1991,10 +2067,11 @@ function renderPlanet() {
   if (sing && tielArt && tielBird()) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(); const x = (bb && bb.width ? bb.x : 640) + (m ? m.matrix.e : 0), y = (bb && bb.height ? bb.y + bb.height : 457) + (m ? m.matrix.f : 0); pLayer.append(singerEl(x + 52, y)); }
   if (sing) { const d = document.getElementById('stDoorSpot'), bb = d && d.getBBox ? d.getBBox() : null; const m = d && d.parentNode.transform && d.parentNode.transform.baseVal.consolidate(), ox = m ? m.matrix.e : 0, oy = m ? m.matrix.f : 0; const x = (bb && bb.width ? bb.x : 640) + ox, y = (bb && bb.height ? bb.y + bb.height : 457) + oy; pLayer.append(svgEl('image', { href: 'art/alien-spirit.webp', x: x - 100, y: y - 84, width: 118, height: 82, class: 'p-alien sing' })); }   // 12-15 使用者：原本大小（往左移，不擋門口唱歌的玄鳳）
   r.drops.forEach((d, k) => {
-    const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 56 + k * 40} ${y - 74})`, role: 'button' });
-    g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
+    const nth = r.drops.slice(0, k).filter(x => x.slot === d.slot).length;   // 同一塊空地的第幾個
+    const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 80 + nth * 46} ${y - 22})`, role: 'button' });   // 放在家具右邊的地上（家具頂上常有鳥坐著）
+    g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : d.kind === 'goods' ? '<svg viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>' : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
     g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
-      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : '撿到 ' + res.n + ' 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '湯圓芽把藏起來的主電池送給你了！' : res.kind === 'goods' ? '收了 ' + res.n + ' 個' + G.goodsName() : '撿到 ' + res.n + ' 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
     pLayer.append(g);
   });
 }
@@ -2252,39 +2329,38 @@ async function stPlace() {
     }
     await ST.guide($('arrDone'), '放好了，按完成', () => !arranging, 'below');
   }
-  setStep('food');
+  setStep('seat');
 }
-// 第 5 段（續）：放飼料 → 小虎皮飛來站上棚架 → 說明離開會留羽毛後馬上飛走，撿起來
-async function stFood() {
-  openSys('food');
-  if (!G.activeFoods(state, now()).length) {
-    await ST.talk([['ai', '小鳥肚子餓了就會來找吃的。放一點飼料吧。']]);
-    while (!G.activeFoods(state, now()).length) {
-      if (!$('sheet').classList.contains('show')) await ST.guide(holoInView, '點 AI 小鳥', () => aiSide.classList.contains('open') || $('sheet').classList.contains('show'), 'below');
-      if (!$('sheet').classList.contains('show')) await ST.guide($('foodBtn'), '食物', () => $('sheet').classList.contains('show') || !aiSide.classList.contains('open'));
-      if ($('sheet').classList.contains('show')) await ST.guide(document.querySelector('.opt[data-food="seed"]'), '免費的飼料', () => G.activeFoods(state, now()).length > 0 || !$('sheet').classList.contains('show'));
+// 第 5 段（續）12-15 分配制：點棚架 → 把小虎皮放上去（數值規劃-分配制.md）
+async function stSeat() {
+  const b = state.birds[0], f = state.room.furniture[0];
+  if (b && f && !G.seatOf(state, b.uid)) {
+    await ST.talk([['me', '棚架放好了。小毛球，上去試試？'], ['ai', '點家具，就能選誰上去玩。']]);
+    while (!G.seatOf(state, b.uid)) {
+      if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
+      if ($('seatPick').hidden) { showInRoom(elOf(f.uid)); await ST.wait(400); await ST.guide(() => elOf(f.uid), '點棚架', () => !$('seatPick').hidden || G.seatOf(state, b.uid)); }
+      if (!$('seatPick').hidden && !G.seatOf(state, b.uid)) await ST.guide(() => $('seatGrid').querySelector('.sb-pk:not(:disabled)'), '選小虎皮', () => G.seatOf(state, b.uid) || $('seatPick').hidden, 'below');
     }
+    if (!$('seatPick').hidden) await ST.guide($('seatClose'), '好了', () => $('seatPick').hidden, 'above');
+    showInRoom(elOf(f.uid));
+    await ST.wait(1200);
+    await ST.talk([['ai', '你看你看，牠站上去了。'], ['me', '牠好像很喜歡。'], ['ai', '當然，那可是我們一起做的。']]);
   }
   setStep('visit');
 }
+// 第 5 段（續）：坐在家具上的鳥會把羽毛存在家具上 → 第一次牠開心抖一抖，馬上有一小堆 → 點起來收；之後開放食物（小米穗，加成）
 async function stVisit() {
-  const b = state.birds[0], f = state.room.furniture[0];
-  if (b && f && !state.drops.length && !state.visitors.some(v => v.birdUid === b.uid)) {   // 第一次一定馬上來
+  const f = state.room.furniture[0];
+  if (f && !G.isOpen(state, 'food')) {
     if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
-    showInRoom(elOf(f.uid)); await ST.wait(600);   // 先把棚架捲到畫面裡，才看得到鳥飛來
-    const t = now();
-    state.visitors.push({ uid: state.nextUid++, birdUid: b.uid, species: b.species, furnitureUid: f.uid, spot: 0, arrivedAt: t, leaveAt: t + 60 * 1000, favFurniture: false, favFood: false });
-    save(); tick(false);
-    await ST.wait(1600);
-    await ST.talk([['ai', '你看你看，牠站上去了。'], ['me', '牠好像很喜歡。'], ['ai', '當然，那可是我們一起做的。'], ['ai', '對了，牠玩完離開的時候會掉羽毛：\n・點一下就能撿\n・羽毛是列印家具的材料']]);
+    if (!state.drops.length) { state.drops.push({ uid: state.nextUid++, furnitureUid: f.uid, spot: 0, feathers: 3, at: now() }); save(); renderDrops(); }
+    for (const b of birdEls.values()) if (b.p.fuid === f.uid) { flash(b.el, 'hop', 640); dipShelf(b, 480); }
+    await ST.wait(700);
+    await ST.talk([['me', '啊，牠抖下了幾根羽毛。'], ['ai', '坐在家具上的鳥鳥：\n・羽毛會慢慢存在家具上\n・最多存 8 小時，點一下就能收\n・羽毛是列印家具的材料']]);
+    if (state.drops.length) await ST.guide(() => showInRoom($('drops').querySelector('.fdrop:not(.gone)')), '點羽毛收起來', () => !state.drops.length);
+    openSys('food');
+    await ST.talk([['ai', '對了，放小米穗，鳥鳥會玩得更起勁，羽毛存得比較快。\n不放也沒關係喔。']]);
   }
-  const v = b && state.visitors.find(x => x.birdUid === b.uid);   // 說完就飛走（12-14 使用者：不要讓玩家等）
-  if (v) { v.leaveAt = Math.min(v.leaveAt, now() + 1200); save(); }
-  const free = ST.lockAll();
-  await ST.until(() => { if (v) showInRoom(elOf(v.furnitureUid)); return state.drops.length > 0; });
-  free();
-  if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
-  await ST.guide(() => showInRoom($('drops').querySelector('.fdrop:not(.gone)')), '點羽毛撿起來', () => !state.drops.length);
   setStep('second');
 }
 // 第 5 段（續）：放好家具後，再去培育室孵第 2 隻（12-14 使用者：教學不要斷掉）。這次基因自己選，孵比較久 → 趁等的時候逛逛
@@ -2480,9 +2556,25 @@ function repairNudge() {
     return once('power', lines); }
   if (G.isOpen(state, 'station') && !G.isOpen(state, 'outdoor') && view === 'planet' && $('lobby').hidden) {   // 12-15 第 11 段：湯圓芽的事結束 → 戶外什麼家具都能擺，船上的鳥會出來玩
     storyBusy = true;
-    ST.talk([['ai', '船長，湯圓芽的事總算告一段落了！'], ['ai', '外面的空地，現在地上的家具都能擺。'], ['ai', '擺了家具，船上的鳥鳥就會出來玩，湯圓芽也會來。']])
+    ST.talk([['ai', '船長，湯圓芽的事總算告一段落了！'], ['ai', '外面的空地，現在地上的家具都能擺。'], ['ai', '擺了家具，就能讓船上的鳥鳥出來玩，湯圓芽也會來。']])
       .then(() => { openSys('outdoor'); const i = rp().slots.findIndex(x => !x); if (i >= 0) return ST.guide(() => seePlanet(document.querySelectorAll('.pslot')[i]), '點空地', () => pcard != null || view !== 'planet', 'above', false); })
       .finally(() => storyBusy = false);
+    return;
+  }
+  if (G.isOpen(state, 'outdoor') && !f.outSeat && view === 'planet' && $('lobby').hidden && $('seatPick').hidden && pcard == null) {   // 12-15 分配制：第一次擺好戶外家具 → 教選鳥出來玩
+    const i = rp().slots.findIndex(x => x); if (i < 0) return;
+    if (G.outdoorVisitors(state).some(v => v.seat)) { f.outSeat = 1; save(); return; }   // 自己已經會了
+    storyBusy = true;
+    (async () => {
+      await ST.talk([['ai', '家具擺好了！點家具，就能選誰出來玩。'], ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]);
+      await ST.guide(() => seePlanet(pLayer.querySelectorAll('.p-furn')[rp().slots.slice(0, i).filter(Boolean).length]), '點家具', () => !$('seatPick').hidden || view !== 'planet', 'above', false);
+      if ($('seatPick').hidden) return;
+      await ST.guide(() => $('seatGrid').querySelector('.sb-pk:not(:disabled)'), '選一隻', () => G.outdoorVisitors(state).some(v => v.seat) || $('seatPick').hidden, 'below', false);
+      if (!G.outdoorVisitors(state).some(v => v.seat)) return;
+      f.outSeat = 1; save();
+      await ST.guide($('seatClose'), '好了', () => $('seatPick').hidden, 'above', false);
+      await ST.talk([['ai', `${G.goodsName()}一個小時左右帶回一個，跟羽毛一樣存在家具旁，點一下收。`], ['ai', '先存著，之後整理太空站的房間用得到。']]);
+    })().finally(() => storyBusy = false);
     return;
   }
   if (f.power && !G.isOpen(state, 'station') && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
@@ -2491,7 +2583,7 @@ function repairNudge() {
   }
 }
 setInterval(storyFree, 1500);
-const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, food: stFood, visit: stVisit, second: stSecond, dex: stDex, quake: stQuake };
+const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, seat: stSeat, visit: stVisit, second: stSecond, dex: stDex, quake: stQuake };
 async function runStory() {
   applyGates();
   if (!at('lab') && view !== 'room') showView('room');

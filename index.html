@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261215r">
+<link rel="stylesheet" href="css/game.css?v=20261216a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -17,6 +17,15 @@
     <path d="M33 6.5c-2.5 8-8 14.5-14 18" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M34 4Q21 17 8 33.5" fill="none" stroke="#6b4a3f" stroke-width="1.7" stroke-linecap="round"/>
     <path d="M27.5 11.5l4 1.2M24.5 16l3.8 1.4M17 20.5l-4-.4" fill="none" stroke="#a5867a" stroke-width="1.1" stroke-linecap="round"/>
+  </symbol>
+  <!-- 12-15 叢林星特產「叢林果」（名字暫定）：圓圓的暖橘果子＋一片葉子 -->
+  <symbol id="fruit" viewBox="0 0 40 40">
+    <path d="M20 11 Q20.6 7 23.4 4.6" fill="none" stroke="#6b4a3f" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M21.4 9.4 C23.6 3.6 30.6 3 33.4 5.8 C30.6 10.4 25.4 11.4 21.4 9.4 Z" fill="#8fd89a" stroke="#4f7a55" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M20 10.6 C28.6 10.6 34 16.4 34 23.4 C34 31 28 36 20 36 C12 36 6 31 6 23.4 C6 16.4 11.4 10.6 20 10.6 Z" fill="#ffb07a" stroke="#6b4a3f" stroke-width="1.7"/>
+    <path d="M32.6 25.6 C31.6 31 26.8 34.6 20.4 34.6 C26.4 32.4 30.4 29.4 32.6 25.6 Z" fill="#ef8a64"/>
+    <ellipse cx="13.6" cy="18.6" rx="2.8" ry="4.4" transform="rotate(-32 13.6 18.6)" fill="rgba(255,255,255,.85)"/>
+    <g fill="#fff1c2"><circle cx="22.4" cy="21.6" r="1.2"/><circle cx="26.6" cy="27" r="1.2"/><circle cx="17.4" cy="28.4" r="1.2"/></g>
   </symbol>  <!-- 三種樣子：羽根集中在左下，像扇子散開（1 支、2 支、3 支） -->
   <symbol id="f1" viewBox="0 0 64 52"><use href="#feather" x="7" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(34 12 44)"/></symbol>
   <symbol id="f2" viewBox="0 0 64 52"><use href="#feather" x="7" y="8" width="40" height="40" fill="#fff1bd" transform="rotate(14 12 44)"/><use href="#feather" x="10" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(44 15 44)"/></symbol>
@@ -420,8 +429,9 @@
       <svg width="26" height="26"><use href="#feather" width="26" height="26" fill="#e4ddf0"/></svg>
       <span class="num" id="feathers">0</span><button class="plus" aria-label="取得羽毛">+</button>
     </div>
+    <div class="pill goods" id="goodsPill" aria-label="叢林果"><svg width="24" height="24"><use href="#fruit" width="24" height="24"/></svg><span class="num" id="goods">0</span></div>
     <div class="spacer"></div>
-    <button class="dock" id="dockPill"><i></i><span id="dockTx">停靠中・叢林星</span></button>
+    <button class="dock" id="dockPill"><i></i><span id="dockTx">叢林星</span></button>
     <button class="round" aria-label="設定" data-soon><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2 2.6 3.2-.6.6 3.2L20.4 9 19 12l1.4 3-2.6 1.8-.6 3.2-3.2-.6L12 22l-2-2.6-3.2.6-.6-3.2L3.6 15 5 12 3.6 9l2.6-1.8.6-3.2 3.2.6z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="#4a4a7a" stroke-width="1.5"/></svg></button>
   </div>
 
@@ -433,7 +443,7 @@
   <div class="toast" id="toast"><i>♪</i><span></span></div>
 
   <div class="side" id="aiSide">
-    <button class="holo-bird sleep" id="holoBird" aria-label="船上的 AI"><span class="emit"></span><span class="breath"><svg id="holoSvg"></svg></span><span class="zz">z</span><span class="need"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="2"/></svg></span></button>
+    <button class="holo-bird sleep" id="holoBird" aria-label="船上的 AI"><span class="emit"></span><span class="breath"><svg id="holoSvg"></svg></span><span class="zz">z</span></button>
     <button class="tool" id="lightBtn" aria-label="關燈"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z" fill="#ffe59a" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/></svg></span><label id="lightLbl">關燈</label></button>
     <button class="tool" id="lookBtn" aria-label="造型"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fde3ea" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="9" cy="10" r="1.8" fill="#7ff0dc"/><circle cx="14.5" cy="9" r="1.8" fill="#ffe59a"/><circle cx="15" cy="14.5" r="1.8" fill="#c9b8ff"/></svg></span><label>造型</label></button>
     <button class="tool" id="foodBtn" aria-label="食物"><span class="disc ring" id="foodRing"><span><svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12h18" stroke="#6b4a3f" stroke-width="1.5"/><circle cx="8.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="12" cy="8.6" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="15.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/></svg></span></span><label id="foodLeft">—</label></button>
@@ -450,8 +460,6 @@
   <div class="shade" id="shade"></div>
   <div class="sheet" id="sheet">
     <div class="opts">
-      <button class="opt" data-food="seed"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8.5" cy="10.2" r="1.7" fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"/><circle cx="12" cy="9" r="1.7" fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"/><circle cx="15.5" cy="10.2" r="1.7" fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"/></svg>
-        <span class="cost">FREE</span><span class="time">6h</span></button>
       <button class="opt" data-food="millet"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M6 21C9 15 12 9 18 3" fill="none" stroke="#6b4a3f" stroke-width="1.4" stroke-linecap="round"/><g fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"><ellipse cx="9" cy="15" rx="1.8" ry="2.6" transform="rotate(40 9 15)"/><ellipse cx="12" cy="11" rx="1.8" ry="2.6" transform="rotate(40 12 11)"/><ellipse cx="15" cy="7.3" rx="1.8" ry="2.6" transform="rotate(40 15 7.3)"/><ellipse cx="12.6" cy="16" rx="1.6" ry="2.3" transform="rotate(-30 12.6 16)"/><ellipse cx="15.4" cy="12.2" rx="1.6" ry="2.3" transform="rotate(-30 15.4 12.2)"/></g></svg>
         <span class="cost"><svg width="16" height="16"><use href="#feather" width="16" height="16" fill="#e4ddf0"/></svg>15</span><span class="time">12h ✦</span></button>
     </div>
@@ -477,6 +485,11 @@
     <div class="sb-pod" id="sbPod"></div>
     <div class="sb-send" id="sbSendBox"><div class="sb-dir" id="sbDir"><button data-to="station">送往太空站</button><button data-to="ship">送往太空船</button></div><small id="sbPickTime"></small><div class="sb-grid" id="sbGrid"></div></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="sbPickClose">關閉</button><button class="fx-btn" id="sbGo" disabled>確認送出</button></div></div></div>
+  <!-- 12-15 分配制：點房間的家具 → 選哪隻鳥坐哪個位子 -->
+  <div class="sb-pick" id="seatPick" hidden><div class="sb-pick-box"><b id="seatName"></b><small id="seatInfo"></small>
+    <div class="rs-row" id="seatRow"></div>
+    <div class="sb-grid" id="seatGrid"></div>
+    <div class="sb-acts"><button class="fx-btn ghost" id="seatTake" hidden>收回家具</button><button class="fx-btn ghost" id="seatOff" hidden>叫回艙房</button><button class="fx-btn" id="seatClose">好了</button></div></div></div>
   <div class="veil" id="rosterVeil">
     <div class="panel crew list" id="crew">
       <div class="tagplate"><small>CREW</small><b id="rosterN"></b></div>
@@ -543,6 +556,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261215r"></script>
+<script type="module" src="js/main.js?v=20261216a"></script>
 </body>
 </html>
