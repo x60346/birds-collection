@@ -527,7 +527,7 @@ export function sendPod(s, uids, to, now) {
   if (birds.length > podRoom(s, to)) return { ok: false, reason: to === 'station' ? '太空站住滿了（' + STATION_CAP + ' 隻）' : '艙房住滿了' };
   const pod = freePod(s); if (!pod) return { ok: false, reason: '運輸艙正在使用中' };
   const arriveAt = now + moveTime(s);
-  pod.trip = { to, birds: birds.map(b => b.uid), arriveAt };
+  pod.trip = { to, birds: birds.map(b => b.uid), departAt: now, arriveAt };   // departAt：畫進度條用
   for (const b of birds) b.move = { to, arriveAt, pod: pod.id };
   return { ok: true, arriveAt, pod: pod.id };
 }

@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261215o';
-import { makeStory } from './story.js?v=20261215o';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215o';
+import * as G from './core.js?v=20261215p';
+import { makeStory } from './story.js?v=20261215p';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261215p';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -72,7 +72,13 @@ const ART = {
 };
 // 一打開就先把家具圖都載進來（手機上打開設計室、圖鑑時才不會等圖慢慢出來）
 for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
-const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img src="${ART[id].src}" alt="" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;object-fit:contain">` : '';
+// 12-15 使用者：圖片還沒載好前放統一的黑影，框的大小先固定，載好再換掉（介面才不會跳動變形）
+const PH_BIRD = '<i class="ph"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4"/><ellipse cx="12" cy="15" rx="7" ry="5.5"/><path d="M3.5 9l-2.5 1 2.5 1z"/></svg></i>';
+function birdPic(box, species, w, colors) {   // box 裡先放黑影；鳥畫好後換成鳥（失敗就留著黑影）
+  box.insertAdjacentHTML('afterbegin', PH_BIRD); const ph = box.firstElementChild;
+  birdFrames(species, w, colors).then(fr => ph.replaceWith(cloneCanvas(fr.open, 'open'))).catch(() => {});
+}
+const thumbOf = (id, w = 76) => id === 'perch' ? '<div class="mini-shelf"></div>' : id === 'rack' ? '<div class="rack mini">' + ART.rack.html + '</div>' : ART[id] ? `<img class="thumb" src="${ART[id].src}" alt="" onload="this.classList.add('ok')" style="width:${w}px;max-height:${Math.round(w * 1.15)}px;aspect-ratio:${ART[id].img.w}/${ART[id].img.h};object-fit:contain">` : '';
 
 // 進度清空（12-12、12-14 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
 const RESET_TAG = '20261214c', RESET_KEY = 'birds-collection-reset';
@@ -931,7 +937,7 @@ function renderCrewList() {
     card.innerHTML = `<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>${busy.has(b.uid) ? '<span class="here">在房間</span>' : G.birdLoc(b) === 'moving' ? '<span class="here">運輸中</span>' : G.birdLoc(b) === 'pod' ? '<span class="here">在運輸艙</span>' : ''}`;
     card.onclick = () => pickCrew(i);
     grid.append(card);
-    birdFrames(b.species, 92, b.colors).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
+    birdPic(card.querySelector('.pic'), b.species, 92, b.colors);
   });
 }
 // 鳥站到桌面上（腳對齊桌面線）
@@ -1024,8 +1030,8 @@ $('crewPrev').onclick = () => switchCrew(-1);
 $('crewNext').onclick = () => switchCrew(1);
 function openPickway(b) {
   pickBird = b;
-  const box = $('pwBird'); box.innerHTML = `<span>${G.colorName(b.species, b.colors)} ${G.SPECIES[b.species].short}</span>`;
-  birdFrames(b.species, 170, b.colors).then(fr => box.prepend(cloneCanvas(fr.open, 'open'))).catch(() => {});
+  const box = $('pwBird'); box.innerHTML = `<div class="pic"></div><span>${G.colorName(b.species, b.colors)} ${G.SPECIES[b.species].short}</span>`;
+  birdPic(box.querySelector('.pic'), b.species, 170, b.colors);
   $('pickway').classList.add('show');
 }
 for (const w of document.querySelectorAll('.way')) w.onclick = () => {
@@ -1113,7 +1119,7 @@ function renderDex() {
     if (!seen) continue;
     card.onclick = () => openDexBird(id);
     // 大小照真實體型（虎皮比玄鳳小）
-    birdFrames(id, Math.round(96 * (G.SPECIES[id].size || 1)), undefined).then(fr => card.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
+    birdPic(card.querySelector('.pic'), id, Math.round(96 * (G.SPECIES[id].size || 1)));
   }
 }
 // 詳細頁的大鳥：呼吸、偶爾眨眼、每隔幾秒跳一下；點牠也會跳
@@ -1137,7 +1143,8 @@ async function makeShowcase(species, colors, w) {
 }
 function showBigBird(species, colors) {
   const box = $('dd').querySelector('.big');
-  makeShowcase(species, colors, Math.round(170 * (G.SPECIES[species].size || 1))).then(sc => { box.append(sc.el); box.onclick = sc.hop; setTimeout(sc.hop, 350); }).catch(() => {});
+  box.insertAdjacentHTML('beforeend', PH_BIRD); const ph = box.lastElementChild;
+  makeShowcase(species, colors, Math.round(170 * (G.SPECIES[species].size || 1))).then(sc => { ph.replaceWith(sc.el); box.onclick = sc.hop; setTimeout(sc.hop, 350); }).catch(() => {});
 }
 function openDex(kind, name, html) { $('ddKind').textContent = kind; $('ddName').textContent = name; $('dd').innerHTML = html; $('dexVeil').classList.add('show'); typeIn($('dd')); }
 $('dexClose').onclick = () => $('dexVeil').classList.remove('show');
@@ -1805,19 +1812,40 @@ function podBirds() { return state.birds.filter(b => G.birdLoc(b) === 'pod'); }
 function podCard(b, cls) {
   const k = document.createElement('button'); k.className = 'sb-pk ' + cls;
   k.innerHTML = `<span class="pic"></span>${G.SPECIES[b.species].short}<em>${G.colorName(b.species, b.colors)}</em>`;
-  birdFrames(b.species, 64, b.colors).then(fr => k.querySelector('.pic').append(cloneCanvas(fr.open, 'open'))).catch(() => {});
+  birdPic(k.querySelector('.pic'), b.species, 64, b.colors);
   return k;
 }
+// 12-15 進度條：左＝出發的地方、右＝要去的地方（分頁不同就左右相反）；運輸艙沒在用時停在左邊；
+// 運輸艙有 5 個座位圈，勾了哪隻就放哪隻；運送中照時間慢慢往右，到太空船等接就停在右邊
+const POD_ICON = { station: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M2 12h4M18 12h4M12 2v4M12 18v4" stroke-width="2.4" stroke-linecap="round"/><rect x="1" y="9" width="4" height="6" rx="1"/><rect x="19" y="9" width="4" height="6" rx="1"/></svg>',
+  ship: '<svg viewBox="0 0 24 24"><path d="M12 2c4 3 5 8 4 13H8C7 10 8 5 12 2z"/><path d="M8 13l-3 5h4M16 13l3 5h-4"/><circle cx="12" cy="9" r="2" class="win"/></svg>' };
+const PLACE = { station: '太空站', ship: '太空船' };
+function podTrack(from, to, uids, p) {
+  const end = (k, side) => `<span class="pt-end ${side}">${POD_ICON[k]}<b>${PLACE[k]}</b></span>`;
+  return `<div class="pod-track">${end(from, 'l')}<div class="pt-rail"><i class="pt-line"></i><div class="pt-pod" id="ptPod" style="--p:${p}">${Array.from({ length: G.POD_SEATS }, (_, i) => `<span class="seat" data-uid="${uids[i] ?? ''}"></span>`).join('')}</div></div>${end(to, 'r')}</div>`;
+}
+function fillSeats(uids) {   // 座位圈：有鳥就放鳥圖（載好前是黑影），沒有就空白
+  const seats = document.querySelectorAll('#ptPod .seat');
+  seats.forEach((el, i) => { const u = uids[i]; if (String(u ?? '') === el.dataset.uid && (u == null || el.firstChild)) return;
+    el.dataset.uid = u ?? ''; el.innerHTML = ''; el.classList.toggle('on', u != null);
+    const b = u != null && state.birds.find(x => x.uid === u); if (b) birdPic(el, b.species, 40, b.colors); });
+}
+const tripP = (tr, t) => { const d0 = tr.departAt ?? tr.arriveAt - G.moveTime(state); return Math.max(0, Math.min(1, (t - d0) / Math.max(1, tr.arriveAt - d0))); };
 function renderPodStatus() {
   const box = $('sbPod'), trip = podTrip(), wait = podBirds(), t = now(); box.innerHTML = '';
+  const from = trip ? (trip.to === 'station' ? 'ship' : 'station') : (sbTo === 'station' ? 'ship' : 'station'), to = trip ? trip.to : sbTo;
+  const uids = trip ? (trip.arriveAt > t ? trip.birds : wait.map(b => b.uid)) : [...sbSel];
+  box.insertAdjacentHTML('afterbegin', podTrack(from, to, uids, trip ? tripP(trip, t) : 0));
+  const msg = document.createElement('div'); msg.className = 'pt-msg'; box.append(msg);
+  fillSeats(uids);
   if (trip && trip.arriveAt > t) {
-    box.innerHTML = `<div class="st">運輸中・前往${trip.to === 'station' ? '太空站' : '太空船'}（${trip.birds.length} 隻）<time id="sbPodLeft">${fmtClock(trip.arriveAt - t)}</time></div><small>到了才能再叫運輸艙。</small>`;
+    msg.innerHTML = `<div class="st">運輸中・前往${trip.to === 'station' ? '太空站' : '太空船'}（${trip.birds.length} 隻）<time id="sbPodLeft">${fmtClock(trip.arriveAt - t)}</time></div><small>到了才能再叫運輸艙。</small>`;
   } else if (wait.length) {
-    box.innerHTML = '<div class="st">運輸艙到太空船了</div><small>點鳥鳥，牠就上船。</small>';
+    msg.innerHTML = '<div class="st">運輸艙到太空船了</div><small>點鳥鳥，牠就上船。</small>';
     const grid = document.createElement('div'); grid.className = 'sb-grid';
     for (const b of wait) { const k = podCard(b, 'board'); k.onclick = () => { const r = G.boardBird(state, b.uid); if (!r.ok) return toast(r.reason); save(); syncBirds(false); renderMonitor(); renderPodBtn(); toast(G.SPECIES[b.species].short + '上船了'); openSbPick(); }; grid.append(k); }
-    box.append(grid);
-  } else box.innerHTML = '<div class="st">運輸艙空著・最多坐 ' + G.POD_SEATS + ' 隻</div>';
+    msg.append(grid);
+  } else msg.innerHTML = '<div class="st">運輸艙空著・最多坐 ' + G.POD_SEATS + ' 隻</div>';
 }
 function openSbPick() {
   $('sbPick').hidden = false; renderPodStatus();
@@ -1829,7 +1857,7 @@ function openSbPick() {
   const grid = $('sbGrid'); grid.innerHTML = '';
   const busy = new Set(state.visitors.map(v => v.birdUid)), list = state.birds.filter(b => G.birdLoc(b) === (toSt ? 'ship' : 'station'));
   for (const uid of [...sbSel]) if (!list.some(b => b.uid === uid)) sbSel.delete(uid);
-  const syncGo = () => { const n = sbSel.size; $('sbGo').disabled = !n; $('sbGo').textContent = n ? '確認送出（' + n + ' 隻）' : '確認送出';
+  const syncGo = () => { const n = sbSel.size; fillSeats([...sbSel]); $('sbGo').disabled = !n; $('sbGo').textContent = n ? '確認送出（' + n + ' 隻）' : '確認送出';
     for (const k of grid.querySelectorAll('.sb-pk')) k.classList.toggle('full', !k.classList.contains('sel') && n >= room); };
   if (!list.length) { grid.innerHTML = '<div class="dempty">' + (toSt ? '太空船上沒有可以送的鳥鳥' : '太空站還沒有鳥鳥') + '</div>'; syncGo(); return; }
   for (const b of [...list].reverse()) {
@@ -1866,7 +1894,7 @@ setInterval(() => {
   const toSt = arrived.filter(b => b.loc === 'station'), toPod = arrived.filter(b => b.loc === 'pod');
   if (toSt.length) toast((toSt.length > 1 ? toSt.length + ' 隻' : G.SPECIES[toSt[0].species].short) + '到太空站了');
   if (toPod.length) toast('運輸艙到太空船了，點「運輸艙」接鳥鳥上船');
-  renderPodBtn(); if (!$('sbPick').hidden) { if (arrived.length) openSbPick(); else if ($('sbPodLeft')) { const tr = podTrip(); if (tr) $('sbPodLeft').textContent = fmtClock(Math.max(0, tr.arriveAt - now())); } }
+  renderPodBtn(); if (!$('sbPick').hidden) { if (arrived.length) openSbPick(); else if ($('sbPodLeft')) { const tr = podTrip(); if (tr) { $('sbPodLeft').textContent = fmtClock(Math.max(0, tr.arriveAt - now())); $('ptPod').style.setProperty('--p', tripP(tr, now())); } } }
   if (arrived.length) { syncBirds(false); renderMonitor(); }
   if (arrived.length || before !== state.station.stash || f0 !== state.feathers) { save(); renderHud(); renderStation(); }
   else if (Math.floor(now() / 60000) !== sbSeatMin) { sbSeatMin = Math.floor(now() / 60000); renderStation(); }
