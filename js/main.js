@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216h';
-import { makeStory } from './story.js?v=20261216h';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216h';
+import * as G from './core.js?v=20261216i';
+import { makeStory } from './story.js?v=20261216i';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216i';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -775,7 +775,7 @@ function seatLoc(b, F) {
   if (seatDraft.includes(b.uid)) return F.name;
   if (seatOrig.includes(b.uid)) return '';
   const v = G.seatOf(state, b.uid); if (v) { const f = state.room.furniture.find(x => x.uid === v.furnitureUid); return f ? G.FURNITURE[f.id].name : ''; }
-  const o = G.outSeatOf(state, b.uid), it = o && rp().slots[o.slot]; return it ? G.FURNITURE[it.id].name : '';
+  const o = G.outSeatOf(state, b.uid), it = o && rp().slots[o.slot]; return it ? '戶外・' + G.FURNITURE[it.id].name : '';   // 12-16 跟房間同名的家具分得出來
 }
 function renderSeat() {
   const sp = seatSpec(); if (!sp) { $('seatPick').hidden = true; seatAt = null; return; }
@@ -1224,7 +1224,8 @@ async function pickCrew(i) {
 }
 function renderCrewInfo() {
   const b = crewList[crewIdx], sp = G.SPECIES[b.species], rv = state.visitors.find(v => v.birdUid === b.uid), loc = G.birdLoc(b);
-  const on = rv && rv.seat && state.room.furniture.find(f => f.uid === rv.furnitureUid), here = rv ? (on ? '坐在' + G.FURNITURE[on.id].name + '上' : '正在房間玩') : '';
+  const on = rv && rv.seat && state.room.furniture.find(f => f.uid === rv.furnitureUid), ov = !rv && outV(b.uid), oit = ov && ov.seat && rp().slots[ov.slot];
+  const here = rv ? (on ? '坐在' + G.FURNITURE[on.id].name + '上' : '正在房間玩') : ov ? (oit ? '在戶外，坐在' + G.FURNITURE[oit.id].name + '上' : '在戶外玩') : '';   // 12-16 戶外的原本寫成「在艙房休息」
   const box = $('crewInfo');
   box.innerHTML = `<div class="hw-head"><span>CREW No.${String(state.birds.length - crewIdx).padStart(3, '0')}</span><i></i><i></i><i></i></div>
     <b>${G.colorName(b.species, b.colors)} ${sp.short}</b>
@@ -2155,9 +2156,12 @@ document.querySelectorAll('#sbDir button').forEach(k => k.onclick = () => { sbTo
 // 運輸艙（12-15 獨立系統）：上面是運輸艙現在的狀態，下面選方向、勾鳥、確認送出
 function podTrip() { return (state.pods.find(p => p.trip) || {}).trip; }
 function podBirds() { return state.birds.filter(b => G.birdLoc(b) === 'pod'); }
+// 12-16 鳥在船上但不在艙房休息：在房間、在戶外（使用者：戶外的沒標示）
+const outV = uid => (state.outdoor ? state.outdoor.visitors : []).find(v => v.birdUid === uid);
+const outWhere = (b, busy) => busy.has(b.uid) ? '在房間' : G.birdOutside(state, b.uid) ? '在戶外' : '';   // 坐著的、自己跑出去玩的都算
 // 12-16 船員名單：鳥不在原本的地方時，名字下面加一個標籤（運輸艙、家具換鳥的卡片改寫在第二行）
 function locChip(b, busy) {
-  const t = busy.has(b.uid) ? '在房間' : G.birdLoc(b) === 'moving' ? '運輸中' : G.birdLoc(b) === 'pod' ? '在運輸艙' : '';
+  const t = outWhere(b, busy) || (G.birdLoc(b) === 'moving' ? '運輸中' : G.birdLoc(b) === 'pod' ? '在運輸艙' : '');
   return t ? '<span class="bloc">' + t + '</span>' : '';
 }
 function podCard(b, cls) {
@@ -2213,11 +2217,12 @@ function openSbPick() {
   if (!list.length) { grid.innerHTML = '<div class="dempty">' + (toSt ? '太空船上沒有可以送的鳥鳥' : '太空站還沒有鳥鳥') + '</div>'; syncGo(); return; }
   for (const b of [...list].reverse()) {
     const k = podCard(b, sbSel.has(b.uid) ? 'sel' : '');
-    if (toSt && busy.has(b.uid)) k.querySelector('em').textContent = '在房間';   // 12-15 分配制：在房間的會直接叫走
+    const away = toSt ? outWhere(b, busy) : '';   // 12-15 分配制：在房間、在戶外的會直接叫走
+    if (away) k.querySelector('em').textContent = away;
     k.onclick = () => {
       if (sbSel.has(b.uid)) sbSel.delete(b.uid);
       else if (sbSel.size >= room) return toast(room < G.POD_SEATS ? (toSt ? '太空站住滿了（' + G.STATION_CAP + ' 隻）' : '艙房住滿了') : '運輸艙最多坐 ' + G.POD_SEATS + ' 隻');
-      else { sbSel.add(b.uid); if (toSt && busy.has(b.uid)) toast(G.SPECIES[b.species].short + '在房間玩，出發時會先叫回來'); }
+      else { sbSel.add(b.uid); if (away) toast(G.SPECIES[b.species].short + away + '玩，出發時會先叫回來'); }
       k.classList.toggle('sel', sbSel.has(b.uid)); syncGo(); };
     grid.append(k);
   }
