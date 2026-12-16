@@ -91,16 +91,16 @@ const suggestPos = (s, place) => {
 export const SPECIES = {
   budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
   tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
-  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓圓胖胖的一小顆，最喜歡跟好朋友貼貼，一刻都不想分開。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
+  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓滾滾的一小顆，最愛跟好朋友貼貼。鳥媽媽會把紙條插在背後的羽毛裡，帶回家蓋窩。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
   // 白腹凱克（12-11）：暖芽＋翠羽（需求 C2a）。size 照體重立方根（155 g）；圖比玄鳳矮壯，畫面寬度在 art.js 的 scale 調
   // 12-11 使用者：原本的「牡丹」其實是小鸚（桃面愛情鸚鵡）；另外加兩種有白眼圈的牡丹，配方用地球基因（★）
   fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
-  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑色頭罩配黃色圍巾，再加一圈白眼圈，打扮得很有個性。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
+  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
   caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
   // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
-  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子的凱克，脾氣跟白腹凱克一樣調皮：踢正步、頭貼地滑行，樣樣都來。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
   // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
-  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去，玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
   sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', hatch: 2 * HOUR },
 };
 
@@ -281,6 +281,7 @@ export function newSave(now, seed = Date.now()) {
     seenFurniture: {},    // 圖鑑：放過的家具 { 家具 id: 第一次放的時間 }
     station: { stash: 0, acc: 0, lastAt: now, auto: false },
     pods: Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null })),   // 12-15 運輸艙   // 第 10 段太空站：小機器人撿的羽毛（stash）、還沒滿一根的（acc）、自動寄回太空船（auto）。開放＝open.station
+    favFound: {},         // 12-16 使用者：放到喜歡的家具、冒過愛心的品種 { 品種: 1 }（之後選位子卡片有愛心、圖鑑「喜歡」的家具解開）
     research: {},         // 圖鑑研究資料：每種鳥孵過幾隻 { 品種: 數量 }（12-14：孵越多，圖鑑的黑塊解開越多，RESEARCH_FULL 隻全開）
   };
 }
@@ -288,7 +289,8 @@ export function newSave(now, seed = Date.now()) {
 // 12-11 控制台：星圖上的星球。第一版只開放叢林星，其他是 UNKNOWN（之後再加）。
 // state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
 export const PLANETS = {
-  jungle: { name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
+  // wiped＝航線上本來有記錄、被主角破壞了（名字、介紹顯示亂碼，太空站通電、資料庫恢復後才讀得到）；沒有 wiped＝真的沒來過（圖鑑、星圖用黑影＋UNKNOWN）
+  jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -635,6 +637,7 @@ export function deserialize(text) {
   if (!s.station) s.station = { stash: 0, acc: 0, lastAt: s.lastTick || 0, auto: false };   // 12-14：第 10 段太空站
   if (!s.pods) { s.pods = Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null }));   // 12-15：運輸艙；之前就在路上的鳥，算坐在第 1 艘
     const go = s.birds.filter(b => b.move); if (go.length) { s.pods[0].trip = { to: go[0].move.to, birds: go.map(b => b.uid), arriveAt: Math.max(...go.map(b => b.move.arriveAt)) }; for (const b of go) b.move.pod = 1; } }
+  if (!s.favFound) s.favFound = {};
   if (!s.research) { s.research = {}; for (const id in s.seen) s.research[id] = RESEARCH_FULL; }
   // 12-11：配方改了（冠羽＋蜜桃、冠羽＋翠羽變成牡丹，太陽改暖芽＋暖芽）。試過的結果跟現在配方不一樣的就拿掉，讓玩家重新試出來
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
