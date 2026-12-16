@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216e';
-import { makeStory } from './story.js?v=20261216e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216e';
+import * as G from './core.js?v=20261216f';
+import { makeStory } from './story.js?v=20261216f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -229,7 +229,7 @@ scroller.scrollLeft = 155; edges();
 {
   let drag = null;
   scroller.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, left: scroller.scrollLeft, moved: false }; });
-  addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; const k = phone.getBoundingClientRect().width / 390; scroller.scrollLeft = drag.left - dx / k; });
+  addEventListener('pointermove', e => { if (!drag || carry) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; const k = phone.getBoundingClientRect().width / 390; scroller.scrollLeft = drag.left - dx / k; });
   addEventListener('pointerup', () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 0); } drag = null; });
 }
 
@@ -325,7 +325,7 @@ async function addBird(v, fresh) {
   const wrap = document.createElement('div'); wrap.className = 'bwrap';
   if (p.pivot) wrap.style.transformOrigin = `${p.pivot[0]}px ${p.pivot[1]}px`;
   const el = document.createElement('div');
-  el.className = 'bird' + (fresh ? ' arrive' : '');
+  el.className = 'bird' + (fresh ? ' arrive' : ''); el.dataset.vuid = v.uid;   // 點、長按時找回是哪一隻
   el.style.width = w + 'px';
   el.style.setProperty('--foot', (A.foot.x * 100) + '% ' + (A.foot.y * 100) + '%');   // 呼吸、跳、轉身都以腳為中心
   el.innerHTML = '<div class="body"></div>';
@@ -567,6 +567,91 @@ function syncBirds(fresh) {
   const alive = new Set(state.visitors.map(v => v.uid));
   for (const [uid, b] of birdEls) if (!alive.has(uid)) { b.wrap.style.transition = 'opacity .5s'; b.wrap.style.opacity = 0; setTimeout(() => { b.wrap.remove(); if (b.lie) b.lie.remove(); }, 500); birdEls.delete(uid); }
   for (const v of state.visitors) if (!birdEls.has(v.uid)) addBird(v, fresh);
+}
+
+// ---------- 摸鳥、帶鳥（12-16 使用者） ----------
+// 點一下：有正面／45 度圖的鳥（虎皮、玄鳳、金太陽）轉過來看你，有時啾一聲；其他的鳥跳一下、啾一聲；睡著的會醒
+// 長按：鳥跳到手指上跟著走，空著的家具位子出現圈圈；在圈圈上放開就坐上去，其他地方放開就飛回原處
+const CHIRPS = ['啾！', '啾啾', '啾？'];
+function chirp(b) {
+  const s = document.createElement('i'); s.className = 'fx fx-chirp'; s.textContent = CHIRPS[Math.floor(Math.random() * CHIRPS.length)];
+  s.style.left = (parseFloat(b.el.style.left) + b.w / 2) + 'px'; s.style.top = (parseFloat(b.el.style.top) + b.A.headTop / 1536 * b.w - 4) + 'px';
+  s.style.setProperty('--dx', '0px'); s.style.setProperty('--dy', '-14px');
+  $('birds').append(s); setTimeout(() => s.remove(), 1000);
+}
+function pokeBird(b) {
+  if (b.el.classList.contains('sleep')) { if (!b.stayAsleep) wakeUp(b); return; }
+  if (b.front && b.mode === 'stand' && !b.walking) { lookFront(b, 2600); if (Math.random() < .5) setTimeout(() => chirp(b), 300); return; }
+  if (!b.walking) flash(b.el, 'hop', 640);
+  chirp(b);
+}
+// 空著、這隻鳥站得上去的家具位子（房間座標）
+function freeSpots(v) {
+  const out = [];
+  for (const f of state.room.furniture) for (let k = 0; k < (G.FURNITURE[f.id].spots ?? 1); k++) {
+    if (!G.canStand(v.species, f.id, k) || state.visitors.some(o => o.seat && o.furnitureUid === f.uid && o.spot === k)) continue;
+    const p = perchPoint(f.uid, k); if (p) out.push({ fuid: f.uid, k, x: p.x, y: p.y });
+  }
+  return out;
+}
+let press = null, carry = null;
+const LONG_PRESS = 420;
+$('birds').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.bird'); if (!el || arranging || carry) return;
+  const b = birdEls.get(+el.dataset.vuid); if (!b || !b.ratio) return;
+  press = { b, vuid: +el.dataset.vuid, sx: e.clientX, sy: e.clientY };
+  press.timer = setTimeout(() => { const p = press; press = null; startCarry(p, e); }, LONG_PRESS);
+});
+$('birds').addEventListener('contextmenu', e => { if (e.target.closest('.bird')) e.preventDefault(); });   // 手機長按不要跳出選單
+addEventListener('pointermove', e => {
+  if (press && Math.hypot(e.clientX - press.sx, e.clientY - press.sy) > 8) { clearTimeout(press.timer); press = null; }   // 手指在滑房間，不是要摸鳥
+  if (carry) moveCarry(e);
+});
+addEventListener('pointerup', e => {
+  if (press) { clearTimeout(press.timer); const b = press.b; press = null; pokeBird(b); }
+  if (carry) endCarry(e);
+});
+addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; } if (carry) endCarry(null); });
+addEventListener('touchmove', e => { if (carry) e.preventDefault(); }, { passive: false });   // 帶著鳥的時候房間不要跟著滑
+async function startCarry(p, e) {
+  const v = state.visitors.find(o => o.uid === p.vuid), b = p.b;
+  if (!v || !G.storyAt(state, 'seat') || view !== 'room' || arranging) return pokeBird(b);
+  if (b.el.classList.contains('sleep')) wakeUp(b);
+  b.walking = true; b.el.classList.remove('front', 'in-nest', 'hang'); b.el.style.clipPath = '';
+  carry = { b, v, mode: b.mode, spots: freeSpots(v), at: null, x: 0, y: 0 };
+  b.mode = 'stand';
+  carry.rings = carry.spots.map(s => { const r = document.createElement('i'); r.className = 'perch-ring'; r.style.left = s.x + 'px'; r.style.top = s.y + 'px'; $('birds').append(r); return r; });
+  b.wrap.classList.add('carried');
+  moveCarry(e); flash(b.el, 'hop', 640);
+  if (!b.flyReady) { b.flyReady = true; const bird = state.birds.find(x => x.uid === v.birdUid), f = await flyFrames(v.species, b.w, bird && bird.colors).catch(() => null);
+    if (f) { const d = document.createElement('div'); d.className = 'fly'; Object.assign(d.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px' }); d.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down')); b.el.append(d); } }
+}
+function moveCarry(e, c = carry) {
+  const b = c.b, [x, y] = toRoom(e), h = b.w * b.ratio;
+  c.x = x; c.y = y - 12;   // 腳踩在手指上面一點，手指才不會蓋住鳥
+  b.el.style.left = (c.x - b.w * b.A.foot.x) + 'px'; b.el.style.top = (c.y - h * b.A.foot.y) + 'px';
+  let best = null, bd = 44;
+  c.spots.forEach((s, i) => { const d = Math.hypot(s.x - c.x, s.y - c.y); if (d < bd) { bd = d; best = i; } });
+  c.at = best; c.rings.forEach((r, i) => r.classList.toggle('on', i === best));
+}
+function endCarry(e) {
+  const c = carry; carry = null; if (e) moveCarry(e, c);
+  c.rings.forEach(r => r.remove());
+  const b = c.b, s = c.at != null && c.spots[c.at];
+  if (s) {
+    const r = G.seatBird(state, c.v.birdUid, s.fuid, s.k, now());
+    if (r.ok) {
+      b.wrap.remove(); if (b.lie) b.lie.remove(); birdEls.delete(c.v.uid); afterSeat(true);
+      if (G.SPECIES[c.v.species].favFurniture === state.room.furniture.find(f => f.uid === s.fuid)?.id) setTimeout(() => favPop(c.v.birdUid, { out: false }), 700);
+      return;
+    }
+    toast(r.reason);
+  }
+  // 飛回原處
+  b.mode = c.mode; b.el.classList.add('flying');
+  b.el.style.transition = 'left .55s ease-in-out, top .55s cubic-bezier(.35, -.5, .6, 1)';
+  layoutBird(b);
+  setTimeout(() => { b.el.style.transition = ''; b.el.classList.remove('flying'); b.wrap.classList.remove('carried'); b.walking = false; flash(b.el, 'hop', 640); }, 580);
 }
 
 // 呼吸用 CSS；眨眼、跳、轉身用隨機計時（動作小樣 v4 的節奏）；有玩法的位子先看要不要玩

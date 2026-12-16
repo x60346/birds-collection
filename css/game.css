@@ -224,6 +224,12 @@ html, body { height: 100%; overflow: hidden; }
 body { display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .phone { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--lav-l); transform-origin: 50% 50%; flex: none; }
 .bird { position: absolute; transform-origin: var(--foot, 50% 97%); animation: breathe 2.8s ease-in-out infinite; pointer-events: none; }
+#birds .bird { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; user-select: none; }   /* 12-16 房間的鳥可以點、長按帶著走 */
+.bwrap.carried { z-index: 5; }
+.bwrap.carried .bird { animation: none; filter: drop-shadow(0 6px 4px rgba(36, 35, 74, .25)); }
+.perch-ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px dashed #fff; background: rgba(127, 240, 220, .25); pointer-events: none; animation: ringPulse 1s ease-in-out infinite; }   /* 帶著鳥時：空著的位子 */
+.perch-ring.on { border-style: solid; background: rgba(127, 240, 220, .55); transform: scale(1.25); }
+@keyframes ringPulse { 50% { opacity: .55; } }
 .bird .body { position: relative; transform-origin: var(--foot, 50% 97%); }
 .bird canvas { display: block; width: 100%; }
 .bird canvas.closed { position: absolute; left: 0; top: 0; visibility: hidden; }
@@ -332,6 +338,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .fx-seed { width: 6px; height: 4px; margin: -2px; border-radius: 50%; background: #e9c98f; border: 1px solid var(--line, #8a5a44); }
 .fx-drop { width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: #9fd8ff; border: 1px solid #fff; }
 .fx-note { font: 900 13px/1 system-ui; color: var(--lav-d); margin: -6px; }
+.fx-chirp { translate: -50% -100%; padding: 4px 8px; border-radius: 10px; background: #fff; color: var(--navy); font-size: 12px; font-weight: 900; line-height: 1.2; white-space: nowrap; box-shadow: 0 2px 0 rgba(74, 72, 122, .2); animation-duration: 1s; }   /* 點鳥：啾一聲 */
 @keyframes fxfly { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 
 .fdrop { position: absolute; border: 0; padding: 0; background: none; width: 80px; height: 65px; z-index: 2; }
@@ -848,7 +855,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(674px * 390 / 700); touch-action: none; }
 .arranging .world { transform: scale(calc(390 / 700)) translateY(-96px); transform-origin: 0 0; }
 .arranging .side, .arranging > .tagplate, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
-.arranging #birds { opacity: .45; pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
+.arranging #birds { opacity: .45; pointer-events: none; }
+.arranging #birds .bird { pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
 .arranging #drops { opacity: 0; pointer-events: none; }
 .arranging #furniture > * { cursor: grab; touch-action: none; }
 .arranging .spark { display: none; }
