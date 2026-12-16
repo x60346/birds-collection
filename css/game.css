@@ -346,7 +346,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .fdrop.gone { pointer-events: none; animation: gone .3s forwards; }
 @keyframes gone { to { opacity: 0; transform: translateY(-10px) scale(.8); } }
 
-.toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; white-space: nowrap; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }   /* 蓋在卡片、名單上面才看得到 */
+.toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; white-space: nowrap; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 78; }   /* 蓋在卡片、名單、運輸艙視窗（75）上面才看得到；劇情圈圈（80）在更上面 */
 .toast.show { opacity: 1; }
 
 /* 食物選單（從下面滑上來） */
@@ -585,7 +585,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rtabs button { flex: 1; height: 32px; border: 0; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); color: #e4fbf6; font: 800 13px/1 inherit; text-shadow: inherit; cursor: pointer; }
 .rtabs button i { font-style: normal; font-size: 11px; margin-left: 5px; opacity: .75; }
 .rtabs button.on { background: rgba(127,240,220,.32); box-shadow: inset 0 0 0 1.5px var(--glow); color: #fff; }
-.rgrid { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; padding: 10px; }
+.rgrid { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; padding: 10px; margin: 4px 0 8px; }
 .rgrid::-webkit-scrollbar { display: none; }
 .rcard { position: relative; border: 0; border-radius: 8px; padding: 6px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
   background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
@@ -597,7 +597,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rcard .pic { width: 100%; height: 60px; display: grid; place-items: center; padding: 0 4px; }
 .rcard canvas { width: 100%; filter: drop-shadow(0 0 4px rgba(127,240,220,.5)); }
 .rcard .nm { font-size: 12px; font-weight: 800; color: #fff; text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
-.rcard .here { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }   /* 名字下面，不蓋到鳥 */
+/* 12-16 鳥在哪裡的小標籤（船員名單）：名字下面，不蓋到鳥 */
+.bloc { display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
+/* 12-16 會捲動的格子：上下留空、邊緣淡出，捲到一半的卡片不會直接切在邊上 */
+.scroll-fade { -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
 .crew .dempty { color: #fff; padding-top: 120px; }
 /* 桌上的鳥（會跳）＋上方投影資料 */
 .crew-bird { position: absolute; z-index: 1; }
@@ -1304,9 +1307,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .sb-dir { display: flex; padding: 3px; border-radius: 99px; background: var(--mint-l); }
 .sb-dir button { flex: 1; padding: 8px 0; border: 0; border-radius: 99px; background: none; color: var(--ink-soft); font: 900 13px/1.2 inherit; cursor: pointer; }
 .sb-dir button.on { background: var(--navy); color: #fff; }
-.sb-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 0; }
-.sb-pk { position: relative; border: 0; padding: 6px 4px 8px; border-radius: 14px; background: var(--mint-l); box-shadow: inset 0 0 0 1.5px var(--mint); font: 800 11px/1.3 inherit; color: var(--ink); cursor: pointer; }
-.sb-pk .pic { display: grid; place-items: end center; height: 58px; margin-bottom: 2px; }
+.sb-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 0; }
+.sb-pk { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; border: 0; padding: 6px 4px 8px; border-radius: 14px; background: var(--mint-l); box-shadow: inset 0 0 0 1.5px var(--mint); font: 800 11px/1.3 inherit; color: var(--ink); cursor: pointer; }
+.sb-pk .pic { align-self: stretch; display: grid; place-items: end center; height: 58px; margin-bottom: 2px; }   /* 12-16 卡片內容靠上：有「在房間」標籤的卡片，鳥和名字才跟旁邊對齊 */
 .sb-pk canvas { display: block; width: auto; max-width: 64px; max-height: 58px; }
 .sb-pk:disabled, .sb-pk.full { opacity: .45; cursor: default; }
 .sb-pk::after { content: ''; position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--mint-dd); }   /* 勾選框 */
@@ -1340,6 +1343,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pt-end svg { width: 26px; height: 26px; fill: var(--mint); stroke: var(--navy); stroke-width: 1.6; stroke-linejoin: round; }
 .pt-end svg .win { fill: #fff; }
 .pt-end b { font-size: 10px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+.pt-end .pt-n { font-style: normal; font-size: 10px; font-weight: 800; color: var(--navy); font-family: ui-monospace, monospace; }
 .pt-end.r svg { fill: #ffd0dc; }
 .pt-rail { position: relative; flex: 1; height: 34px; }
 .pt-line { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--lav-d); }
@@ -1350,12 +1354,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pt-pod .seat canvas { width: 26px; max-width: none; margin-top: 4px; }
 .pt-pod .seat .ph svg { height: 80%; }
 .pt-msg { display: flex; flex-direction: column; gap: 6px; }
-.sb-pod .st { display: flex; align-items: center; gap: 6px; }
-.sb-pod .st time { margin-left: auto; font-family: ui-monospace, monospace; font-size: 15px; }
-.sb-pod small { font-weight: 700; }
+.sb-pod .st { display: flex; justify-content: center; align-items: center; gap: 8px; }   /* 12-16 置中：空閒中／飛行中 倒數 */
+.sb-pod .st time { font-family: ui-monospace, monospace; font-size: 15px; }
+.sb-pod small { font-weight: 700; text-align: center; }
 .sb-pod .sb-grid { flex: none; }
 .sb-acts .fx-btn { flex: 1; padding: 10px 12px; font-size: 13px; }
-.sb-pk em { display: block; font-style: normal; color: var(--ink-soft); font-size: 10px; }   /* 在大廳裡先收起外面的修理按鈕（「回船上」留著，隨時可以走） */
+.sb-pk em { display: block; font-style: normal; color: var(--mint-dd); font-size: 10px; }   /* 第二行＝在哪裡 */
 /* 12-14：牆上螢幕在介紹船員之前是黑的（還沒決定養鳥，AI 沒有這些功能） */
 .monitor.off { pointer-events: none; }
 .monitor.off .scr { background: #1d1c38; }

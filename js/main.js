@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216g';
-import { makeStory } from './story.js?v=20261216g';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216g';
+import * as G from './core.js?v=20261216h';
+import { makeStory } from './story.js?v=20261216h';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216h';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1176,7 +1176,7 @@ function renderCrewList() {
   const busy = new Set(state.visitors.map(v => v.birdUid));
   crewList.forEach((b, i) => {
     const card = document.createElement('button'); card.className = 'rcard';
-    card.innerHTML = `<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>${busy.has(b.uid) ? '<span class="here">在房間</span>' : G.birdLoc(b) === 'moving' ? '<span class="here">運輸中</span>' : G.birdLoc(b) === 'pod' ? '<span class="here">在運輸艙</span>' : ''}`;
+    card.innerHTML = `<div class="pic"></div><div class="nm">${G.colorName(b.species, b.colors)}<br>${G.SPECIES[b.species].short}</div>${locChip(b, busy)}`;
     card.onclick = () => pickCrew(i);
     grid.append(card);
     birdPic(card.querySelector('.pic'), b.species, 92, b.colors);
@@ -2155,9 +2155,14 @@ document.querySelectorAll('#sbDir button').forEach(k => k.onclick = () => { sbTo
 // 運輸艙（12-15 獨立系統）：上面是運輸艙現在的狀態，下面選方向、勾鳥、確認送出
 function podTrip() { return (state.pods.find(p => p.trip) || {}).trip; }
 function podBirds() { return state.birds.filter(b => G.birdLoc(b) === 'pod'); }
+// 12-16 船員名單：鳥不在原本的地方時，名字下面加一個標籤（運輸艙、家具換鳥的卡片改寫在第二行）
+function locChip(b, busy) {
+  const t = busy.has(b.uid) ? '在房間' : G.birdLoc(b) === 'moving' ? '運輸中' : G.birdLoc(b) === 'pod' ? '在運輸艙' : '';
+  return t ? '<span class="bloc">' + t + '</span>' : '';
+}
 function podCard(b, cls) {
   const k = document.createElement('button'); k.className = 'sb-pk ' + cls; k.dataset.uid = b.uid;
-  k.innerHTML = `<span class="pic"></span>${G.SPECIES[b.species].short}<em>${G.colorName(b.species, b.colors)}</em>`;
+  k.innerHTML = `<span class="pic"></span>${G.SPECIES[b.species].short}<em>\u00a0</em>`;   // 12-16 第二行＝在哪裡（家具換鳥寫家具名、運輸艙寫「在房間」），不寫花色；空的也留一行，卡片才一樣高
   birdPic(k.querySelector('.pic'), b.species, 64, b.colors);
   return k;
 }
@@ -2167,7 +2172,7 @@ const POD_ICON = { station: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r=
   ship: '<svg viewBox="0 0 24 24"><path d="M12 2c4 3 5 8 4 13H8C7 10 8 5 12 2z"/><path d="M8 13l-3 5h4M16 13l3 5h-4"/><circle cx="12" cy="9" r="2" class="win"/></svg>' };
 const PLACE = { station: '太空站', ship: '太空船' };
 function podTrack(from, to, uids, p) {
-  const end = (k, side) => `<span class="pt-end ${side}">${POD_ICON[k]}<b>${PLACE[k]}</b></span>`;
+  const end = (k, side) => `<span class="pt-end ${side}">${POD_ICON[k]}<b>${PLACE[k]}</b><i class="pt-n">${k === 'station' ? G.stationCount(state) + '/' + G.STATION_CAP : G.shipCount(state) + '/' + state.cabin}</i></span>`;   // 12-16 兩邊各寫有幾隻
   return `<div class="pod-track">${end(from, 'l')}<div class="pt-rail"><i class="pt-line"></i><div class="pt-pod" id="ptPod" style="--p:${p}">${Array.from({ length: G.POD_SEATS }, (_, i) => `<span class="seat" data-uid="${uids[i] ?? ''}"></span>`).join('')}</div></div>${end(to, 'r')}</div>`;
 }
 function fillSeats(uids) {   // 座位圈：有鳥就放鳥圖（載好前是黑影），沒有就空白
@@ -2185,13 +2190,13 @@ function renderPodStatus() {
   const msg = document.createElement('div'); msg.className = 'pt-msg'; box.append(msg);
   fillSeats(uids);
   if (trip && trip.arriveAt > t) {
-    msg.innerHTML = `<div class="st">運輸中・前往${trip.to === 'station' ? '太空站' : '太空船'}（${trip.birds.length} 隻）<time id="sbPodLeft">${fmtClock(trip.arriveAt - t)}</time></div><small>到了才能再叫運輸艙。</small>`;
+    msg.innerHTML = `<div class="st">飛行中<time id="sbPodLeft">${fmtClock(trip.arriveAt - t)}</time></div>`;
   } else if (wait.length) {
     msg.innerHTML = '<div class="st">運輸艙到太空船了</div><small>點鳥鳥，牠就上船。</small>';
     const grid = document.createElement('div'); grid.className = 'sb-grid';
     for (const b of wait) { const k = podCard(b, 'board'); k.onclick = () => { const r = G.boardBird(state, b.uid); if (!r.ok) return toast(r.reason); save(); syncBirds(false); renderMonitor(); renderPodBtn(); toast(G.SPECIES[b.species].short + '上船了'); openSbPick(); }; grid.append(k); }
     msg.append(grid);
-  } else msg.innerHTML = '<div class="st">運輸艙空著・最多坐 ' + G.POD_SEATS + ' 隻</div>';
+  } else msg.innerHTML = '<div class="st">空閒中</div>';
 }
 function openSbPick() {
   $('sbPick').hidden = false; renderPodStatus();
@@ -2199,7 +2204,7 @@ function openSbPick() {
   if (!free) return;
   document.querySelectorAll('#sbDir button').forEach(k => k.classList.toggle('on', k.dataset.to === sbTo));
   const toSt = sbTo === 'station', room = Math.min(G.POD_SEATS, G.podRoom(state, sbTo));   // 座位和目的地的空位，取少的
-  $('sbPickTime').textContent = '路上要' + fmtMove(G.moveTime(state)) + '，出發就定好。' + (toSt ? '太空站 ' + G.stationCount(state) + '/' + G.STATION_CAP : '艙房 ' + G.shipCount(state) + '/' + state.cabin) + '。';
+  $('sbPickTime').textContent = '飛行時間：' + Math.max(1, Math.ceil(G.moveTime(state) / 60000)) + ' 分鐘';   // 12-16 數量改寫在上面兩端
   const grid = $('sbGrid'); grid.innerHTML = '';
   const busy = new Set(state.visitors.map(v => v.birdUid)), list = state.birds.filter(b => G.birdLoc(b) === (toSt ? 'ship' : 'station'));
   for (const uid of [...sbSel]) if (!list.some(b => b.uid === uid)) sbSel.delete(uid);
@@ -2208,11 +2213,11 @@ function openSbPick() {
   if (!list.length) { grid.innerHTML = '<div class="dempty">' + (toSt ? '太空船上沒有可以送的鳥鳥' : '太空站還沒有鳥鳥') + '</div>'; syncGo(); return; }
   for (const b of [...list].reverse()) {
     const k = podCard(b, sbSel.has(b.uid) ? 'sel' : '');
-    if (toSt && busy.has(b.uid)) k.querySelector('em').textContent = '從房間叫回';   // 12-15 分配制：在房間的會直接叫走
+    if (toSt && busy.has(b.uid)) k.querySelector('em').textContent = '在房間';   // 12-15 分配制：在房間的會直接叫走
     k.onclick = () => {
       if (sbSel.has(b.uid)) sbSel.delete(b.uid);
       else if (sbSel.size >= room) return toast(room < G.POD_SEATS ? (toSt ? '太空站住滿了（' + G.STATION_CAP + ' 隻）' : '艙房住滿了') : '運輸艙最多坐 ' + G.POD_SEATS + ' 隻');
-      else sbSel.add(b.uid);
+      else { sbSel.add(b.uid); if (toSt && busy.has(b.uid)) toast(G.SPECIES[b.species].short + '在房間玩，出發時會先叫回來'); }
       k.classList.toggle('sel', sbSel.has(b.uid)); syncGo(); };
     grid.append(k);
   }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261216g">
+<link rel="stylesheet" href="css/game.css?v=20261216h">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -545,7 +545,7 @@
   <!-- 12-15 運輸艙：獨立系統，太空船（右下按鈕）和太空站（大廳）都能打開 -->
   <div class="sb-pick" id="sbPick" hidden><div class="sb-pick-box"><b>運輸艙</b>
     <div class="sb-pod" id="sbPod"></div>
-    <div class="sb-send" id="sbSendBox"><div class="sb-dir" id="sbDir"><button data-to="station">送往太空站</button><button data-to="ship">送往太空船</button></div><small id="sbPickTime"></small><div class="sb-grid" id="sbGrid"></div></div>
+    <div class="sb-send" id="sbSendBox"><div class="sb-dir" id="sbDir"><button data-to="station">送往太空站</button><button data-to="ship">送往太空船</button></div><small id="sbPickTime"></small><div class="sb-grid scroll-fade" id="sbGrid"></div></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="sbPickClose">關閉</button><button class="fx-btn" id="sbGo" disabled>確認送出</button></div></div></div>
   <!-- 12-15 分配制：點房間的家具 → 選哪隻鳥坐哪個位子 -->
   <div class="sb-pick" id="seatPick" hidden><div class="sb-pick-box seat-box">
@@ -583,7 +583,7 @@
       </svg>
       <!-- 投影：投影機兩側的細光線連到視窗下緣（不畫整片光錐） -->
       <svg class="rays" id="crewRays" viewBox="0 0 350 600"><path class="ray-fill"/><path class="ray-line"/></svg>
-      <div class="holo-win crew-list"><div class="hw-head"><span>CREW LIST</span><i></i><i></i><i></i></div><div class="rtabs" id="rtabs"><button data-t="ship">太空船<i></i></button><button data-t="station">太空站<i></i></button></div><div class="rgrid" id="rgrid"></div></div>
+      <div class="holo-win crew-list"><div class="hw-head"><span>CREW LIST</span><i></i><i></i><i></i></div><div class="rtabs" id="rtabs"><button data-t="ship">太空船<i></i></button><button data-t="station">太空站<i></i></button></div><div class="rgrid scroll-fade" id="rgrid"></div></div>
       <div class="holo-win crew-info" id="crewInfo"></div>
       <button class="crew-nav prev" id="crewPrev" aria-label="上一隻">‹</button>
       <button class="crew-nav next" id="crewNext" aria-label="下一隻">›</button>
@@ -620,6 +620,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261216g"></script>
+<script type="module" src="js/main.js?v=20261216h"></script>
 </body>
 </html>
