@@ -66,7 +66,7 @@
   .monitor .scr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(255,255,255,.05) 3px 4px); }
   .monitor svg { display: block; flex: none; }
   .monitor { position: absolute; right: 22px; top: 156px; width: 132px; padding: 7px 9px 11px; border-radius: 16px; background: #f7f4ff; border: var(--line-w) solid var(--line); box-shadow: var(--wall-shade), var(--wall-drop); cursor: pointer; } .monitor:active { transform: translateY(2px); }   /* 點了打開我的鳥 */
-  .monitor.new::after { content: '!'; position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff;
+  .monitor.new::after, .watch.new::after { content: '!'; position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff;
     font-size: 13px; font-weight: 900; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }   /* 有新孵的鳥還沒看（跟下方選單的驚嘆號同一種） */
   .monitor .led { position: absolute; left: 14px; bottom: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 6px var(--glow); animation: blink 2s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
@@ -550,16 +550,16 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .panel .close { position: absolute; right: -8px; top: -12px; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; font-size: 22px; font-weight: 800; line-height: 36px; color: #fff;
   background: var(--pink-d); box-shadow: 0 3px 0 var(--pink-dd); }
 /* ---- 船員名單（12-11）：暗暗的艙房、休閒實驗桌；桌上投影機投出全息視窗。點鳥 → 視窗收回投影機、鳥飛到投影機上、上方投影資料 ---- */
-.panel.crew { padding: 0; overflow: hidden; background: radial-gradient(120% 70% at 50% 100%, #5c5899, #34335f 70%); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--lav-d), 0 6px 0 var(--lav-d); }
+.panel.crew, .panel.watchp { padding: 0; overflow: hidden; background: radial-gradient(120% 70% at 50% 100%, #5c5899, #34335f 70%); box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--lav-d), 0 6px 0 var(--lav-d); }
 .crew .tagplate { top: 14px; }
-.crew .close { right: 12px; top: 12px; }
+.crew .close, .watchp .close { right: 12px; top: 12px; }
 .crew .desk { position: absolute; left: -10px; top: 446px; width: 370px; height: 150px; }
-.crew .desk .lens { filter: drop-shadow(0 0 5px var(--glow)); animation: lens 2.4s ease-in-out infinite; }
+.crew .desk .lens, .watchp .lens { filter: drop-shadow(0 0 5px var(--glow)); animation: lens 2.4s ease-in-out infinite; }
 @keyframes lens { 50% { opacity: .65; } }
 /* 投影光：投影機兩側各一條細光線連到視窗下緣，中間淡淡一層（程式依視窗位置畫） */
-.crew .rays { position: absolute; left: 0; top: 0; width: 350px; height: 600px; pointer-events: none; transition: opacity .25s; }
-.crew .ray-fill { fill: rgba(127,240,220,.12); }
-.crew .ray-line { fill: none; stroke: rgba(127,240,220,.8); stroke-width: 1.5; stroke-dasharray: 2 4; animation: rayrun 1s linear infinite; }
+.crew .rays, .watchp .rays { position: absolute; left: 0; top: 0; width: 350px; height: 600px; pointer-events: none; transition: opacity .25s; }
+.crew .ray-fill, .watchp .ray-fill { fill: rgba(127,240,220,.12); }
+.crew .ray-line, .watchp .ray-line { fill: none; stroke: rgba(127,240,220,.8); stroke-width: 1.5; stroke-dasharray: 2 4; animation: rayrun 1s linear infinite; }
 @keyframes rayrun { to { stroke-dashoffset: -12; } }
 .crew.fold .rays { opacity: 0; }
 /* 全息視窗（名單、資料共用）：半透明、亮的四角框、標題列、掃描線、偶爾閃一下 */
@@ -605,6 +605,47 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .bloc { display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
 /* 12-16 會捲動的格子：上下留空、邊緣淡出，捲到一半的卡片不會直接切在邊上 */
 .scroll-fade { -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+/* ---- 12-16 手冊：手錶投影（證件、紀錄）。視窗、分頁、投影線跟船員名單共用 ---- */
+.watch { position: relative; }
+.watch[hidden] { display: none; }
+.book-win { left: 20px; right: 20px; top: 62px; height: 384px; display: flex; flex-direction: column; }
+.book-body { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 12px; margin: 8px 0 14px; }   /* 捲動範圍本身離框上下也留白（同 .rgrid） */
+.book-body::-webkit-scrollbar { display: none; }
+.watchp .wrist { position: absolute; left: 0; bottom: 16px; width: 350px; height: 110px; }
+/* 證件：照片糊掉、損毀的欄位用馬賽克色塊 */
+.idcard { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
+.id-pic { flex: none; width: 96px; height: 120px; border-radius: 6px; overflow: hidden; background: rgba(127,240,220,.18); }
+.id-pic img { display: block; width: 100%; height: 100%; }
+.idcard dl { align-self: stretch; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; font-size: 13px; }
+.idcard dt { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--glow); }
+.idcard dd { margin: 0; font-weight: 800; }
+.idcard dd.bad { color: rgba(255,255,255,.55); letter-spacing: 1px; }
+.id-no { margin: -4px 0 0; text-align: center; font: 700 10px/1.4 ui-monospace, monospace; letter-spacing: 2px; color: rgba(127,240,220,.75); }
+/* 紀錄：一條一條，新的左邊亮一顆粉紅點 */
+.log-item { position: relative; display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
+.log-item + .log-item { margin-top: 8px; }
+.log-item.new::before { content: ''; position: absolute; left: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink-d); box-shadow: 0 0 0 2px #fff; }
+.log-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: rgba(127,240,220,.16); }
+.log-ic svg { width: 24px; height: 24px; }
+.log-item b { display: block; font-size: 14px; line-height: 1.35; }
+.log-item p { margin: 3px 0 4px; font-size: 12px; font-weight: 600; line-height: 1.55; white-space: pre-line; }
+.log-item small { font-size: 10px; font-weight: 800; color: var(--glow); }
+/* 記進手冊的時候，手錶閃一下 */
+.watch.ping { animation: ping .5s ease-out 2; }
+@keyframes ping { 50% { box-shadow: var(--candy), 0 0 0 6px rgba(127,240,220,.45); } }
+/* ---- 12-16 星球自由探索：透明感應區；沒點過的地方淡淡閃一顆星 ---- */
+.spot { fill: transparent; cursor: pointer; }
+#spotTw { pointer-events: none; }
+.j-ship[hidden] { display: none; }
+.j-ship { transform-box: fill-box; animation: shipBob 5s ease-in-out infinite; }   /* 停在空中，慢慢上下浮 */
+@keyframes shipBob { 50% { transform: translateY(-3px); } }
+/* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
+.holo-bird.p-ai { left: 236px; top: 462px; transform: scale(.6); transform-origin: 50% 100%; }
+#spotTw path { fill: #fff; stroke: rgba(255,229,154,.9); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: spotTw 2.8s ease-in-out infinite; }
+@keyframes spotTw { 0%, 100% { opacity: 0; transform: scale(.5); } 45% { opacity: .95; transform: scale(1); } 60% { opacity: .95; } }
+/* 等湯圓芽：草叢沙沙動一下（用 rotate，不搶原本的搖擺） */
+.fg-leaves.rustle { animation: fgSway 4.6s ease-in-out -1s infinite, rustle .16s ease-in-out 6; }
+@keyframes rustle { 50% { rotate: 4deg; } }
 .crew .dempty { color: #fff; padding-top: 120px; }
 /* 桌上的鳥（會跳）＋上方投影資料 */
 .crew-bird { position: absolute; z-index: 1; }
@@ -833,7 +874,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .sinfo { position: absolute; left: 18px; right: 18px; top: 222px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .sinfo b { font-size: 17px; font-weight: 900; color: var(--navy); }
 .sinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
-.padbuy { position: absolute; z-index: 1; left: 0; right: 0; bottom: -22px; display: flex; justify-content: center; }
+.padbuy { position: absolute; z-index: 1; left: 0; right: 0; bottom: -22px; display: flex; justify-content: center; gap: 10px; }
 .catalog { position: absolute; left: 14px; right: 14px; top: 440px; bottom: 104px; display: flex; flex-direction: column; gap: 8px; }
 .shop .dtabs button { height: 34px; }
 .shop .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px 2px 10px; }
@@ -855,7 +896,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .buy svg { flex: none; }
 .buy.confirm { background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--pink-dd); }
 .buy:disabled { background: #e6e3ef; color: #a9a4c4; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #cfcbe0; }
-.buy.ghost { background: #fff; color: var(--mint-dd); box-shadow: inset 0 0 0 2px var(--mint), 0 3px 0 var(--mint-d); }
+.buy.plain { background: #fff; color: var(--mint-dd); box-shadow: inset 0 0 0 2px var(--mint), 0 3px 0 var(--mint-d); }
 
 /* ================= 擺設（自由擺放，房間擺放.md）================= */
 /* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
@@ -953,9 +994,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .holo-bird.sleep .breath { animation-duration: 4.2s; }
   .holo-bird.flying .breath { animation: none; }
   @keyframes hbreath { 50% { transform: scale(1.035, 1.07); } }
-  .holo-bird svg#holoSvg { display: block; width: 56px; height: 52px; overflow: visible;
+  .holo-bird .breath svg { display: block; width: 56px; height: 52px; overflow: visible;
     filter: drop-shadow(0 0 2.5px var(--hc)); opacity: .93; }
-  .holo-bird.faceL svg#holoSvg { transform: scaleX(-1); }
+  .holo-bird.faceL .breath svg { transform: scaleX(-1); }
   .holo-bird.flying .emit { opacity: 0; }
   .holo-bird::after { --rw: 2px; left: 50%; top: 26px; width: 70px; height: 70px; margin: -35px 0 0 -35px; z-index: -1; opacity: .4;   /* 背後一圈斷開的光環（取代掃描線） */
     background: conic-gradient(var(--hc) 0 20%, transparent 0 34%, var(--hc) 0 52%, transparent 0 70%, var(--hc) 0 80%, transparent 0); animation: spin 16s linear infinite; }
