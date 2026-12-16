@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216c';
-import { makeStory } from './story.js?v=20261216c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216c';
+import * as G from './core.js?v=20261216d';
+import { makeStory } from './story.js?v=20261216d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -2041,11 +2041,11 @@ setInterval(() => {
 // 第 10 段劇情：大廳變乾淨，角落的小機器人醒來，AI 跟它嗶嗶溝通 → 太空站管家
 async function stClean() {
   $('sbWalk').classList.add('sleep');
-  await ST.talk([['me', '哇，變得好亮。'], ['ai', '角落有一台機器人，是管這座太空站的。快沒電了，我跟它連線看看。']]);
+  await ST.talk([['me', '哇，變得好亮。'], ['ai', '角落有一台機器人在待機，好像是管這座太空站的。我跟它連線看看。']]);
   await ST.talk([['ai', '嗶、嗶嗶。']]);
   botSay('……？', 1200); await ST.wait(1300);
   $('sbWalk').classList.remove('sleep'); botSay('嗶！', 1400); await ST.wait(1500);
-  await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '它答應幫忙了。從現在起：\n・鳥鳥可以住在這裡，最多 ' + G.STATION_CAP + ' 隻\n・這裡有免費飼料\n・掉的羽毛，小管家會幫忙撿']]);
+  await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '小管家說，這裡可以交給它：\n・鳥鳥可以搬進來住\n・飼料它會準備\n・連掉下來的羽毛，它都會幫忙撿']]);
   G.openStation(state, now()); save(); renderStation();
   await stSend();
 }
@@ -2059,12 +2059,12 @@ async function stSend() {
   const f = r9(), n = G.shipCount(state);
   if (n < SEND_MIN || !idleBirds().length) {
     f.sendLater = 1; save();
-    await ST.talk(n < SEND_MIN ? [['me', `可是船上只有 ${n} 隻……搬走一隻，房間就冷清了。`], ['ai', '那先多孵幾隻，熱鬧一點再說吧！']]
+    await ST.talk(n < SEND_MIN ? [['me', '可是船上才這麼幾隻……搬走一隻，房間就冷清了。'], ['ai', '那先多孵幾隻，熱鬧一點再說吧！']]
       : [['me', '大家都玩得正開心呢。'], ['ai', '那等牠們玩夠了，再請一隻搬過來吧。']]);
     return;
   }
   f.sendLater = 0; save();
-  await ST.talk([['ai', '要不要讓一隻鳥鳥搬過來看看？點「運輸艙」。']]);
+  await ST.talk([['ai', '要不要讓一隻鳥鳥搬過來看看？運輸艙可以送牠過來。']]);
   while (!G.stationCount(state)) {
     if ($('sbPick').hidden) await ST.guide($('sbSend'), '運輸艙', () => !$('sbPick').hidden || $('lobby').hidden, 'above');
     if ($('lobby').hidden) return;
@@ -2283,7 +2283,7 @@ async function stMeet() {
   await ST.wait(2000);
   // 12-14 使用者：AI 知道船上只有主角一個人、知道主角一直在冷凍艙睡覺；它是電腦，知道時間
   // 12-15 第三版：熱情的少年 AI，叫主角「船長」；主角是失憶的科學家
-  await ST.talk([['ai', '船長！你醒了。'], ['me', '「船長」？'], ['ai', '我看看，心跳正常、體溫有點低、袖口有冰塊。'], ['ai', '正常退冰狀態，不要緊。\n你記得自己是誰嗎？'], ['me', '當然，我是……'], ['me', '我是誰？'], ['ai', '補充資料：失憶狀態。'], ['me', '那你又是誰？'], ['ai', '我是○○號太空艦。正確來說，是太空艦的主電腦。'], ['ai', '用比較容易理解的話來說，就是 AI。'], ['me', '所以我在太空船上……我為什麼會在船上？'], ['ai', '這個嘛，船員資料只剩一行：「職業：科學家」。其他的都損毀了。'], ['me', '呃。'], ['ai', '沒關係，我們正在宇宙漂流，時間多的是。相信你會在結束漂流前想起來！'], ['me', '這句話一點都沒有安慰到我。']]);
+  await ST.talk([['ai', '船長！你醒了。'], ['me', '「船長」？'], ['ai', '我看看，心跳正常、體溫有點低、袖口有冰塊。'], ['ai', '正常退冰狀態，不要緊。\n你記得自己是誰嗎？'], ['me', '當然，我是……'], ['me', '我是誰？'], ['ai', '補充資料：失憶狀態。'], ['me', '那你又是誰？'], ['ai', '我是這艘太空艦。正確來說，是太空艦的主電腦。'], ['ai', '用比較容易理解的話來說，就是 AI。'], ['me', '所以我在太空船上……我為什麼會在船上？'], ['ai', '這個嘛，船員資料只剩一行：「職業：科學家」。其他的都損毀了。'], ['me', '呃。'], ['ai', '沒關係，我們正在宇宙漂流，時間多的是。相信你會在結束漂流前想起來！'], ['me', '這句話一點都沒有安慰到我。']]);
   setStep('lonely');
 }
 // 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室
@@ -2292,7 +2292,7 @@ async function stLonely() {
   const resumed = !aiShown;
   phone.classList.add('st-dark'); aiShown = true; applyGates();
   if (resumed) { const v = holoView(); HB.x = v.r + 60; HB.y = 300; flyTo({ x: (v.l + v.r) / 2, y: 330 }, 'hover'); }   // 重新整理後：從右邊飛進來
-  await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '沒有，從我醒來到現在，只探查到你的生命體徵。'], ['me', '這樣啊。']]);
+  await ST.talk([['me', '船上還有其他人嗎？'], ['ai', '沒有。從我醒來到現在，只偵測到你一個人的心跳。'], ['me', '這樣啊。']]);
   phone.classList.add('st-down'); await ST.wait(1400);
   awakeUntil = performance.now() + 60000;
   await ST.talk([['think', '（好安靜。安靜到聽得見自己的呼吸聲。）'], ['ai', '等我一下。']]);
@@ -2321,14 +2321,14 @@ async function stLab() {
   HB.x = SILL.x; HB.y = SILL.y; HB.mode = 'perch';
   openSys('lab'); showView('lab');
   await ST.black(false, 900);
-  await ST.talk([['ai', '到了，這裡是培育室。'], ['ai', '鏘鏘！不管放進什麼基因，都只會孵出鳥類的神奇機器！'], ['ai', '（……廣義上的鳥類。）'], ['me', '那個「廣義」和括號是什麼意思？！'], ['ai', '(^_<)'], ['ai', '基因倉庫的紀錄是空的，不過我沒檢查過實體。我們翻翻看？']]);
+  await ST.talk([['ai', '到了，這裡是培育室。'], ['ai', '鏘鏘！不管放進什麼基因，都只會孵出鳥類的神奇機器！'], ['ai', '（……廣義上的鳥類。）'], ['me', '那個「廣義」和括號是什麼意思？！'], ['ai', '(^_<)'], ['ai', '基因倉庫的紀錄是空的，不過櫃子裡還沒找過。我們翻翻看？']]);
   if (!state.genes.green) {
     const bank = document.querySelector('.bank'); let n = 0;
     const stop = ST.coach(bank, '翻翻看倉庫（點幾下）');
     await new Promise(ok => { bank.onclick = () => { bank.classList.remove('st-shake'); void bank.offsetWidth; bank.classList.add('st-shake'); setTimeout(() => bank.classList.remove('st-shake'), 450); if (++n >= 3) { bank.onclick = null; ok(); } }; });
     stop();
     state.genes.green = -1; save(); renderLab();
-    await ST.talk([['me', '嗯？這裡有一管……\n寫著「翠羽」。'], ['ai', '比對完成：來自泰拉星的基因。\n說明書上寫只要放進機器，就能孵出真正的小鳥。'], ['me', '真的小鳥？摸得到的那種？'], ['ai', '摸得到的那種。\n不是投影，也不是船艙。'], ['me', '……廣義上的鳥類？'], ['ai', '你先放進去試試看嘛！']]);
+    await ST.talk([['me', '嗯？這裡有一管……\n寫著「翠羽」。'], ['ai', '比對完成：來自泰拉星的基因。\n說明書上寫只要放進機器，就能孵出真正的小鳥。'], ['me', '真的小鳥？摸得到的那種？'], ['ai', '摸得到的那種。\n不是投影，也不是一整艘船。'], ['me', '……廣義上的鳥類？'], ['ai', '你先放進去試試看嘛！']]);
   }
   setStep('egg');
 }
@@ -2365,7 +2365,7 @@ async function showPalms() {
 async function stPalms() {
   palEl = await showPalms();
   await ST.wait(1200);
-  await ST.talk([['me', '好小……好可愛……'], ['ai', '看吧，是正常的小鳥。我就說嘛。'], ['me', '你剛剛明明自己說了「廣義」。'], ['ai', '這是什麼鳥呢——我查到了！虎皮鸚鵡，老家在一顆叫「泰拉」的星球。'], ['me', '泰拉星……在哪裡？'], ['ai', '很遠很遠的地方。資料我先記下來，之後給你看！']]);
+  await ST.talk([['me', '好小……好可愛……'], ['ai', '看吧，是正常的小鳥。我就說嘛。'], ['me', '你剛剛明明自己說了「廣義」。'], ['ai', '這是什麼鳥呢——我查到了！虎皮鸚鵡，老家在泰拉星，跟翠羽同一個地方。'], ['me', '泰拉星……在哪裡？'], ['ai', '很遠很遠的地方。資料我先記下來，之後給你看！']]);
   setStep('print');   // 12-15 使用者：圖鑑改到等第 2 顆蛋的時候才開（stDex）
 }
 // 第 5 段：沒有地方給牠休息 → 抖下羽毛 → 靈光一閃 → AI 帶去設計室印棚架
@@ -2415,7 +2415,7 @@ async function stPlace() {
 async function stSeat() {
   const b = state.birds[0], f = state.room.furniture[0];
   if (b && f && !G.seatOf(state, b.uid)) {
-    await ST.talk([['me', '棚架放好了。小毛球，上去試試？'], ['ai', '點家具，就能選誰上去玩。']]);
+    await ST.talk([['me', '棚架放好了。小毛球，上去試試？'], ['ai', '船長，想讓誰先上去玩？']]);
     while (!G.seatOf(state, b.uid)) {
       if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
       if ($('seatPick').hidden) { showInRoom(elOf(f.uid)); await ST.wait(400); await ST.guide(() => elOf(f.uid), '點棚架', () => !$('seatPick').hidden || G.seatOf(state, b.uid)); }
@@ -2436,10 +2436,10 @@ async function stVisit() {
     if (!state.drops.length) { state.drops.push({ uid: state.nextUid++, furnitureUid: f.uid, spot: 0, feathers: 3, at: now() }); save(); renderDrops(); }
     for (const b of birdEls.values()) if (b.p.fuid === f.uid) { flash(b.el, 'hop', 640); dipShelf(b, 480); }
     await ST.wait(700);
-    await ST.talk([['me', '啊，牠抖下了幾根羽毛。'], ['ai', '坐在家具上的鳥鳥：\n・羽毛會慢慢存在家具上\n・最多存 8 小時，點一下就能收\n・羽毛是列印家具的材料']]);
+    await ST.talk([['me', '又掉羽毛了。'], ['ai', '我發現了：\n・鳥鳥玩的時候會掉羽毛\n・羽毛會留在家具上，記得常來收\n・收起來，就能拿去印家具']]);
     if (state.drops.length) await ST.guide(() => showInRoom($('drops').querySelector('.fdrop:not(.gone)')), '點羽毛收起來', () => !state.drops.length);
     openSys('food');
-    await ST.talk([['ai', '對了，放小米穗，鳥鳥會玩得更起勁，羽毛存得比較快。\n不放也沒關係喔。']]);
+    await ST.talk([['ai', '對了，牠們很喜歡小米穗喔。有得吃，就玩得更起勁。\n（不放也沒關係啦。）']]);
   }
   setStep('second');
 }
@@ -2449,11 +2449,11 @@ async function stVisit() {
 const BOOST_TALK = [['me', '咦，培育機上面亮著一排黃燈。'], ['ai', '那是剩下的高濃度培養液！可以讓培育的速度加快。'], ['ai', '趁燈還亮著，多試試不同基因組合吧！']];
 async function stSecond() {
   if (!state.incubator && state.birds.length < 2) {
-    await ST.talk([['ai', '船長，我發現一件事。小虎皮自己一個的時候，叫聲變少了。'], ['me', '牠寂寞了嗎？'], ['ai', '我猜是。再孵一隻陪牠吧。']]);
+    await ST.talk([['ai', '船長，我發現一件事。小虎皮自己一隻的時候，好像不太愛叫了。'], ['me', '牠寂寞了嗎？'], ['ai', '我猜是。再孵一隻陪牠吧。']]);
     await ST.guide($('navLab'), '去培育室', () => view === 'lab');
     if (!state.genes.crest) {
       state.genes.crest = -1; state.genes.peach = -1; save(); renderLab();
-      await ST.talk([['ai', '而且我在倉庫深處又挖到兩種基因，「冠羽」和「蜜桃」。厲害吧？'], ['ai', '資料上說，兩管「冠羽」會孵出很會吹口哨的鳥。我好想聽聽看。'], ['me', '你是自己想聽才推薦的吧。'], ['ai', '……本機僅基於最佳化建議。'], ['me', '好好好，冠羽、冠羽。']]);
+      await ST.talk([['ai', '而且倉庫我掃描了一遍，深處又找到兩種基因，「冠羽」和「蜜桃」。厲害吧？'], ['ai', '資料上說，兩管「冠羽」會孵出很會吹口哨的鳥。我好想聽聽看。'], ['me', '你是自己想聽才推薦的吧。'], ['ai', '……本機是根據資料提出建議的。'], ['ai', '（好啦，我真的很想聽。）'], ['me', '好好好，冠羽、冠羽。']]);
     }
     // 12-15 第三版：這一隻固定是玄鳳（之後要請牠唱歌引湯圓芽）。只圈冠羽，放錯就清掉重來
     const crest = () => [...$('genes').querySelectorAll('.gene')].find(b => b.textContent.includes(G.GENES.crest.name));
@@ -2486,13 +2486,13 @@ async function stQuake() {
   shake(); await ST.wait(800); shake(); await ST.wait(700);
   await ST.talk([['me', '哇、哇、哇！'], ['ai', '遇到亂流了，船長抓好！']]);
   shake(); await ST.wait(800); phone.classList.remove('st-quake');
-  await ST.talk([['ai', '我查到原因了：\n・附近有顆星球，引力在拉我們\n・距離很近，大約 1 分鐘\n・直接過去停靠，就不會晃了'], ['me', '……你是不是有點興奮？'], ['ai', '是新星球耶，誰不興奮。到控制台來，我給你看。']]);
+  await ST.talk([['ai', '我查到原因了：\n・附近有顆星球，引力在拉我們\n・離我們很近，一下就到\n・直接過去停靠，就不會晃了'], ['me', '……你是不是有點興奮？'], ['ai', '是新星球耶，誰不興奮？走，我帶你去控制台看看！']]);
   openSys('bridge');
   await ST.guide($('navBridge'), '控制台', () => view === 'bridge');
   mapSel = 'jungle'; renderBridge();
-  await ST.talk([['ai', '發亮的那顆，就是拉住我們的星球。'], ['ai', '名字是……讀不到，這筆資料壞掉了。'], ['me', '你的資料庫是不是很多地方都壞掉了。'], ['ai', '……本機拒絕回答。']]);
+  await ST.talk([['ai', '發亮的那顆，就是拉住我們的星球。'], ['ai', '名字是……讀不到，這筆資料壞掉了。'], ['me', '你的資料庫是不是很多地方都壞掉了？'], ['ai', '……本機拒絕回答。'], ['ai', '（……好啦，是壞了不少。）']]);
   await ST.guide(() => $('goBtn'), '按「前往」', () => state.travel || state.docked, 'above');
-  await ST.talk([['ai', '出發。大概 1 分鐘，你去看看鳥鳥吧，到了我叫你。']]);
+  await ST.talk([['ai', '出發囉。很快就到，你先去看看鳥鳥吧，到了我叫你。']]);
   setStep('free');
 }
 // 第 6 段：自己玩。第 2 隻鳥 → 船員名單；第 3 隻鳥 → AI 想換造型（開關燈在第一次天黑，見 applyLight）
@@ -2503,7 +2503,7 @@ let tielHi = false;
 function hiTiel() {
   if (!tielHi || storyBusy || document.querySelector('.st-talk, .st-tip') || $('veil').classList.contains('show')) return false;
   tielHi = false; storyBusy = true;
-  ST.talk([['ai', '孵出來了！是玄鳳！'], ['me', '頭上的毛翹翹的。'], ['ai', '那個……可以吹首歌來聽聽嗎？'], ['think', '（玄鳳歪著頭，看了 AI 一眼。）'], ['ai', '……好吧，下次。']]).then(() => storyBusy = false);
+  ST.talk([['ai', '孵出來了！是玄鳳！'], ['me', '頭上的毛翹翹的。'], ['ai', '那個……可以吹首歌來聽聽嗎？'], ['think', '（玄鳳歪頭看了 AI 一眼，完全沒有要唱的意思。）'], ['ai', '……好吧，下次。']]).then(() => storyBusy = false);
   return true;
 }
 function storyFree() {
@@ -2519,22 +2519,11 @@ function storyFree() {
   else if (!G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stQuake().finally(() => storyBusy = false); }
   else if (state.docked && !G.isOpen(state, 'out')) { storyBusy = true; stArrive().finally(() => storyBusy = false); }
   else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '欸，我也想換個樣子試試看。'], ['ai', '點我，幫我挑個造型吧！']]);
-  else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab') { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '培養液用完了。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
+  else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab') { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '高濃度培養液用完啦。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
   else repairNudge();
 }
-async function stPlanetOld() {   // 12-15 改成 stQuake，留著備查
-  phone.classList.remove('st-quake'); void phone.offsetWidth; phone.classList.add('st-quake'); setTimeout(() => phone.classList.remove('st-quake'), 700);   // 船晃一下
-  await ST.wait(900);
-  await ST.talk([['ai', '注意：雷達偵測到反應。'], ['ai', '附近有一顆星球。距離很近，航行約 1 分鐘。'], ['ai', '下一步：到控制台確認。']]);
-  openSys('bridge');
-  await ST.guide($('navBridge'), '控制台', () => view === 'bridge');
-  mapSel = 'jungle'; renderBridge();
-  await ST.talk([['ai', '這是星圖。發亮的那顆，就是剛才偵測到的星球。'], ['ai', '其他訊號：太弱，無法辨識。']]);
-  await ST.guide(() => $('goBtn'), '按「前往」', () => state.travel || state.docked, 'above');
-  await ST.talk([['ai', '航線確認。約 1 分鐘後抵達。'], ['ai', '航行期間，可以去看看鳥鳥。抵達時，我會通知你。']]);
-}
 async function stArrive() {
-  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都跟泰拉星差不多。泰拉星的鳥鳥也能出去玩，我會幫你看著牠們！'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境
+  await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都沒問題，是顆很舒服的星球。'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境
   openSys('out');
   if (view === 'bridge') await ST.guide(() => $('goBtn'), '按「外出」', () => view === 'planet', 'above');
   else { if (view !== 'room') showView('room'); await ST.guide($('outBtn'), '下去看看', () => view === 'planet', 'above'); }
@@ -2552,7 +2541,7 @@ async function stTeacup() {
   if (!placed()) {
     // 羽毛不夠只提醒一次（teacupWait）
     if (!(G.planetSpare(state, 'teacup') > 0)) {
-      if (state.feathers < G.FURNITURE.teacup.price) { if (!r9().teacupWait) { r9().teacupWait = 1; save(); await ST.talk([['ai', '點心盤要 ' + G.FURNITURE.teacup.price + ' 根羽毛。鳥鳥玩完會掉羽毛，存夠了我叫你。']]); } return; }
+      if (state.feathers < G.FURNITURE.teacup.price) { if (!r9().teacupWait) { r9().teacupWait = 1; save(); await ST.talk([['ai', '印點心盤的羽毛還差一點。等鳥鳥多掉一些，存夠了我叫你。']]); } return; }
       if (r9().teacupWait === 1) { r9().teacupWait = 2; save(); await ST.talk([['ai', '羽毛存夠了，可以印暖暖點心盤囉。']]); }
       await ST.guide($('navShop'), '去設計室', () => view === 'shop');
       shopTab = 'furn'; shopSel.furn = 'teacup'; renderShop();
@@ -2592,11 +2581,11 @@ async function stTeacup() {
   await ST.guide(() => seePlanet(pLayer.querySelector('.p-alien')), '現在！', () => trapState || view !== 'planet', 'above');
   if (!trapState) return;
   renderPlanet(); await ST.wait(900);
-  await ST.talk([['me', '對不起，嚇到你了。我們不是壞人。'], ['ai', '我來翻譯。……牠說：「好像在哪裡……聞過？」'], ['ai', '牠歪著頭想了很久。……想不起來的樣子。'], ['think', '（聞過？我們？）'], ['me', '沒關係。我們想把太空站修好。'], ['ai', '牠說：「溫泉冷掉了。」'], ['ai', '啊，我懂了：\n・溫泉是靠太空站的暖氣管加熱\n・太空站斷電，溫泉就變冷\n・牠把電池泡進溫泉，想讓水變熱'], ['me', '所以牠不是偷，是想救溫泉。'], ['me', '把電池借給我們，修好太空站，溫泉就會變熱了。']]);
+  await ST.talk([['me', '對不起，嚇到你了。我們不是壞人。'], ['ai', '我來翻譯。牠說：「好像在哪裡……聞過？」'], ['ai', '牠歪著頭想了好久，好像想不起來。'], ['think', '（聞過？我們？）'], ['me', '沒關係。我們想把太空站修好。'], ['ai', '牠說：「溫泉冷掉了。」'], ['ai', '牠又說了好多，我整理一下：\n・以前，太空站的暖氣會讓溫泉變熱\n・太空站斷電後，水一天比一天冷\n・牠以為把電池泡進去，水就會熱起來'], ['me', '所以牠不是偷，是想救溫泉。'], ['me', '把電池借給我們，修好太空站，溫泉就會變熱了。']]);
   trapState = 'up'; renderPlanet(); await ST.wait(800);
   G.trapAlien(state, now()); trapState = null; r9().warm = 1; r9().battery = 1; save(); renderPlanet();
   await ST.wait(700);
-  await ST.talk([['ai', '牠還送了一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '（陷阱我收起來了。你看，真的很溫柔吧。）']]);
+  await ST.talk([['ai', '牠還送了一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '（陷阱我收起來了。……好像還是有點嚇到牠。）']]);
   while (rp().drops.some(d => d.kind !== 'feathers') && view === 'planet') await ST.guide(() => seePlanet(pLayer.querySelector('.p-drop')), '撿起來', () => !rp().drops.some(d => d.kind !== 'feathers') || view !== 'planet', 'above', false);
   // 電池裝回去（點左上的修理 → 裝上）
   while (rp().parts.battery && !rp().fixed.battery && view === 'planet') {
@@ -2621,7 +2610,7 @@ async function stWindow() {
   await ST.guide(g, '靠近窗戶看看', () => g.classList.contains('run') || $('lobby').hidden, 'above', false);
   g.classList.add('run');
   await ST.wait(1300); g.remove();
-  await ST.talk([['me', '啊，跑掉了。'], ['ai', '等一下，牠抱著的那個，跟太空站的主電池長得一模一樣。'], ['me', '小偷？'], ['ai', '先別急，我在壞掉的資料庫裡挖到一段日誌：\n・「○月○日，晴。和湯圓芽在溫泉一起唱歌。」'], ['me', '湯圓芽……以前的人認識牠？'], ['ai', '看起來是好朋友。牠大概是聽到太空站又有聲音，以為朋友回來了。'], ['think', '（結果跑來一看……又跑掉了。）'], ['ai', '我有個好主意。日誌上說牠喜歡唱歌，船長，我們用歌聲叫牠回來吧！'], ['me', '誰唱？我唱嗎？'], ['ai', '當然，你是這附近唯一的人類了。']]);
+  await ST.talk([['me', '啊，跑掉了。'], ['ai', '等一下，牠抱著的那個，跟太空站的主電池長得一模一樣。'], ['me', '小偷？'], ['ai', '先別急，大廳的碎片裡有一張日誌卡，還讀得到一段：\n・「○月○日，晴。和湯圓芽在溫泉一起唱歌。」'], ['ai', '卡片背面貼著一張照片……就是剛剛那隻。'], ['me', '湯圓芽……以前的人認識牠？'], ['ai', '看起來是好朋友。牠大概是聽到太空站又有聲音，以為朋友回來了。'], ['think', '（結果跑來一看……又跑掉了。）'], ['ai', '船長，我有個好主意。牠好像很喜歡唱歌，我們用歌聲叫牠回來吧！'], ['me', '誰唱？我唱嗎？'], ['ai', '當然，你是這附近唯一的人類了。']]);
   // 唱歌失敗：歪七扭八的音符
   const bad = document.createElement('div'); bad.className = 'st-badsong';
   bad.innerHTML = [[60, 40, '♪'], [130, 80, '♫'], [200, 20, '♪'], [260, 90, '♬'], [320, 50, '♪']].map(([l, t, c], i) => `<i style="left:${l}px;top:${t}px;animation-delay:${i * -.3}s">${c}</i>`).join('');
@@ -2632,8 +2621,8 @@ async function stWindow() {
   const tiel = tielBird(), egg = tielEgg();
   await ST.talk([['ai', '嗯……我想，我們還是換個方式好了。'], ['me', '喂。'],
     ...(tiel ? [['ai', '船上不是有一隻很會吹口哨的鳥嗎？'], ['me', '啊，用冠羽孵出的那隻小鳥？'], ['ai', '沒錯，玄鳳！我早就想聽牠唱了。']]
-      : egg ? [['ai', '培育機裡那顆冠羽的蛋，資料上說，會孵出很會吹口哨的鳥。'], ['me', '可是還沒孵出來耶。'], ['ai', '那就快點孵出來吧，我早就想聽牠唱了。']]
-      : [['ai', '還記得嗎？兩管冠羽，會孵出很會吹口哨的鳥。'], ['me', '那就再孵一隻吧。'], ['ai', '沒錯，我早就想聽牠唱了。']]),
+      : egg ? [['ai', '培育機裡那顆冠羽的蛋，資料上說，會孵出很會吹口哨的鳥。'], ['me', '可是還沒孵出來耶。'], ['ai', '我也等不及了，好想聽牠吹口哨。']]
+      : [['ai', '還記得嗎？兩管冠羽，會孵出很會吹口哨的鳥。'], ['me', '那就來孵一隻吧。'], ['ai', '好耶，我早就想聽聽看了。']]),
     ['ai', `我想好作戰計畫了：\n・在空地放「暖暖點心盤」\n・帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌\n・等湯圓芽來吃的時候……`], ['me', '的時候？'], ['ai', '抓住牠。'], ['me', '等等，這樣不會嚇到牠嗎？'], ['ai', '不會，我設計了超溫柔的陷阱。（大概。）']]);
   r9().window = 1; save();
   $('lobby').hidden = true; renderPlanet();   // 破大廳沒有出口鈕：說完回到星球
@@ -2649,30 +2638,30 @@ function repairNudge() {
     else { if (view === 'planet') { storyBusy = true; stWindow().finally(() => storyBusy = false); } return; }
   }
   if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
-  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '跟泰拉星的基因配配看，說不定會孵出新的鳥。']]);
+  if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '還記得湯圓芽送的那顆暖芽嗎？跟泰拉星的基因配配看，說不定會孵出新的鳥。']]);
   if (!f.more && f.teacup && state.birds.length < SEND_MIN && !state.incubator && calm && view !== 'lab' && !$('rosterVeil').classList.contains('show'))   // 12-16 等羽毛的空檔提醒多孵
     return once('more', [['ai', '等羽毛的時候，要不要再孵幾隻？'], ['ai', G.boostLeft(state, now()) > 0 ? '黃燈還亮著，正是時候！' : '船上熱鬧一點，鳥鳥也比較開心。']]);
   if (f.sendLater && G.stationCount(state)) { f.sendLater = 0; save(); }   // 自己送過了
   if (f.sendLater && G.shipCount(state) >= SEND_MIN && idleBirds().length && view === 'planet') {
     storyBusy = true;
     (async () => {
-      await ST.talk([['ai', `船上有 ${G.shipCount(state)} 隻了，熱鬧多了！`]]);
+      await ST.talk([['ai', '房間熱鬧多了耶！要不要找一隻去陪小管家？']]);
       if ($('lobby').hidden) await ST.guide(() => seePlanet($('station')), '去太空站', () => !$('lobby').hidden || view !== 'planet', 'above', false);
       if (!$('lobby').hidden) await stSend();
     })().finally(() => storyBusy = false);
     return;
   }
-  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了，先印太陽能板支架（40 根）。在設計室的「特殊」。']]);
-  if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛有 100 根了，圓頂玻璃片也能印了。']]);
+  if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了！可以先印太陽能板的支架囉。設計圖我放在設計室的「特殊」裡。']]);
+  if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛也夠印圓頂的玻璃片了！']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['me', '謝謝你，湯圓芽。']]);
-  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了，開始充電。電力會一格一格回來。'], ['ai', '充電要幾分鐘。要不要回培育室，用暖芽配配看？說不定會孵出新的鳥。']]);
+  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了！太陽能板開始充電囉。'], ['ai', '趁它在充電，要不要回培育室試試暖芽？說不定會孵出新的鳥。']]);
   if (!f.power && lv === 1 && view === 'planet') { state.story.named = 1; renderDock(); renderPlanet();
     const lines = [['ai', '成功了！這裡不再是廢棄太空站了。'], ['ai', '資料庫也連上了……找到了，這顆星球叫做「叢林星」。'], ['me', '叢林星……很適合呢。']];
-    if (G.singing(state, now())) lines.push(...[['me', '你聽，溫泉冒煙了……湯圓芽在門口唱歌。'], ['ai', '是日誌上那首吧。……今天的日誌，我也來記一筆：\n・「○月○日，晴。和湯圓芽、玄鳳一起唱歌。」']]);
+    if (G.singing(state, now())) lines.push(...[['me', '你看，溫泉冒熱氣了。你聽，湯圓芽在門口唱歌。'], ['ai', '說不定，就是牠以前跟朋友唱的那首。今天的日誌，我也來記一筆：\n・「今天，晴。和湯圓芽、玄鳳一起唱歌。」']]);
     return once('power', lines); }
   if (G.isOpen(state, 'station') && !G.isOpen(state, 'outdoor') && view === 'planet' && $('lobby').hidden) {   // 12-15 第 11 段：湯圓芽的事結束 → 戶外什麼家具都能擺，船上的鳥會出來玩
     storyBusy = true;
-    ST.talk([['ai', '船長，湯圓芽的事總算告一段落了！'], ['ai', '外面的空地，現在地上的家具都能擺。'], ['ai', '擺了家具，就能讓船上的鳥鳥出來玩，湯圓芽也會來。']])
+    ST.talk([['ai', '船長，湯圓芽好像把我們當朋友了！'], ['ai', '外面那片空地好大喔，要不要搬些家具出去？鳥鳥就能跟湯圓芽一起玩了。']])
       .then(() => { openSys('outdoor'); const i = rp().slots.findIndex(x => !x); if (i >= 0) return ST.guide(() => seePlanet(document.querySelectorAll('.pslot')[i]), '點空地', () => pcard != null || view !== 'planet', 'above', false); })
       .finally(() => storyBusy = false);
     return;
@@ -2683,18 +2672,18 @@ function repairNudge() {
     storyBusy = true;
     if (!idleBirds().length) {   // 12-16：大家都在房間玩，不搶
       f.outSeat = 1; save();
-      ST.talk([['ai', '家具擺好了！可惜大家都在房間玩。'], ['ai', `下次請鳥鳥出來玩吧，聽說牠們會帶回「${G.goodsName()}」喔。`]]).finally(() => storyBusy = false);
+      ST.talk([['ai', '家具擺好了！可惜大家都在房間玩。'], ['ai', `下次請鳥鳥出來玩吧，牠們說不定會帶回「${G.goodsName()}」喔。`]]).finally(() => storyBusy = false);
       return;
     }
     (async () => {
-      await ST.talk([['ai', '家具擺好了！點家具，就能選誰出來玩。'], ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]);
+      await ST.talk([['ai', '家具擺好了！船長，想帶誰出來玩？'], ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]);
       await ST.guide(() => seePlanet(pLayer.querySelectorAll('.p-furn')[rp().slots.slice(0, i).filter(Boolean).length]), '點家具', () => !$('seatPick').hidden || view !== 'planet', 'above', false);
       if ($('seatPick').hidden) return;
       await ST.guide(() => idleCard($('seatGrid')), '選一隻', () => G.outdoorVisitors(state).some(v => v.seat) || $('seatPick').hidden, 'below', false);
       if (!G.outdoorVisitors(state).some(v => v.seat)) return;
       f.outSeat = 1; save();
       await ST.guide($('seatClose'), '好了', () => $('seatPick').hidden, 'above', false);
-      await ST.talk([['ai', `${G.goodsName()}一個小時左右帶回一個，跟羽毛一樣存在家具旁，點一下收。`], ['ai', '先存著，之後整理太空站的房間用得到。']]);
+      await ST.talk([['ai', `玩一陣子，牠們就會帶${G.goodsName()}回來，跟羽毛一樣放在家具旁，記得來收喔。`], ['ai', '先存著，之後整理太空站的房間用得到。']]);
     })().finally(() => storyBusy = false);
     return;
   }
