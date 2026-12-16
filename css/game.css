@@ -177,7 +177,7 @@
   .no-nav .nav { display: none; }
   .bay .led { position: absolute; left: 50%; bottom: 3px; width: 14px; height: 4px; margin-left: -7px; border-radius: 2px; background: #6d6aa8; box-shadow: inset 0 1px 0 rgba(0,0,0,.3); }
   .bay:has(.on) .led { background: var(--glow); box-shadow: 0 0 8px var(--glow), 0 0 2px #fff; }
-  .bay:has(.badge) .led { background: var(--pink); box-shadow: 0 0 8px var(--pink); animation: blink 1.6s infinite; }
+  .bay:has(.badge:not(.empty)) .led { background: var(--pink); box-shadow: 0 0 8px var(--pink); animation: blink 1.6s infinite; }
   .bay:has(.on)::before { content: ''; position: absolute; left: 10%; right: 10%; top: -16px; bottom: 6px; border-radius: 16px; pointer-events: none;
     background: linear-gradient(transparent, rgba(127,240,220,.45)); filter: blur(4px); }
   .nav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none;
@@ -190,7 +190,9 @@
   .nav .on { transform: translateY(-14px); background: linear-gradient(#ffd0dc, var(--pink)); box-shadow: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(210,117,144,.4), 0 4px 0 var(--pink-dd), 0 0 0 4px rgba(127,240,220,.6), 0 4px 0 4px rgba(127,240,220,.6), 0 2px 18px 4px rgba(127,240,220,.5); }
   .nav .on .tx { color: #fff; text-shadow: 0 1px 0 var(--pink-dd), 1px 0 0 var(--pink-dd), -1px 0 0 var(--pink-dd), 0 -1px 0 var(--pink-dd); }
   .nav .on::after { content: '✦'; position: absolute; right: 4px; top: 2px; color: var(--butter); font-size: 14px; text-shadow: 0 0 4px #fff; }
-  .nav .badge::before { content: '!'; position: absolute; right: 2px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff; font-size: 13px; font-weight: 900; line-height: 20px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
+  .nav .badge { --badge: '!'; --badge-bg: var(--pink-d); }
+  .nav .badge.empty { --badge: '+'; --badge-bg: var(--mint-dd); }   /* 12-16 培育機空著 */
+  .nav .badge::before { content: var(--badge); position: absolute; right: 2px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--badge-bg); color: #fff; font-size: 13px; font-weight: 900; line-height: 20px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
   .nav button:active { transform: translateY(2px); }
   .nav .on:active { transform: translateY(-12px); }
 
@@ -438,6 +440,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pod { position: absolute; left: 50%; top: 104px; width: 170px; transform: translateX(-50%); }
 .pod .cap { position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
 .pod .cap i { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--glow); box-shadow: 0 0 8px 1px var(--glow); }
+/* 12-16 高濃度培養液：培育機頂端的黃燈，亮幾格＝還能快孵幾顆 */
+.pod .cap .boost { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; gap: 4px; }
+.pod .cap .boost b { width: 12px; height: 7px; border-radius: 3px; background: rgba(58,57,104,.25); }
+.pod .cap .boost b.on { background: var(--butter); box-shadow: 0 0 6px 1px rgba(255,229,154,.9); }
 .pod .glass { position: relative; height: 226px; border-radius: 30px; overflow: hidden;
   background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 35%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.14));
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(127,240,220,.5), 0 0 30px 4px rgba(127,240,220,.25); }

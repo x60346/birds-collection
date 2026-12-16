@@ -58,6 +58,10 @@ export const RESEARCH_FULL = 3;
 export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
 export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'free'];   // second＝放好家具後孵第 2 隻（12-14）
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor'];   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
+// 12-16 使用者：教學期間鳥太少 → 培育機裡剩下的「高濃度培養液」：從第二顆蛋開始算 1 小時（離線也照算），這段時間開始孵的蛋 ÷5
+// （泰拉星的鳥 1～3 分、暖芽的鳥 6 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格
+export const BOOST_TIME = HOUR, BOOST_DIV = 5, BOOST_LIGHTS = 6;
+export const boostLeft = (s, now) => s.boostUntil == null ? BOOST_TIME : Math.max(0, s.boostUntil - now);   // null＝還沒開始
 export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
 export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_STEPS.indexOf(step);
 export const isOpen = (s, k) => !!s.open[k];
@@ -269,6 +273,7 @@ export function newSave(now, seed = Date.now()) {
     birds: [],            // 宇宙艙的鸚鵡：{ uid, species, colors, bornAt }
     cabin: CABIN_START,   // 艙房名額
     owned: {},            // 買了的家具數量（擺出來的也算）；開局沒有家具，列印室印棚架是第一個教學
+    boostUntil: null,     // 12-16 高濃度培養液用到什麼時候（null＝還沒開始，第二顆蛋開始算）
     departed: [],         // 送走的鳥（需求 C4：找新家 home／鳥鳥樂園 park，不是放生或棄養）：鳥的資料＋ way、at、postcardAt
     // 居住地（需求 C2、C3：星球的廢棄太空站改造後才有）做星球時再加
     recipes: {},          // 試過的組合：'a+b' → 品種 id 或 'fail'
@@ -626,6 +631,7 @@ export function deserialize(text) {
     for (const f of s.room.furniture) if (!(f.id in s.seenFurniture)) s.seenFurniture[f.id] = s.createdAt || 0;
   }
   // 12-14：圖鑑研究資料。舊存檔（沒有 research）當作全部看過的鳥都研究完
+  if (s.boostUntil === undefined) s.boostUntil = s.birds.length + (s.departed || []).length > 1 ? 0 : null;   // 12-16：舊存檔已經孵過第二隻 → 不給
   if (!s.station) s.station = { stash: 0, acc: 0, lastAt: s.lastTick || 0, auto: false };   // 12-14：第 10 段太空站
   if (!s.pods) { s.pods = Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null }));   // 12-15：運輸艙；之前就在路上的鳥，算坐在第 1 艘
     const go = s.birds.filter(b => b.move); if (go.length) { s.pods[0].trip = { to: go[0].move.to, birds: go.map(b => b.uid), arriveAt: Math.max(...go.map(b => b.move.arriveAt)) }; for (const b of go) b.move.pod = 1; } }
@@ -935,9 +941,12 @@ export function startIncubation(s, a, b, now) {
   }
   for (const g of [a, b]) if (s.genes[g] > 0) s.genes[g]--;      // 星球基因用一次少一個
   const first = !s.birds.length && !s.departed.length && !storyAt(s, 'palms');   // 劇情的第一顆蛋：30 秒、固定原色
-  s.incubator = { a, b, species, startAt: now, readyAt: now + (first ? FIRST_EGG : SPECIES[species].hatch) };
+  if (!first && s.boostUntil == null) s.boostUntil = now + BOOST_TIME;   // 第二顆蛋：培養液開始計時
+  const boosted = !first && now < s.boostUntil;
+  s.incubator = { a, b, species, startAt: now, readyAt: now + (first ? FIRST_EGG : boosted ? Math.round(SPECIES[species].hatch / BOOST_DIV) : SPECIES[species].hatch) };
   if (first) s.incubator.first = true;
-  return { ok: true, fail: false, readyAt: s.incubator.readyAt };
+  if (boosted) s.incubator.boost = true;
+  return { ok: true, fail: false, readyAt: s.incubator.readyAt, boosted };
 }
 
 export const eggReady = (s, now) => !!s.incubator && now >= s.incubator.readyAt;

@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216b';
-import { makeStory } from './story.js?v=20261216b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216b';
+import * as G from './core.js?v=20261216c';
+import { makeStory } from './story.js?v=20261216c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -897,8 +897,15 @@ function showView(v) {
   if (v === 'dex') renderDex();
   if (v === 'shop') renderShop();
   if (v === 'bridge') renderBridge();
+  labBadge();
 }
 $('navLab').onclick = () => showView('lab');
+// 12-16 使用者：培育機空著要提醒，不然會忘記孵蛋。蛋孵好＝「!」；空著、艙房還有位子＝「+」（在培育室裡就不用）
+function labBadge() {
+  const ready = G.eggReady(state, now()) || (!state.birds.length && !state.incubator);
+  const empty = !ready && G.isOpen(state, 'lab') && !state.incubator && G.shipCount(state) < state.cabin && view !== 'lab';
+  $('navLab').classList.toggle('badge', ready || empty); $('navLab').classList.toggle('empty', empty);
+}
 $('navRoom').onclick = () => showView('room');
 $('navDex').onclick = () => showView('dex');
 $('navShop').onclick = () => showView('shop');
@@ -952,18 +959,21 @@ function renderLab() {
   go.classList.toggle('ready', ready);
   go.textContent = inc ? (ready ? '孵化' : '孵化中') : '融合';
   go.disabled = inc ? !ready : !(a && b);
+  const lit = Math.ceil(G.boostLeft(state, now()) / (G.BOOST_TIME / G.BOOST_LIGHTS));
+  $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('');   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還能快孵幾顆
   $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
   $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
   renderGenes();
 }
 for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };
+let lastHatch = null;   // 剛孵出來的鳥（孵化卡按「放進房間」時用）
 $('labGo').onclick = async () => {
   const t = now();
   if (state.incubator) {
     const r = G.hatch(state, t);
     if (!r.ok) { toast(r.reason); return; }
     save(); renderLab();
-    const { bird } = r, sp = G.SPECIES[bird.species], rar = G.colorRarity(bird.species, bird.colors);
+    const { bird } = r; lastHatch = bird; const sp = G.SPECIES[bird.species], rar = G.colorRarity(bird.species, bird.colors);
     $('hatchName').textContent = sp.name;
     $('hatchColor').textContent = G.colorName(bird.species, bird.colors);
     $('hatchTags').innerHTML = `<span class="tag">${STARS(sp)}</span><span class="tag${rar !== '常見' ? ' rare' : ''}">花色${rar}</span>${G.researchOf(state, bird.species) >= 2 ? `<span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>` : ''}`;   // 圖鑑研究到第 2 階才知道喜歡什麼（12-14 手機：圖鑑藏著、這裡卻寫出來）
@@ -981,7 +991,7 @@ $('labGo').onclick = async () => {
   if (r.fail) {
     lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回培育室會再晃一次
     toast(r.feathers ? '沒有反應⋯得到 ' + r.feathers + ' 根羽毛' : '這個組合沒有反應');
-  } else toast('開始孵蛋！');
+  } else toast(r.boosted ? '開始孵蛋！培養液加速中' : '開始孵蛋！');
   save(); renderLab(); renderHud();
 };
 // 艙房名單：每隻鳥一張卡；「送走」→ 選找新家或鳥鳥樂園（需求 C4）。送去星球要等居住地（需求 C2，做星球時再加）
@@ -1144,7 +1154,9 @@ $('rosterClose').onclick = async () => {
   $('rosterVeil').classList.remove('show'); crewBusy = false;
 };
 
-$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room'); if (G.storyAt(state, 'free')) toast('點家具，讓牠上去玩'); };   // 劇情中由劇情接手
+$('hatchOk').onclick = () => { $('veil').classList.remove('show'); showView('room');
+  if (lastHatch && lastHatch.species === 'tiel' && state.birds.filter(b => b.species === 'tiel').length === 1) tielHi = true;   // 第一隻玄鳳
+  if (G.storyAt(state, 'free')) toast('點家具，讓牠上去玩'); };   // 劇情中由劇情接手
 
 // ---------- 圖鑑（需求 D1～D3）：沒見過的是黑影；點開看介紹、配方、收集到的花色 ----------
 let dexTab = 'bird';
@@ -1438,7 +1450,7 @@ function tick(first) {
   if (!first && fresh.length) toast(G.SPECIES[fresh[0].species].name + ' 出來玩了！');
   syncBirds(!first);
   renderDrops(); renderHud(); save();
-  $('navLab').classList.toggle('badge', G.eggReady(state, now()) || (!state.birds.length && !state.incubator));
+  labBadge();
   if (view === 'lab') renderLab();
 }
 settleFurniture(); renderFurniture();
@@ -1937,7 +1949,7 @@ document.querySelectorAll('#sbDir button').forEach(k => k.onclick = () => { sbTo
 function podTrip() { return (state.pods.find(p => p.trip) || {}).trip; }
 function podBirds() { return state.birds.filter(b => G.birdLoc(b) === 'pod'); }
 function podCard(b, cls) {
-  const k = document.createElement('button'); k.className = 'sb-pk ' + cls;
+  const k = document.createElement('button'); k.className = 'sb-pk ' + cls; k.dataset.uid = b.uid;
   k.innerHTML = `<span class="pic"></span>${G.SPECIES[b.species].short}<em>${G.colorName(b.species, b.colors)}</em>`;
   birdPic(k.querySelector('.pic'), b.species, 64, b.colors);
   return k;
@@ -2035,13 +2047,28 @@ async function stClean() {
   $('sbWalk').classList.remove('sleep'); botSay('嗶！', 1400); await ST.wait(1500);
   await ST.talk([['me', '你們在說什麼？'], ['ai', '它說很久沒有人來了。還有，它很喜歡乾淨。'], ['me', '你好呀，小管家。'], ['ai', '它答應幫忙了。從現在起：\n・鳥鳥可以住在這裡，最多 ' + G.STATION_CAP + ' 隻\n・這裡有免費飼料\n・掉的羽毛，小管家會幫忙撿']]);
   G.openStation(state, now()); save(); renderStation();
-  const canSend = () => state.birds.some(b => G.birdLoc(b) === 'ship');
-  if (!canSend()) { await ST.talk([['ai', '之後想讓鳥鳥搬過來，點「運輸艙」就可以。']]); return; }
+  await stSend();
+}
+// 12-16 使用者：教學別把正在家具上玩的鳥搶走。閒著＝在船上、房間和戶外都沒坐家具
+const isIdle = b => G.birdLoc(b) === 'ship' && !G.seatOf(state, b.uid) && !G.outSeatOf(state, b.uid);
+const idleBirds = () => state.birds.filter(isIdle);
+const idleCard = grid => [...grid.querySelectorAll('.sb-pk:not(:disabled)')].find(k => { const b = state.birds.find(x => x.uid === +k.dataset.uid); return b && isIdle(b); });
+// 送鳥到太空站的教學：船上至少 SEND_MIN 隻、而且有閒著的鳥才教；不然先請玩家回去孵，湊夠了 repairNudge 再叫回來（r9().sendLater）
+const SEND_MIN = 4;
+async function stSend() {
+  const f = r9(), n = G.shipCount(state);
+  if (n < SEND_MIN || !idleBirds().length) {
+    f.sendLater = 1; save();
+    await ST.talk(n < SEND_MIN ? [['me', `可是船上只有 ${n} 隻……搬走一隻，房間就冷清了。`], ['ai', '那先多孵幾隻，熱鬧一點再說吧！']]
+      : [['me', '大家都玩得正開心呢。'], ['ai', '那等牠們玩夠了，再請一隻搬過來吧。']]);
+    return;
+  }
+  f.sendLater = 0; save();
   await ST.talk([['ai', '要不要讓一隻鳥鳥搬過來看看？點「運輸艙」。']]);
   while (!G.stationCount(state)) {
     if ($('sbPick').hidden) await ST.guide($('sbSend'), '運輸艙', () => !$('sbPick').hidden || $('lobby').hidden, 'above');
     if ($('lobby').hidden) return;
-    await ST.guide(() => $('sbGrid').querySelector('.sb-pk:not(:disabled)'), '選一隻', () => sbSel.size > 0 || G.stationCount(state) > 0 || $('sbPick').hidden, 'below', false);
+    await ST.guide(() => idleCard($('sbGrid')), '選一隻', () => sbSel.size > 0 || G.stationCount(state) > 0 || $('sbPick').hidden, 'below', false);
     if (sbSel.size && !G.stationCount(state) && !$('sbPick').hidden) await ST.guide($('sbGo'), '確認送出', () => G.stationCount(state) > 0 || $('sbPick').hidden || !sbSel.size, 'above', false);
   }
   await ST.talk([['ai', '出發了，小管家會去接牠。到了之後，牠就住在這裡囉。']]);
@@ -2130,6 +2157,7 @@ function renderPlanet() {
 // 12-15 第三版：玄鳳（第二隻鳥）在星球上唱歌用的圖（像素鳥畫成圖片，放進 SVG）
 let tielArt = null, tielArtFor = null, trapState = null;   // trapState：null／'drop'（籃子蓋下）／'up'（拿起來）
 const tielBird = () => state.birds.find(b => b.species === 'tiel');
+const tielEgg = () => state.incubator && state.incubator.species === 'tiel';   // 還在培育機裡（孵好了但還沒按也算）
 function singerEl(x, y) {
   const w = 56, h = w * tielArt.ratio, g = svgEl('g', {});
   g.append(svgEl('image', { href: tielArt.href, x: x - w * tielArt.foot.x, y: y - h * tielArt.foot.y, width: w, height: h, class: 'p-singer' }));
@@ -2416,6 +2444,9 @@ async function stVisit() {
   setStep('second');
 }
 // 第 5 段（續）：放好家具後，再去培育室孵第 2 隻（12-14 使用者：教學不要斷掉）。這次基因自己選，孵比較久 → 趁等的時候逛逛
+// 12-16 使用者：初期孵得快要有理由 → 培育機裡剩下的高濃度培養液（頂端的黃燈）
+// 12-16 使用者：AI 是跟主角聊天，不是對玩家講規則 → 不講幾格、幾分鐘
+const BOOST_TALK = [['me', '咦，培育機上面亮著一排黃燈。'], ['ai', '那是剩下的高濃度培養液！可以讓培育的速度加快。'], ['ai', '趁燈還亮著，多試試不同基因組合吧！']];
 async function stSecond() {
   if (!state.incubator && state.birds.length < 2) {
     await ST.talk([['ai', '船長，我發現一件事。小虎皮自己一個的時候，叫聲變少了。'], ['me', '牠寂寞了嗎？'], ['ai', '我猜是。再孵一隻陪牠吧。']]);
@@ -2431,7 +2462,7 @@ async function stSecond() {
       if (!(mix[0] === 'crest' && mix[1] === 'crest')) { mix[0] = mix[1] = null; renderLab(); await ST.guide(crest, '點兩下冠羽', () => (mix[0] === 'crest' && mix[1] === 'crest') || view !== 'lab'); }
       if (mix[0] === 'crest' && mix[1] === 'crest') await ST.guide($('labGo'), '按「融合」', () => state.incubator || view !== 'lab' || !(mix[0] === 'crest' && mix[1] === 'crest'));
     }
-    await ST.talk([['ai', '這次比較久，要等一下下。']]);
+    await ST.talk(state.incubator && state.incubator.boost ? BOOST_TALK : [['ai', '這次比較久，要等一下下。']]);
   }
   setStep('dex');
 }
@@ -2467,13 +2498,28 @@ async function stQuake() {
 // 第 6 段：自己玩。第 2 隻鳥 → 船員名單；第 3 隻鳥 → AI 想換造型（開關燈在第一次天黑，見 applyLight）
 // 第 7 段：第 2 隻鳥、名單說完以後 → AI 偵測到附近有星球 → 駕駛室（控制台）亮燈 → 慢慢飛 1 分鐘 → 到了開放外出
 let storyBusy = false;
+// 12-16 使用者：玄鳳孵出來 AI 沒表示，可是牠之前很期待 → 第一隻玄鳳孵出來，等畫面上沒有別的劇情就說幾句
+let tielHi = false;
+function hiTiel() {
+  if (!tielHi || storyBusy || document.querySelector('.st-talk, .st-tip') || $('veil').classList.contains('show')) return false;
+  tielHi = false; storyBusy = true;
+  ST.talk([['ai', '孵出來了！是玄鳳！'], ['me', '頭上的毛翹翹的。'], ['ai', '那個……可以吹首歌來聽聽嗎？'], ['think', '（玄鳳歪著頭，看了 AI 一眼。）'], ['ai', '……好吧，下次。']]).then(() => storyBusy = false);
+  return true;
+}
 function storyFree() {
+  if (hiTiel()) return;
   if (!at('free') || storyBusy) return;
   const say = (k, lines) => { storyBusy = true; openSys(k); ST.talk(lines).then(() => storyBusy = false); };
-  if (state.birds.length >= 2 && !G.isOpen(state, 'roster')) say('roster', [['ai', '船上鳥鳥的資料，我放在牆上的螢幕了。'], ['ai', '點一下螢幕就能看。船艙最多住 12 隻。']]);
+  if (state.birds.length >= 2 && !G.isOpen(state, 'roster') && view === 'room' && !arranging) {   // 12-16 使用者：回房間才教，圈螢幕（不然不知道從哪裡點）
+    storyBusy = true; openSys('roster');
+    ST.talk([['ai', '鳥鳥變多了，大家的資料，我整理在牆上的螢幕裡。']])
+      .then(() => ST.guide($('monitor'), '點螢幕看看', () => $('rosterVeil').classList.contains('show') || view !== 'room', 'below'))
+      .finally(() => storyBusy = false);
+  }
   else if (!G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stQuake().finally(() => storyBusy = false); }
   else if (state.docked && !G.isOpen(state, 'out')) { storyBusy = true; stArrive().finally(() => storyBusy = false); }
   else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '欸，我也想換個樣子試試看。'], ['ai', '點我，幫我挑個造型吧！']]);
+  else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab') { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '培養液用完了。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
   else repairNudge();
 }
 async function stPlanetOld() {   // 12-15 改成 stQuake，留著備查
@@ -2527,7 +2573,7 @@ async function stTeacup() {
   // 請玄鳳來唱歌
   const R = rp();
   if (R.singer == null) {
-    if (!tielBird()) { if (!r9().tielWait) { r9().tielWait = 1; save(); await ST.talk([['ai', '玄鳳還在蛋裡。等牠孵出來，再請牠下來唱歌吧。']]); } return; }
+    if (!tielBird()) { if (!r9().tielWait) { r9().tielWait = 1; save(); await ST.talk([['ai', tielEgg() ? '那顆蛋還沒孵出來呢。等牠出生，再請牠來唱歌吧。' : '要先有一隻很會吹口哨的鳥才行。兩管冠羽，記得嗎？']]); } return; }
     if (view !== 'planet') return;
     if (!r9().plateSay) { r9().plateSay = 1; save(); await ST.talk([['ai', '點心盤放好了。接下來，換玄鳳上場。']]); }
     const slot = () => pLayer.querySelector('.p-furn');
@@ -2582,7 +2628,13 @@ async function stWindow() {
   ST.layer.append(bad);
   await ST.talk([['me', '啦～啦啦～♪　啦～～啦♪']]);
   bad.remove();
-  await ST.talk([['ai', '嗯……我想，我們還是換個方式好了。'], ['me', '喂。'], ['ai', '船上不是有一隻很會吹口哨的鳥嗎？'], ['me', '玄鳳。'], ['ai', '沒錯，我早就想聽牠唱了。'], ['ai', '我想好作戰計畫了：\n・在空地放「暖暖點心盤」\n・帶玄鳳下來唱歌\n・等湯圓芽來吃的時候……'], ['me', '的時候？'], ['ai', '抓住牠。'], ['me', '等等，這樣不會嚇到牠嗎？'], ['ai', '不會，我設計了超溫柔的陷阱。（大概。）']]);
+  // 12-16 使用者：玄鳳可能還在蛋裡（或送走了），主角還不知道牠叫玄鳳 → 孵出來了才叫名字
+  const tiel = tielBird(), egg = tielEgg();
+  await ST.talk([['ai', '嗯……我想，我們還是換個方式好了。'], ['me', '喂。'],
+    ...(tiel ? [['ai', '船上不是有一隻很會吹口哨的鳥嗎？'], ['me', '啊，用冠羽孵出的那隻小鳥？'], ['ai', '沒錯，玄鳳！我早就想聽牠唱了。']]
+      : egg ? [['ai', '培育機裡那顆冠羽的蛋，資料上說，會孵出很會吹口哨的鳥。'], ['me', '可是還沒孵出來耶。'], ['ai', '那就快點孵出來吧，我早就想聽牠唱了。']]
+      : [['ai', '還記得嗎？兩管冠羽，會孵出很會吹口哨的鳥。'], ['me', '那就再孵一隻吧。'], ['ai', '沒錯，我早就想聽牠唱了。']]),
+    ['ai', `我想好作戰計畫了：\n・在空地放「暖暖點心盤」\n・帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌\n・等湯圓芽來吃的時候……`], ['me', '的時候？'], ['ai', '抓住牠。'], ['me', '等等，這樣不會嚇到牠嗎？'], ['ai', '不會，我設計了超溫柔的陷阱。（大概。）']]);
   r9().window = 1; save();
   $('lobby').hidden = true; renderPlanet();   // 破大廳沒有出口鈕：說完回到星球
 }
@@ -2598,6 +2650,18 @@ function repairNudge() {
   }
   if (f.window && !f.teacup) { if ((view === 'room' || view === 'planet') && $('lobby').hidden) { storyBusy = true; stTeacup().finally(() => storyBusy = false); } if (!f.teacup) return; }
   if (!f.warm && state.genes.warm !== undefined) return once('warm', [['ai', '湯圓芽留下一顆種子。是這顆星球的基因耶，叫它「暖芽」吧。'], ['ai', '跟泰拉星的基因配配看，說不定會孵出新的鳥。']]);
+  if (!f.more && f.teacup && state.birds.length < SEND_MIN && !state.incubator && calm && view !== 'lab' && !$('rosterVeil').classList.contains('show'))   // 12-16 等羽毛的空檔提醒多孵
+    return once('more', [['ai', '等羽毛的時候，要不要再孵幾隻？'], ['ai', G.boostLeft(state, now()) > 0 ? '黃燈還亮著，正是時候！' : '船上熱鬧一點，鳥鳥也比較開心。']]);
+  if (f.sendLater && G.stationCount(state)) { f.sendLater = 0; save(); }   // 自己送過了
+  if (f.sendLater && G.shipCount(state) >= SEND_MIN && idleBirds().length && view === 'planet') {
+    storyBusy = true;
+    (async () => {
+      await ST.talk([['ai', `船上有 ${G.shipCount(state)} 隻了，熱鬧多了！`]]);
+      if ($('lobby').hidden) await ST.guide(() => seePlanet($('station')), '去太空站', () => !$('lobby').hidden || view !== 'planet', 'above', false);
+      if (!$('lobby').hidden) await stSend();
+    })().finally(() => storyBusy = false);
+    return;
+  }
   if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了，先印太陽能板支架（40 根）。在設計室的「特殊」。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛有 100 根了，圓頂玻璃片也能印了。']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['me', '謝謝你，湯圓芽。']]);
@@ -2617,11 +2681,16 @@ function repairNudge() {
     const i = rp().slots.findIndex(x => x); if (i < 0) return;
     if (G.outdoorVisitors(state).some(v => v.seat)) { f.outSeat = 1; save(); return; }   // 自己已經會了
     storyBusy = true;
+    if (!idleBirds().length) {   // 12-16：大家都在房間玩，不搶
+      f.outSeat = 1; save();
+      ST.talk([['ai', '家具擺好了！可惜大家都在房間玩。'], ['ai', `下次請鳥鳥出來玩吧，聽說牠們會帶回「${G.goodsName()}」喔。`]]).finally(() => storyBusy = false);
+      return;
+    }
     (async () => {
       await ST.talk([['ai', '家具擺好了！點家具，就能選誰出來玩。'], ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]);
       await ST.guide(() => seePlanet(pLayer.querySelectorAll('.p-furn')[rp().slots.slice(0, i).filter(Boolean).length]), '點家具', () => !$('seatPick').hidden || view !== 'planet', 'above', false);
       if ($('seatPick').hidden) return;
-      await ST.guide(() => $('seatGrid').querySelector('.sb-pk:not(:disabled)'), '選一隻', () => G.outdoorVisitors(state).some(v => v.seat) || $('seatPick').hidden, 'below', false);
+      await ST.guide(() => idleCard($('seatGrid')), '選一隻', () => G.outdoorVisitors(state).some(v => v.seat) || $('seatPick').hidden, 'below', false);
       if (!G.outdoorVisitors(state).some(v => v.seat)) return;
       f.outSeat = 1; save();
       await ST.guide($('seatClose'), '好了', () => $('seatPick').hidden, 'above', false);
