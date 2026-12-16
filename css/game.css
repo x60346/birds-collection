@@ -611,7 +611,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .book-win { left: 20px; right: 20px; top: 62px; height: 384px; display: flex; flex-direction: column; }
 .book-body { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 12px; margin: 8px 0 14px; }   /* 捲動範圍本身離框上下也留白（同 .rgrid） */
 .book-body::-webkit-scrollbar { display: none; }
-.watchp .wrist { position: absolute; left: 0; bottom: 16px; width: 350px; height: 110px; }
+.watchp .wrist { position: absolute; left: 0; bottom: 16px; width: 350px; height: 110px; overflow: visible; }
 /* 證件：照片糊掉、損毀的欄位用馬賽克色塊 */
 .idcard { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
 .id-pic { flex: none; width: 96px; height: 120px; border-radius: 6px; overflow: hidden; background: rgba(127,240,220,.18); }
@@ -630,6 +630,47 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .log-item b { display: block; font-size: 14px; line-height: 1.35; }
 .log-item p { margin: 3px 0 4px; font-size: 12px; font-weight: 600; line-height: 1.55; white-space: pre-line; }
 .log-item small { font-size: 10px; font-weight: 800; color: var(--glow); }
+/* 損毀的資料（證件、航行紀錄）：跟字一樣高的馬賽克小方塊，--n＝幾個字寬；顏色跟著文字 */
+.mos { display: inline-block; width: calc(var(--n) * .6em); height: .75em; vertical-align: -.05em; opacity: .6;
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / .3em .3em, linear-gradient(90deg, currentColor 0 30%, transparent 30% 45%, currentColor 45% 80%, transparent 80%) 0 0 / 1.4em 100%; }
+/* 12-16 航行紀錄：船上攝影機的錄影。一開始是一個壞掉閃爍的分頁（馬賽克），點了才變成「航行紀錄」 */
+.rtabs button[hidden] { display: none; }
+.rtabs button.hide-tab { font-family: ui-monospace, monospace; letter-spacing: 1px; color: rgba(228,251,246,.6); box-shadow: inset 0 0 0 1px rgba(127,240,220,.25); animation: glitch 2.6s steps(1) infinite; }
+.rtabs button.opening { animation: tabOpen .6s steps(6); }
+@keyframes tabOpen { 0%, 34%, 68% { translate: 3px 0; opacity: .3; } 17%, 51%, 85% { translate: -2px 1px; opacity: 1; } }
+.cam-item { display: block; width: 100%; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; background: none; }
+.cam-item + .cam-item { margin-top: 12px; }
+.cam-shot { position: relative; display: block; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
+.cam-shot img { display: block; width: 100%; height: 120px; object-fit: cover; }
+.cam-item:active .cam-shot { box-shadow: inset 0 0 0 2px var(--glow); }
+.cam-cap { display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px 0; font-size: 12px; font-weight: 800; }
+.cam-cap small { font: 700 10px/1.6 ui-monospace, monospace; color: var(--glow); letter-spacing: 1px; }
+/* 攝影機畫面：四角框、REC、鏡頭編號、時間、掃描線、暗角（縮圖和放大共用；大小跟著 --cam 縮放） */
+.cam-hud { --cam: 1; position: absolute; inset: 0; pointer-events: none; font: 700 calc(var(--cam) * 11px)/1 ui-monospace, monospace; letter-spacing: 1px; color: var(--glow); text-shadow: 0 0 6px rgba(127,240,220,.7); }
+.cam-hud::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(18,16,48,.55) 100%), repeating-linear-gradient(transparent 0 3px, rgba(127,240,220,.06) 3px 4px); }
+.cam-hud .cn { position: absolute; width: calc(var(--cam) * 22px); height: calc(var(--cam) * 22px); border: 0 solid var(--glow); filter: drop-shadow(0 0 4px rgba(127,240,220,.6)); }
+.cam-hud .tl { left: 7%; top: 6%; border-width: calc(var(--cam) * 2.5px) 0 0 calc(var(--cam) * 2.5px); }
+.cam-hud .tr { right: 7%; top: 6%; border-width: calc(var(--cam) * 2.5px) calc(var(--cam) * 2.5px) 0 0; }
+.cam-hud .bl { left: 7%; bottom: 6%; border-width: 0 0 calc(var(--cam) * 2.5px) calc(var(--cam) * 2.5px); }
+.cam-hud .br { right: 7%; bottom: 6%; border-width: 0 calc(var(--cam) * 2.5px) calc(var(--cam) * 2.5px) 0; }
+.cam-hud .rec { position: absolute; padding: calc(var(--cam) * 4px); left: calc(7% + var(--cam) * 8px); top: calc(6% + var(--cam) * 6px); color: #fff; display: flex; align-items: center; gap: calc(var(--cam) * 5px); }
+.cam-hud .rec i { width: calc(var(--cam) * 7px); height: calc(var(--cam) * 7px); border-radius: 50%; background: #ff6b81; box-shadow: 0 0 6px #ff6b81; animation: recBlink 1.6s steps(1) infinite; }
+@keyframes recBlink { 50% { opacity: 0; } }
+.cam-hud .cid { position: absolute; padding: calc(var(--cam) * 4px); right: calc(7% + var(--cam) * 8px); top: calc(6% + var(--cam) * 6px); }
+.cam-hud .tm { position: absolute; padding: calc(var(--cam) * 4px); left: calc(7% + var(--cam) * 8px); bottom: calc(6% + var(--cam) * 6px); }
+.cam-hud .fc { position: absolute; }
+.cam-hud .fc .cn { width: calc(var(--cam) * 12px); height: calc(var(--cam) * 12px); }
+.cam-hud .fc .tl { left: 0; top: 0; } .cam-hud .fc .tr { right: 0; top: 0; }
+.cam-hud .fc .bl { left: 0; bottom: 0; } .cam-hud .fc .br { right: 0; bottom: 0; }
+.cam-hud .fc b { position: absolute; left: 0; bottom: calc(100% + var(--cam) * 5px); padding: calc(var(--cam) * 3px) calc(var(--cam) * 5px); border-radius: 4px; background: var(--glow); color: #2c2a5e; text-shadow: none; white-space: nowrap; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
+.cam-hud .fc.r b { left: calc(100% + var(--cam) * 5px); bottom: auto; top: 0; }   /* 上面會撞到 REC／鏡頭編號時，標註放框的右邊 */
+/* 放大看：蓋住整支手機，點一下關掉 */
+.camview { position: absolute; inset: 0; z-index: 79; display: grid; place-items: center; padding: 20px 12px; background: rgba(20,18,50,.86); cursor: pointer; animation: camIn .3s ease-out; }
+.camview .cam-shot { width: 100%; max-height: 100%; box-shadow: 0 0 0 2px rgba(127,240,220,.5), 0 0 24px rgba(127,240,220,.3); }
+.camview .cam-shot img { height: auto; max-height: calc(100vh - 140px); object-fit: contain; }
+.camview .cam-hud { --cam: 1.2; }
+.camview p { margin: 12px 0 0; text-align: center; font: 700 12px/1.5 ui-monospace, monospace; color: var(--glow); letter-spacing: 1px; }
+@keyframes camIn { from { opacity: 0; } }
 /* 記進手冊的時候，手錶閃一下 */
 .watch.ping { animation: ping .5s ease-out 2; }
 @keyframes ping { 50% { box-shadow: var(--candy), 0 0 0 6px rgba(127,240,220,.45); } }
@@ -1255,6 +1296,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .cm-cell:nth-child(3) { margin-right: 18px; }
 .cm-cell.in { opacity: 1; transform: none; }
 .cm-cell img { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 683; }
+.cm-cell.tall img { aspect-ratio: 3 / 4; }   /* 直的插圖（捧虎皮） */
 .cm-more { position: absolute; right: 22px; bottom: 22px; font-style: normal; font-size: 14px; color: var(--ink-soft); opacity: 0; transition: opacity .4s; }
 .cm-page.done .cm-more { opacity: .6; animation: blink 1.4s infinite; }   /* 三格都出來才提示點一下關掉 */
 .st-shoulder { position: absolute; left: -8px; top: 540px; width: 150px; }
@@ -1263,8 +1305,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-heart { position: absolute; left: 118px; top: -6px; font-style: normal; font-size: 28px; color: var(--pink-d); animation: stHeart 1.6s ease-out infinite; }
 @keyframes stHeart { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.1); opacity: 0; } }
 .st-palms { position: absolute; inset: 0; background: rgba(30,28,70,.5); }
-.st-palms .hands { position: absolute; left: 45px; top: 440px; }   /* 掌心在對話框上面 */
-.st-palms .bird { position: absolute; }
+.st-palms .cm-cell { position: absolute; left: 24px; right: 24px; top: 104px; }   /* 插圖在對話框上面 */
+.st-palms .cm-cell.shake { animation: shiver .18s linear 4; }
 .st-fall { position: absolute; animation: stFall 2.6s ease-in forwards; opacity: 0; }
 @keyframes stFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(30px, 150px) rotate(140deg); opacity: 0; } }
 .bank.st-shake { animation: stShake .4s; }
@@ -1433,6 +1475,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-badsong i:nth-child(2n) { color: #c06a86; animation-duration: 1.2s; }
 @keyframes badNote { 0% { transform: translate(0, 20px) rotate(-30deg); opacity: 0; } 30% { opacity: 1; } 50% { transform: translate(8px, -10px) rotate(40deg) scale(1.2); } 75% { transform: translate(-10px, -24px) rotate(-50deg) scaleY(.6); } 100% { transform: translate(4px, -50px) rotate(170deg); opacity: 0; } }
 .p-basket { animation: basketDrop .45s cubic-bezier(.5,0,.8,.4) both; }
+.p-trapped { animation: shiver .18s linear 5; transform-box: fill-box; transform-origin: 50% 100%; }   /* 蓋好的那一下，籃子裡的溫溫抖幾下 */
 .p-basket.up { animation: basketUp .7s ease-in both; }
 @keyframes basketDrop { from { transform: translateY(-160px); } to { transform: none; } }
 @keyframes basketUp { to { transform: translateY(-200px); opacity: 0; } }

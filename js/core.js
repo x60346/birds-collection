@@ -113,7 +113,7 @@ export const GENES = {
   green: { name: '翠羽', look: { c: '#a6dc86', pattern: 'dots', emblem: 'leaf' } },
   crest: { name: '冠羽', look: { c: '#ffe08a', pattern: 'swirl', emblem: 'crest' } },
   peach: { name: '蜜桃', look: { c: '#ffb39a', pattern: 'stripes', emblem: 'heart' } },
-  warm:  { name: '暖芽', from: '叢林星', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' } },   // 叢林星的湯圓芽第一次來玩必給（需求 C2a）
+  warm:  { name: '暖芽', from: '叢林星', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' } },   // 叢林星的溫溫第一次來玩必給（需求 C2a）
   moon:  { name: '月塵', from: '廢棄太空站', look: { c: '#cfd8ea', pattern: 'sparkle', emblem: 'moon' } },   // 主線稀有基因（需求 C5）：太空站大廳撿到一管，灰銀淡藍
 };
 // 地球基因無限用（-1）；星球基因用一次少一個
@@ -290,7 +290,7 @@ export function newSave(now, seed = Date.now()) {
 // state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
 export const PLANETS = {
   // wiped＝航線上本來有記錄、被主角破壞了（名字、介紹顯示亂碼，太空站通電、資料庫恢復後才讀得到）；沒有 wiped＝真的沒來過（圖鑑、星圖用黑影＋UNKNOWN）
-  jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（湯圓芽玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
+  jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -321,18 +321,18 @@ export function dockAt(s, id) {
 }
 
 // ---------- 修理廢棄太空站（需求 C2a，12-11）----------
-// 三項：太陽能板（列印支架）、圓頂（列印玻璃片）、主電池（湯圓芽混熟後送的）→ 充電 → 通電。
+// 三項：太陽能板（列印支架）、圓頂（列印玻璃片）、主電池（溫溫混熟後送的）→ 充電 → 通電。
 // 每段等待都不超過 20 分鐘，等的時候有別的事做。時間都寫在 REPAIR_T，小樣用 ?fast 縮短
 export const PARTS = {
   stand: { name: '太陽能板支架', intro: '把倒下的太陽能板撐起來。', price: 40, fix: 'panel' },
   glass: { name: '圓頂玻璃片', intro: '補上圓頂裂開的洞，雨就不會漏進去。', price: 100, fix: 'dome' },
 };
-export const REPAIR_T = { first: 1 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 5 * MIN,   // 12-15 使用者：前 30 分鐘不要等超過 5 分鐘（first＝玄鳳唱歌後湯圓芽多久來、charge＝充電）
-  song: 1 * MIN, giftAt: 3 };   // song＝通電後湯圓芽在門口唱歌多久（唱歌時不會去喝茶）
+export const REPAIR_T = { first: 1 * MIN, again: 15 * MIN, play: 1 * MIN, charge: 5 * MIN,   // 12-15 使用者：前 30 分鐘不要等超過 5 分鐘（first＝玄鳳唱歌後溫溫多久來、charge＝充電）
+  song: 1 * MIN, giftAt: 3 };   // song＝通電後溫溫在門口唱歌多久（唱歌時不會去喝茶）
 export const PLANET_SLOTS = 3;
 const repairOf = s => s.repair || (s.repair = { scanned: false, fixed: {}, parts: {}, slots: Array(PLANET_SLOTS).fill(null), visits: 0, nextAt: null, visit: null, drops: [], chargeAt: null, singer: null, trapped: false });
-// 12-15 第三版：湯圓芽第一次要「點心盤＋玄鳳唱歌」才會偷偷來，來了就一直吃到被陷阱抓住（trapAlien）；舊存檔來玩過的照舊
-const caught = r => !!(r.trapped || r.visits > 0 || r.fixed.battery);   // 主電池只有湯圓芽會給：裝好了就算認識了（劇情全開的存檔）
+// 12-15 第三版：溫溫第一次要「點心盤＋玄鳳唱歌」才會偷偷來，來了就一直吃到被陷阱抓住（trapAlien）；舊存檔來玩過的照舊
+const caught = r => !!(r.trapped || r.visits > 0 || r.fixed.battery);   // 主電池只有溫溫會給：裝好了就算認識了（劇情全開的存檔）
 export const planetSpare = (s, id) => spareFurniture(s, id) - repairOf(s).slots.filter(x => x && x.id === id).length;
 // 第 8 段：廢棄太空站的破大廳，地上散著 4 樣東西（需求 C5）。全撿完 → AI 掃描 → 修理清單（scanStation）
 export const LOBBY_ITEMS = ['feathers', 'blueprint', 'moon', 'seed'];
@@ -369,7 +369,7 @@ export function installPart(s, fix, now) {
   return { ok: true, allDone: !!r.chargeAt };
 }
 // ---------- 星球戶外（12-15 使用者）----------
-// 湯圓芽：主線抓到之前，要點心盤＋玄鳳唱歌才會來；之後空地擺什麼家具都會吸引牠，玩完留下這顆星球的常態基因（地上最多 GENE_GROUND_MAX 管）
+// 溫溫：主線抓到之前，要點心盤＋玄鳳唱歌才會來；之後空地擺什麼家具都會吸引牠，玩完留下這顆星球的常態基因（地上最多 GENE_GROUND_MAX 管）
 // 船上的鳥（12-15 分配制）：open.outdoor 之後、太空船停在這顆星球 → 玩家把鳥放到戶外家具的座位上（seat），
 //   坐著的鳥帶回星球特產（每 60 分鐘 1 個，喜歡的家具 45 分；★★ 一次 2 個），存在家具旁，最多 8 小時的份量，點了才收。
 //   沒分配的鳥偶爾自己出來玩 10～20 分鐘（跟房間一樣，不帶東西）。
@@ -448,7 +448,7 @@ export function placeOnSlot(s, i, id, now) {
 export function clearSlot(s, i, now) {
   if (now != null) simulatePlanet(s, now);
   const r = repairOf(s), o = outOf(s); if (!r.slots[i]) return { ok: false };
-  if (r.visit && r.visit.slot === i) return { ok: false, reason: '湯圓芽正在玩，等牠玩完' };
+  if (r.visit && r.visit.slot === i) return { ok: false, reason: '溫溫正在玩，等牠玩完' };
   const goods = outTrayOf(s, i);
   if (goods) { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
   o.visitors = o.visitors.filter(v => v.slot !== i);
@@ -457,7 +457,7 @@ export function clearSlot(s, i, now) {
   if (!filled(r).length) o.nextCheck = null;
   return { ok: true, goods };
 }
-// 帶玄鳳到點心盤旁唱歌：第一次湯圓芽就是被歌聲引來的
+// 帶玄鳳到點心盤旁唱歌：第一次溫溫就是被歌聲引來的
 export function bringSinger(s, uid, now) {
   const r = repairOf(s);
   if (caught(r)) return { ok: false };
@@ -466,7 +466,7 @@ export function bringSinger(s, uid, now) {
   if (r.nextAt == null && !r.visit && alienSlots(r).length) r.nextAt = now + REPAIR_T.first;
   return { ok: true };
 }
-// 陷阱：湯圓芽正在吃點心時蓋住牠 → 誤會解開，牠把主電池和一顆種子（暖芽）留在盤子旁
+// 陷阱：溫溫正在吃點心時蓋住牠 → 誤會解開，牠把主電池和一顆種子（暖芽）留在盤子旁
 export function trapAlien(s, now) {
   const r = repairOf(s);
   if (!r.visit || caught(r)) return { ok: false };
