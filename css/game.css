@@ -268,6 +268,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes toe { 0%, 78%, 100% { rotate: 0deg; } 84% { rotate: -7deg; } 90% { rotate: 5deg; } 95% { rotate: -2deg; } }
 /* 飛行（船員名單飛進飛出）：站姿圖藏起來，兩格飛行圖輪流出現＝拍翅膀 */
 .bird .fly { position: absolute; display: none; pointer-events: none; }
+.bird.face-r .fly { transform: scaleX(-1); }   /* 飛行圖跟站姿圖一起翻（transform-origin 在腳，由 flyEl 設） */
 .bird .fly canvas { position: absolute; left: 0; top: 0; }
 .bird.flying .fly { display: block; }
 .bird.flying:has(> .fly) .body { visibility: hidden; }   /* 沒有飛行圖的鳥（凱克）飛的時候還是看得到站姿圖 */

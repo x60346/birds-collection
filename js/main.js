@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216f';
-import { makeStory } from './story.js?v=20261216f';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216f';
+import * as G from './core.js?v=20261216g';
+import { makeStory } from './story.js?v=20261216g';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216g';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -624,7 +624,7 @@ async function startCarry(p, e) {
   b.wrap.classList.add('carried');
   moveCarry(e); flash(b.el, 'hop', 640);
   if (!b.flyReady) { b.flyReady = true; const bird = state.birds.find(x => x.uid === v.birdUid), f = await flyFrames(v.species, b.w, bird && bird.colors).catch(() => null);
-    if (f) { const d = document.createElement('div'); d.className = 'fly'; Object.assign(d.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px' }); d.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down')); b.el.append(d); } }
+    if (f) b.el.append(flyEl(f, b.w, v.species)); }
 }
 function moveCarry(e, c = carry) {
   const b = c.b, [x, y] = toRoom(e), h = b.w * b.ratio;
@@ -641,17 +641,25 @@ function endCarry(e) {
   if (s) {
     const r = G.seatBird(state, c.v.birdUid, s.fuid, s.k, now());
     if (r.ok) {
-      b.wrap.remove(); if (b.lie) b.lie.remove(); birdEls.delete(c.v.uid); afterSeat(true);
+      birdEls.delete(c.v.uid); save(); syncBirds(false); renderDrops(); renderPlanet();   // 12-16 修閃一下：新的鳥畫好才拿掉手上那隻，新的不用飛進來的動畫
+      const nv = state.visitors.find(o => o.seat && o.birdUid === c.v.birdUid);
+      const swap = () => { const nb = nv && birdEls.get(nv.uid); if (nb && !nb.ratio) return setTimeout(swap, 30); b.wrap.remove(); if (b.lie) b.lie.remove(); if (nb) flash(nb.el, 'hop', 640); };
+      swap();
       if (G.SPECIES[c.v.species].favFurniture === state.room.furniture.find(f => f.uid === s.fuid)?.id) setTimeout(() => favPop(c.v.birdUid, { out: false }), 700);
       return;
     }
     toast(r.reason);
   }
   // 飛回原處
-  b.mode = c.mode; b.el.classList.add('flying');
+  // 12-16 修：朝要飛去的方向飛，落地再轉回原本的方向。飛的時候先當成站姿（窩裡、水裡的位置落地才換）
+  const fromL = b.el.style.left, fromT = b.el.style.top, face = b.faceR;
+  b.mode = 'stand'; layoutBird(b); const toL = b.el.style.left, toT = b.el.style.top;
+  b.faceR = parseFloat(toL) > parseFloat(fromL); layoutBird(b);
+  b.el.style.left = fromL; b.el.style.top = fromT; void b.el.offsetWidth;
+  b.el.classList.add('flying');
   b.el.style.transition = 'left .55s ease-in-out, top .55s cubic-bezier(.35, -.5, .6, 1)';
-  layoutBird(b);
-  setTimeout(() => { b.el.style.transition = ''; b.el.classList.remove('flying'); b.wrap.classList.remove('carried'); b.walking = false; flash(b.el, 'hop', 640); }, 580);
+  b.el.style.left = toL; b.el.style.top = toT;
+  setTimeout(() => { b.el.style.transition = ''; b.el.classList.remove('flying'); b.wrap.classList.remove('carried'); b.faceR = face; b.mode = c.mode; layoutBird(b); b.walking = false; flash(b.el, 'hop', 640); }, 580);
 }
 
 // 呼吸用 CSS；眨眼、跳、轉身用隨機計時（動作小樣 v4 的節奏）；有玩法的位子先看要不要玩
@@ -1174,17 +1182,18 @@ function renderCrewList() {
     birdPic(card.querySelector('.pic'), b.species, 92, b.colors);
   });
 }
+// 飛行兩格（翅膀上、下）：放在站姿圖上，眼睛對齊。12-16 修：面向右邊時也要翻（以腳為軸，跟站姿圖同一條軸）
+function flyEl(f, w, species) {
+  const fly = document.createElement('div'), A = BIRD_ART[species] || BIRD_ART.tiel; fly.className = 'fly';
+  Object.assign(fly.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px', transformOrigin: (w * A.foot.x - f.left) + 'px 50%' });
+  fly.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down')); return fly;
+}
 // 鳥站到桌面上（腳對齊桌面線）
 async function placeCrewBird(b, hidden) {
   const w = Math.round(150 * (G.SPECIES[b.species].size || 1));
   const [sc, f] = await Promise.all([makeShowcase(b.species, b.colors, w), flyFrames(b.species, w, b.colors).catch(() => null)]);
   sc.el.classList.add('crew-bird'); sc.el.classList.toggle('ghost-bird', G.birdLoc(b) !== 'ship');   // 不在船上：只是投影
-  if (f) {                                           // 飛行兩格（翅膀上、下），眼睛對齊站姿圖
-    const fly = document.createElement('div'); fly.className = 'fly';
-    Object.assign(fly.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px' });
-    fly.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down'));
-    sc.el.append(fly);
-  }
+  if (f) sc.el.append(flyEl(f, w, b.species));
   if (hidden) sc.el.style.opacity = 0;               // 要飛進來的：先藏著，動畫開始才出現
   sc.el.style.left = DESK.x - sc.el.style.width.replace('px', '') * sc.foot.x + 'px';
   sc.el.style.top = DESK.y - sc.h * sc.foot.y + 'px';
@@ -2085,11 +2094,7 @@ async function sbBird(b) {
   let e = sbEls.get(b.uid); if (e) return e;
   const w = Math.round(62 * (G.SPECIES[b.species].size || 1));
   const [sc, f] = await Promise.all([makeShowcase(b.species, b.colors, w), flyFrames(b.species, w, b.colors).catch(() => null)]);
-  if (f) {   // 飛行兩格（換地方時拍翅膀），跟船員名單同一招
-    const fly = document.createElement('div'); fly.className = 'fly';
-    Object.assign(fly.style, { left: f.left + 'px', top: f.top + 'px', width: f.w + 'px' });
-    fly.append(cloneCanvas(f.up, 'up'), cloneCanvas(f.down, 'down')); sc.el.append(fly);
-  }
+  if (f) sc.el.append(flyEl(f, w, b.species));   // 換地方時拍翅膀，跟船員名單同一招
   const btn = document.createElement('button'); btn.className = 'sb-b'; btn.setAttribute('aria-label', G.SPECIES[b.species].short);
   Object.assign(btn.style, { width: w + 'px', height: Math.round(sc.h) + 'px' });
   btn.append(sc.el); btn.onclick = e2 => { e2.stopPropagation(); sbBirdCard(b.uid); sc.hop(); };
@@ -2307,7 +2312,8 @@ function outBirdEl(v) {
   const g = slotGeo(v.slot), p = g && (g.A.birds[v.spot] || g.A.birds[0]); if (!p) return null;
   const A = BIRD_ART[v.species] || BIRD_ART.tiel, w = Math.round(p.w * A.scale * (G.SPECIES[v.species].size || 1) * OUT_K), art = outArt.get(v.birdUid);
   if (!art) { outArt.set(v.birdUid, null); const b = state.birds.find(x => x.uid === v.birdUid);
-    birdFrames(v.species, w, b && b.colors).then(fr => { outArt.set(v.birdUid, { href: fr.open.toDataURL(), ratio: fr.ratio, foot: A.foot }); renderPlanet(); }).catch(() => outArt.delete(v.birdUid));
+    birdFrames(v.species, Math.round(w / OUT_K), b && b.colors).then(fr =>   // 12-16 使用者：框線太粗 → 照房間的大小畫好再整張縮小（跟戶外家具一樣，線跟著變細）
+ { outArt.set(v.birdUid, { href: fr.open.toDataURL(), ratio: fr.ratio, foot: A.foot }); renderPlanet(); }).catch(() => outArt.delete(v.birdUid));
     return null; }
   const fx = g.X(p.ix), fy = g.Y(p.iy), h = w * art.ratio, wrap = svgEl('g', p.faceR ? { transform: `translate(${2 * fx} 0) scale(-1 1)` } : {});
   const im = svgEl('image', { href: art.href, x: fx - w * art.foot.x, y: fy - h * art.foot.y, width: w, height: h, class: 'p-bird', role: 'button' });
