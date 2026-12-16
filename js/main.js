@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261216i';
-import { makeStory } from './story.js?v=20261216i';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216i';
+import * as G from './core.js?v=20261216j';
+import { makeStory } from './story.js?v=20261216j';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261216j';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1141,7 +1141,14 @@ function renderMonitor() { renderPodBtn();   // 房間溫度螢幕：船上有�
   $('monitor').classList.toggle('new', state.birds.length > Number(localStorage.getItem('birds-roster-seen') || 0));
 }
 $('monitor').onclick = () => { if (arranging) return; if (G.isOpen(state, 'roster')) return openRoster();   // 船員名單：第 2 隻鳥孵出才開放
-  if (!ST.layer.querySelector('.st-pop')) { const r = $('monitor').getBoundingClientRect(); popAt('st-pop', '……黑黑的，什麼都沒有。', r.left + r.width / 2, r.top + r.height / 2, 1600); } };   // 12-16 GPT 試玩：還沒開放時點了完全沒反應
+  innerPop($('monitor'), '……黑黑的，什麼都沒有。'); };   // 12-16 GPT 試玩：還沒開放時點了完全沒反應
+// 12-16 GPT 試玩：等的時候點窗戶、點蛋都沒反應，只好乾等 → 點了有小反應＋主角心裡一句話（字冒在東西旁邊，不蓋住它；蛋下面是倒數，所以冒在上面）
+const innerPop = (el, text, up) => { if (ST.layer.querySelector('.st-pop')) return; const r = el.getBoundingClientRect(); popAt('st-pop', text, r.left + r.width / 2, up ? r.top - 18 : r.bottom + 18, 1800); };
+document.querySelector('.port').onclick = () => { if (arranging) return;
+  const w = document.querySelector('.port .whale'); if (!w.classList.contains('now')) flash(w, 'now', 3400);   // 太空鯨馬上游過去
+  innerPop(document.querySelector('.port'), state.travel ? '星球越來越近了。' : docked ? '星球就在下面。' : '外面好安靜……'); };
+$('egg').onclick = () => { const inc = state.incubator; if (!inc) return; const k = (now() - inc.startAt) / (inc.readyAt - inc.startAt);
+  flash($('egg'), 'knock', 560); innerPop($('egg'), k >= 1 ? '蛋殼是不是有裂紋？' : k > .5 ? '是在翻身嗎？' : '……動了一下！', true); };
 const crew = $('crew'), DESK = { x: 175, y: 480 };   // 鳥站的地方＝桌上投影機的圓盤（面板座標）
 let crewList = [], crewIdx = 0, crewBird = null, crewBusy = false;
 const wait = ms => new Promise(ok => setTimeout(ok, ms));

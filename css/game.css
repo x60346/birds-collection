@@ -488,6 +488,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .egg-ready .egg { animation: float 3.6s ease-in-out infinite, wobble .6s ease-in-out infinite; box-shadow: inset 0 0 0 3px #fff, 0 0 0 2.5px var(--ink), 0 0 28px 12px rgba(255,229,154,.95); }
 @keyframes float { 50% { translate: 0 -10px; } }
 @keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+/* 12-16 點蛋：晃一下（用 rotate，不跟上下飄、快孵好的搖晃搶 transform；名字一樣的動畫不會重來） */
+.egg.knock { animation: float 3.6s ease-in-out infinite, knock .55s ease-in-out; }
+.egg-ready .egg.knock { animation: float 3.6s ease-in-out infinite, wobble .6s ease-in-out infinite, knock .55s ease-in-out; }
+@keyframes knock { 20% { rotate: -9deg; } 45% { rotate: 7deg; } 70% { rotate: -4deg; } 100% { rotate: 0deg; } }
 /* 兩個注入口 → 管線 → 培養缸底座；兩格都放了基因，管線流光 */
 .pipes { position: absolute; left: 0; top: 373px; width: 390px; height: 28px; fill: none; stroke: rgba(127,240,220,.3); stroke-width: 3; stroke-linecap: round; }
 .armed .pipes { stroke: var(--glow); stroke-dasharray: 6 8; filter: drop-shadow(0 0 3px var(--glow)); animation: flow .7s linear infinite; }
@@ -913,6 +917,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .whale { position: absolute; left: 0; top: 70px; width: 58px; z-index: 1; opacity: 0; animation: swimby 26s linear infinite; }
   .whale path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: .1 5; }
   @keyframes swimby { 0%, 70% { transform: translate(140px, 10px); opacity: 0; } 72% { opacity: .9; } 96% { opacity: .9; } 100% { transform: translate(-70px, -14px); opacity: 0; } }
+  /* 12-16 點窗戶：太空鯨馬上游過去一次 */
+  .whale.now { animation: swimnow 3.4s ease-in-out; }
+  @keyframes swimnow { 0% { transform: translate(140px, 10px); opacity: 0; } 12%, 88% { opacity: .9; } 100% { transform: translate(-70px, -14px); opacity: 0; } }
 
   /* 牆上的短光路：螢幕 → 浮光棲架，鳥落下時一顆光點跑一次 */
   .circuit { position: absolute; left: 0; top: 0; width: 390px; height: 600px; pointer-events: none; overflow: visible; }
@@ -1360,8 +1367,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .sb-pod .sb-grid { flex: none; }
 .sb-acts .fx-btn { flex: 1; padding: 10px 12px; font-size: 13px; }
 .sb-pk em { display: block; font-style: normal; color: var(--mint-dd); font-size: 10px; }   /* 第二行＝在哪裡 */
-/* 12-14：牆上螢幕在介紹船員之前是黑的（還沒決定養鳥，AI 沒有這些功能） */
-.monitor.off { pointer-events: none; }
+/* 12-14：牆上螢幕在介紹船員之前是黑的（還沒決定養鳥，AI 沒有這些功能）；12-16 黑的也能點：冒一句「黑黑的」（原本點不到，GPT 試玩點了沒反應） */
 .monitor.off .scr { background: #1d1c38; }
 .monitor.off .scr .row, .monitor.off .led { visibility: hidden; }
 .monitor.off.new::after { display: none; }
