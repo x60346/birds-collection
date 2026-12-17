@@ -350,18 +350,6 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .toast.show { opacity: 1; }
 
 /* 食物選單（從下面滑上來） */
-.sheet { position: absolute; left: 10px; right: 10px; bottom: 108px; padding: 14px 14px 16px; border-radius: 24px; background: var(--plate); box-shadow: var(--candy); z-index: 5;
-  transform: translateY(20px); opacity: 0; pointer-events: none; transition: .2s; }
-.sheet.show { transform: none; opacity: 1; pointer-events: auto; }
-.sheet .opts { display: flex; gap: 10px; }
-.opt { flex: 1; border: 0; border-radius: 18px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; color: var(--navy);
-  background: linear-gradient(#fff, var(--lav-l)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--lav-d); }
-.opt:active { transform: translateY(2px); }
-.opt[disabled] { opacity: .45; }
-.opt .cost { display: flex; align-items: center; gap: 3px; font-size: 14px; }
-.opt .time { font-size: 12px; color: var(--ink-soft); }
-.shade { position: absolute; inset: 0; z-index: 4; display: none; }
-.shade.show { display: block; }
 
 /* 測試用的快轉（網址加 ?debug） */
 .dev { position: fixed; left: 8px; top: 120px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 300px; z-index: 9; }
@@ -618,7 +606,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-16 鳥在哪裡的小標籤（船員名單）：名字下面，不蓋到鳥 */
 .bloc { display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
 /* 12-16 會捲動的格子：上下留空、邊緣淡出，捲到一半的卡片不會直接切在邊上 */
-.scroll-fade { -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+/* 12-17 使用者：最上面的字被淡出蓋到一半。只有那一頭還捲得動才淡出（main.js 加 .ft／.fb） */
+.scroll-fade { --ft: 0px; --fb: 0px; -webkit-mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent); mask-image: linear-gradient(transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent); }
+.scroll-fade.ft { --ft: 12px; }
+.scroll-fade.fb { --fb: 12px; }
 /* ---- 12-16 手冊：手錶投影（證件、紀錄）。視窗、分頁、投影線跟船員名單共用 ---- */
 .watch { position: relative; }
 .watch[hidden] { display: none; }
@@ -721,8 +712,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes shipBob { 50% { transform: translateY(-3px); } }
 /* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
 .holo-bird.p-ai { left: 236px; top: 462px; transform: scale(.6); transform-origin: 50% 100%; }
-#spotTw path { fill: #fff; stroke: rgba(255,229,154,.9); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: spotTw 2.8s ease-in-out infinite; }
-@keyframes spotTw { 0%, 100% { opacity: 0; transform: scale(.5); } 45% { opacity: .95; transform: scale(1); } 60% { opacity: .95; } }
+#spotTw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
+@keyframes spotTw { 0%, 100% { opacity: .55; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+#spotTw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
+@keyframes twRing { 0% { opacity: .9; transform: scale(.4); } 70%, 100% { opacity: 0; transform: scale(2.4); } }
 /* 等湯圓芽：草叢沙沙動一下（用 rotate，不搶原本的搖擺） */
 .fg-leaves.rustle { animation: fgSway 4.6s ease-in-out -1s infinite, rustle .16s ease-in-out 6; }
 @keyframes rustle { 50% { rotate: 4deg; } }
@@ -986,11 +979,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lab-mode.reveal { animation: fslotIn .9s ease-out; }   /* AI 裝好修復機，第一次出現 */
 .lab.res .m-hatch { display: none; }
 .lab:not(.res) .m-study { display: none; }
-.rmach { position: absolute; left: 50%; top: 100px; width: 220px; height: 274px; transform: translateX(-50%); }
+.rmach { position: absolute; left: 50%; top: 100px; width: 220px; height: 274px; transform: translateX(-50%); cursor: pointer; }
 /* 名牌：目標名字＋提示，右邊 ⇄＝換目標 */
 .rm-plate { position: absolute; left: 50%; top: 0; z-index: 2; transform: translateX(-50%); min-width: 150px; max-width: 220px; padding: 6px 30px 6px 14px; border: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: rgba(30,29,67,.75); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6), 0 0 12px rgba(127,240,220,.25); color: #fff; font: 900 15px/1.3 inherit; text-shadow: 0 0 6px rgba(127,240,220,.6); white-space: nowrap; cursor: pointer; }
-.rm-plate small { font-size: 11px; font-weight: 700; color: rgba(228,251,246,.7); text-shadow: none; }
+.rm-hint { position: absolute; left: 50%; top: 375px; transform: translateX(-50%); padding: 3px 10px; border-radius: 8px; background: #1c1b44; box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); color: rgba(228,251,246,.8); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; }   /* 底座下面、壓在管線上的小提示 */
 .rm-plate::after { content: '⇄'; position: absolute; right: 9px; top: 50%; translate: 0 -50%; font-size: 14px; color: var(--glow); }
 /* 研究模式自己的背景（12-17 使用者：電路板和兩個光圈是培育的特效，研究換別的）：
    底座下的全息網格地板（一道掃描光往前掃）、兩側往上流的資料流、四散的資料碎片被吸進光柱、光柱裡的對焦框 */
@@ -1054,6 +1047,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .tgt-box { height: 70%; }   /* 固定大小（12-17 使用者：同一個跳窗不要忽大忽小）；家具多了在裡面往下捲 */
 .tgt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 18px; }   /* 底部多留一點：捲到底時最後一排的字不會被淡出蓋到 */
 .tgt-list .ggrid { grid-template-columns: repeat(4, 1fr); }
+/* 跳窗上面的勾選（貨艙「僅顯示已持有」） */
+.own-chk { position: relative; display: flex; align-items: center; gap: 8px; align-self: flex-start; margin: 10px 2px 2px; font-size: 13px; font-weight: 800; color: #e4fbf6; cursor: pointer; }
+.own-chk input { position: absolute; opacity: 0; pointer-events: none; }
+.own-chk i { width: 18px; height: 18px; flex: none; border-radius: 5px; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--glow); }
+.own-chk input:checked + i { background: var(--glow); }
+.own-chk input:checked + i::after { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid var(--navy); border-width: 0 0 2.5px 2.5px; rotate: -45deg; }
+.own-chk input:focus-visible + i { outline: 2px solid #fff; outline-offset: 2px; }
 .scell { position: relative; height: 80px; }
 .scell .pic { height: 44px; display: flex; align-items: center; justify-content: center; }
 .scell .pic img { max-height: 40px; max-width: 50px; }
@@ -1072,6 +1072,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .fd-info { min-height: 62px; padding: 10px 12px; border-radius: 10px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); font-size: 13px; font-weight: 700; line-height: 20px; }
 .fd-info b { display: block; margin-bottom: 2px; font-size: 14px; color: #fff; }
 .fd-info .why { display: block; margin-top: 4px; color: var(--pink); }
+.fd-tag { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 8px; font-size: 11px; line-height: 18px; color: var(--navy); background: var(--glow); }   /* 食物標籤（12-17：穀物、甜的…） */
+.rf-now { display: flex; align-items: center; gap: 6px; margin: 0 4px 10px; font-size: 13px; font-weight: 700; color: #dfe9ff; }   /* 房間的食物：現在盤子上的 */
+.rf-now .ic { display: flex; }
+.rf-now b { color: #fff; }
+.rf-now small { margin-left: auto; font-size: 11px; color: var(--glow); }
 
 /* ================= 擺設（自由擺放，房間擺放.md）================= */
 /* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
@@ -1315,6 +1320,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @media (prefers-reduced-motion: reduce) { .alien .orbit, .alien .face, .alien .nap-img { animation: none; } }
 @keyframes alienBob { 50% { transform: translateY(3px); } }
 .pslot { cursor: pointer; }
+.pslot.off { display: none; }   /* 12-17：還不能放東西的空地不出現 */
 .pslot ellipse { fill: rgba(255,255,255,.45); stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; animation: slotpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
 /* 叢林星前景：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
@@ -1363,9 +1369,35 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes noteFloat { 0% { transform: translate(0, 4px) rotate(-8deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(6px, -20px) rotate(8deg); opacity: 0; } }
 /* 修理太空站的介面（需求 C2a）：左上修理進度、清單、空位上的家具、來玩的湯圓芽、掉下來的東西 */
 /* 左上的修理進度（掃描過才出現），點了打開清單 */
-.fixpill { position: absolute; left: 16px; top: 112px; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px;
+/* 12-17 左上的小標籤直排（修理、掉落速度）：房間、戶外、太空站同一個位置 */
+.pill-col { position: absolute; left: 16px; top: var(--pc-top, 112px); z-index: var(--pc-z, 6); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sb .pill-col { --pc-top: 136px; }
+/* 數量底下的小牌子（跟「回船上」同一種）：房間掛羽毛、戶外掛叢林果；別的畫面不出現 */
+.rate-tag { position: absolute; left: 50%; top: 100%; z-index: 1; transform: translate(-50%, -7px); padding: 2px 8px; border: 0; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1.3; color: #fff; white-space: nowrap; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); cursor: pointer; }
+.rate-tag small { font-size: 10px; opacity: .85; }
+.rate-tag.open { box-shadow: 0 0 0 2px #fff, 0 2px 0 var(--mint-dd); }
+#phone:not(.in-room) #rateRoom, #phone:not(.in-planet) #rateOut, #phone:has(.lobby:not([hidden])) #rateOut { display: none; }
+.rate-pop { position: absolute; left: 10px; top: 66px; z-index: 31; }   /* z 31＝蓋過 AI 小鳥（#aiSide 30） */
+#phone:has(.lobby:not([hidden])) .rate-pop { display: none; }
+.fixpill { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px;
   background: rgba(246,243,255,.95); box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 13px/1 inherit; cursor: pointer; }
 .fixpill[hidden] { display: none; }
+/* 掉落速度：一小時掉幾個；點了展開加成清單（照加成種類列，0 的不列） */
+.rate-pill { display: flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px; background: rgba(246,243,255,.95);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 14px/1 inherit; white-space: nowrap; cursor: pointer; }
+.rate-pill[hidden] { display: none; }
+.rate-pill svg { width: 20px; height: 20px; flex: none; }
+.rate-pill small { font-size: 11px; color: var(--ink-soft); }
+.rate-pill.open { box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); }
+.rate-card { min-width: 204px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(246,243,255,.97); box-shadow: 0 6px 18px rgba(20,18,50,.25); color: var(--navy); animation: up .2s; }
+.rate-card h5 { margin: 0 0 4px; font-size: 12px; letter-spacing: 1px; color: var(--ink-soft); }
+.rate-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed rgba(74,74,122,.18); font-size: 13px; font-weight: 800; }
+.rate-row .ri { width: 22px; height: 22px; display: grid; place-items: center; flex: none; font-size: 12px; color: var(--pink-d); }
+.rate-row .ri svg { width: 20px; height: 20px; fill: var(--lav-d); }
+.rate-row .rn { flex: 1; }
+.rate-row .rn small { margin-left: 4px; font-size: 11px; color: var(--ink-soft); }
+.rate-row b { font-size: 14px; }
+.rate-card p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
 .fixpill .fx-wr { width: 18px; height: 18px; border-radius: 50%; background: var(--glow); box-shadow: inset 0 0 0 2px var(--navy); }
 /* 清單裡的每一項：圖示、名字和說明、右邊的按鈕 */
 .fx-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed rgba(74,74,122,.18); }
@@ -1410,6 +1442,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-talk p .aside { font-size: 13px; font-weight: 500; opacity: .62; }
 .st-talk.think { justify-content: center; text-align: center; background: rgba(255,255,255,.72); color: var(--ink-soft); box-shadow: 0 4px 14px rgba(20,18,50,.18); }   /* 心裡話：比說出口的更淡 */
 .st-talk.think p { font-weight: 500; font-size: 14px; opacity: .85; }
+.st-talk.ask { flex-wrap: wrap; padding-right: 16px; }   /* 12-17 AI 問、玩家選：選項在句子下面靠右 */
+.st-opts { flex-basis: 100%; pointer-events: auto; }   /* 按鈕跟跳窗一樣（.sb-acts）：薄荷色＝要、框線＝不要 */
 .st-talk .more { position: absolute; right: 14px; bottom: 10px; font-style: normal; font-size: 11px; opacity: .6; animation: blink 1.4s infinite; }
 .st-ring { position: absolute; border-radius: 18px; box-shadow: 0 0 0 3px var(--butter); animation: stPulse 1.2s ease-in-out infinite; }
 @keyframes stPulse { 50% { box-shadow: 0 0 0 7px rgba(255,229,154,.55); } }
@@ -1466,7 +1500,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lobby[hidden] { display: none; }
 .lb-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }   /* 12-16 大廳加寬成 700，可以左右滑（跟船艙一樣） */
 .lb-scroll::-webkit-scrollbar { display: none; }
-.lb-world { position: relative; width: 700px; height: 100%; }
+.lb-world { position: relative; width: 700px; height: 100%; transform-origin: 345px 340px; transition: transform .8s ease-in-out; }
+.lobby.zoom .lb-world { transform: scale(1.3); }   /* 12-17 使用者：靠近窗戶看溫溫（原點＝窗外的溫溫） */
 .lb-room { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lb-mid { position: absolute; left: 155px; top: 0; width: 390px; height: 100%; pointer-events: none; }   /* 原本一個螢幕的範圍；空的地方讓點擊穿過去 */
 .sb-floor { position: absolute; inset: 0; }

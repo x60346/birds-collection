@@ -16,14 +16,19 @@ export const RULES = {   // 來訪、停留的數字現在只給星球戶外用�
   longStay: 120 * MIN,            // 停超過 2 小時 +1 根羽毛
   rareMultiplier: 2,              // ★★ 以上的鳥羽毛 ×2
   offlineCap: 24 * HOUR,          // 離開再久也只算 24 小時（需求 G5）
-  maxFoods: 2,                    // 房間最多放 2 盤食物
+  maxFoods: 1,                    // 12-17 使用者：房間一次只放一種（換的時候直接換掉）
   logSize: 50,
 };
 
+// 12-17 使用者：食物用標籤分（穀物、蔬菜、熱熱的、冷、甜的、堅硬…），每種鳥喜歡的標籤不一樣（SPECIES.foodTags）；
+// 食物有一個標籤是牠喜歡的，牠就喜歡這個食物。之後食物變多，只要給標籤。沒放＝滋養丸（沒有標籤，誰都不特別喜歡）
 export const FOODS = {
-  seed:   { name: '滋養丸', lasts: 6 * HOUR, good: false, price: 0 },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
-  millet: { name: '小米穗', lasts: 12 * HOUR, good: true, price: 15 },   // 價錢先抓大概（數值規劃.md），試玩再調
+  seed:   { name: '滋養丸', lasts: 6 * HOUR, price: 0, tags: [] },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
+  millet: { name: '小米穗', lasts: 12 * HOUR, price: 15, tags: ['穀物'] },   // 價錢先抓大概（數值規劃.md），試玩再調；種植做好後改成種出來
+  jungle: { name: '叢林果', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['甜的'] },   // 星球特產（果實＝食物的一種）：放一顆用掉一顆
 };
+export const ROOM_FOODS = ['seed', 'millet', 'jungle'];
+export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.some(x => SPECIES[species].foodTags.includes(x));
 
 // 家具：place＝掛牆上或放地上；spots＝可以同時停幾隻；outdoor＝可以放星球戶外；outSpots＝戶外只用前幾個位子（窩裡、浴盆裡在外面看起來怪，先不用）
 // price＝商店價錢（羽毛；數值規劃.md：家具 50～300，一天約賺 80～150）；沒有 price＝還沒有圖，商店顯示「準備中」
@@ -89,19 +94,19 @@ const suggestPos = (s, place) => {
 // intro＝圖鑑上的可愛短文；wiki＝「詳細資料」裡的百科（12-11 使用者：可愛文字放外面，正經資料讓有興趣的人點進去看）
 // len、g＝真實全長、體重（品種資料.md）；size＝畫面大小（玄鳳＝1，體重比的立方根：縮成球時大小看體重）
 export const SPECIES = {
-  budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', favFood: 'millet', hatch: 5 * MIN },
-  tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', favFood: 'millet', hatch: 10 * MIN },
-  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓滾滾的一小顆，最愛跟好朋友貼貼。鳥媽媽會把紙條插在背後的羽毛裡，帶回家蓋窩。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', favFood: 'seed', hatch: 10 * MIN },
+  budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', foodTags: ['穀物'], hatch: 5 * MIN },
+  tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', foodTags: ['穀物', '熱熱的'], hatch: 10 * MIN },
+  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓滾滾的一小顆，最愛跟好朋友貼貼。鳥媽媽會把紙條插在背後的羽毛裡，帶回家蓋窩。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', foodTags: ['甜的', '蔬菜'], hatch: 10 * MIN },
   // 白腹凱克（12-11）：暖芽＋翠羽（需求 C2a）。size 照體重立方根（155 g）；圖比玄鳳矮壯，畫面寬度在 art.js 的 scale 調
   // 12-11 使用者：原本的「牡丹」其實是小鸚（桃面愛情鸚鵡）；另外加兩種有白眼圈的牡丹，配方用地球基因（★）
-  fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
-  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', favFood: 'seed', hatch: 15 * MIN },
-  caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['穀物', '堅硬'], hatch: 15 * MIN },
+  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['甜的', '冷'], hatch: 15 * MIN },
+  caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '熱熱的'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
-  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
+  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '冷'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
-  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', favFood: 'millet', likes: '喜歡溫暖', hatch: 30 * MIN },
-  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', hatch: 2 * HOUR },
+  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', foodTags: ['穀物', '甜的'], likes: '喜歡溫暖', hatch: 30 * MIN },
+  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', foodTags: ['甜的', '堅硬'], hatch: 2 * HOUR },
 };
 
 // ---------- 實驗室（需求 H1～H5） ----------
@@ -378,7 +383,8 @@ export function installPart(s, fix, now) {
 export const ALIEN_T = { gapMin: 15 * MIN, gapMax: 45 * MIN, playMin: 5 * MIN, playMax: 10 * MIN };
 export const GENE_GROUND_MAX = 3;
 export const OUT_FIRST = 2 * MIN;   // 第一次放家具後，多久檢查一次有沒有鳥出來玩（之後照 SEAT.freeMin～freeMax）
-export const OUT_SEAT = { rate: 60 * MIN, favRate: 45 * MIN };
+// 12-17 掉落速度清單要整數：一小時 1 個、喜歡的家具 +1（原本 45 分一個，換算不是整數），★★ 以上 ×2
+export const OUT_SEAT = { perHour: 1, favPlus: 1 };
 export const goodsName = (planet = STATION_HOME) => PLANETS[planet].goods;
 export const outSpotCount = id => FURNITURE[id].outSpots ?? FURNITURE[id].spots ?? 1;   // 戶外能坐幾隻
 export const outdoorOk = (s, id) => !!(FURNITURE[id] && FURNITURE[id].outdoor) && (id === 'teacup' || isOpen(s, 'outdoor'));
@@ -389,7 +395,7 @@ export const outSeatOf = (s, birdUid) => outOf(s).visitors.find(v => v.seat && v
 const leaveOutside = (s, birdUid) => { const o = outOf(s); o.visitors = o.visitors.filter(v => v.birdUid !== birdUid); };
 function outRate(r, v) {
   const sp = SPECIES[v.species], it = r.slots[v.slot];
-  return (sp.stars > 1 ? RULES.rareMultiplier : 1) / (it && it.id === sp.favFurniture ? OUT_SEAT.favRate : OUT_SEAT.rate);
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (OUT_SEAT.perHour + (it && it.id === sp.favFurniture ? OUT_SEAT.favPlus : 0)) / HOUR;
 }
 const slotRate = (s, i) => outOf(s).visitors.filter(v => v.seat && v.slot === i).reduce((a, v) => a + outRate(repairOf(s), v), 0);
 export const outTrayCap = (s, i) => Math.round(slotRate(s, i) * SEAT.trayMax);
@@ -736,34 +742,36 @@ export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[
 // ---------- 房間：分配座位（12-15 使用者，數值規劃-分配制.md）----------
 // 玩家把船上的鳥放到家具的座位上（visitor.seat＝true、leaveAt＝null，不會自己走），坐著的鳥照時間把羽毛存在家具上，
 // 每件家具最多存 8 小時的份量，點了才收。沒分配的鳥偶爾自己跳到空位子玩一下（不掉東西，給玩家拍照）。
-// 食物不是條件：沒放也照常掉；小米穗（好食物）有效的時間快 1/4。
-export const SEAT = { rate: 20 * MIN, favRate: 15 * MIN, foodBoost: .25, trayMax: 8 * HOUR,
+// 食物不是條件：沒放也照常掉。12-17：一小時 3 根、喜歡的家具 +1、喜歡的食物（標籤對得上）+1，★★ 以上 ×2（掉落速度清單都是整數）
+export const SEAT = { perHour: 3, favPlus: 1, foodPlus: 1, trayMax: 8 * HOUR,
   freeMin: 30 * MIN, freeMax: 90 * MIN, freeWeights: [50, 40, 10], freeStayMin: 10 * MIN, freeStayMax: 20 * MIN };
 export const seatOf = (s, birdUid) => s.visitors.find(v => v.seat && v.birdUid === birdUid);
-// 一隻坐著的鳥每毫秒掉幾根：喜歡的家具快一點；★★ 以上一次掉 2 根
-export function seatRate(s, v) {
+// 一隻坐著的鳥一小時掉幾根（food＝現在盤子上的食物）
+export function seatPerHour(s, v, food = null) {
   const f = s.room.furniture.find(x => x.uid === v.furnitureUid), sp = SPECIES[v.species];
-  return (sp.stars > 1 ? RULES.rareMultiplier : 1) / (f && f.id === sp.favFurniture ? SEAT.favRate : SEAT.rate);
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (SEAT.perHour + (f && f.id === sp.favFurniture ? SEAT.favPlus : 0) + (likesFood(v.species, food) ? SEAT.foodPlus : 0));
 }
-const furnRate = (s, fuid) => s.visitors.filter(v => v.seat && v.furnitureUid === fuid).reduce((a, v) => a + seatRate(s, v), 0);
-export const trayCap = (s, fuid) => Math.round(furnRate(s, fuid) * SEAT.trayMax);   // 這件家具最多存幾根（照現在坐的鳥算）
+export const seatRate = (s, v, food = null) => seatPerHour(s, v, food) / HOUR;   // 每毫秒
+const furnRate = (s, fuid, food = null) => s.visitors.filter(v => v.seat && v.furnitureUid === fuid).reduce((a, v) => a + seatRate(s, v, food), 0);
+// t 這一刻盤子上的食物（一次只有一種；沒放＝null，等於滋養丸）
+export function foodAt(s, t) { const f = activeFoods(s, t).at(-1); return f ? f.id : null; }
+export const trayCap = (s, fuid, food = null) => Math.round(furnRate(s, fuid, food) * SEAT.trayMax);   // 這件家具最多存幾根（照現在坐的鳥和盤子上的食物算）
 export const trayOf = (s, fuid) => s.drops.filter(d => d.furnitureUid === fuid).reduce((a, d) => a + d.feathers, 0);
-// 好食物在 [a, b) 之間有效的時間（兩盤重疊只算一次）
-function boostedMs(s, a, b) {
-  const ws = s.room.foods.filter(f => FOODS[f.id].good).map(f => [Math.max(a, f.placedAt), Math.min(b, f.placedAt + FOODS[f.id].lasts)]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
-  let total = 0, end = a;
-  for (const [x, y] of ws) { const lo = Math.max(x, end); if (y > lo) { total += y - lo; end = y; } }
-  return total;
-}
-// 座位上的鳥在 [a, b) 存羽毛（坐的鳥只有玩家操作時會變，操作前都先補算，所以這段時間速度固定）
+// 座位上的鳥在 [a, b) 存羽毛（坐的鳥只有玩家操作時會變，操作前都先補算，所以這段時間速度固定）；食物吃完的那一刻切開來算
 function grow(s, a, b) {
   if (!(b > a)) return;
-  const boost = boostedMs(s, a, b);
+  const cuts = [a, b];
+  for (const f of s.room.foods) for (const x of [f.placedAt, f.placedAt + FOODS[f.id].lasts]) if (x > a && x < b) cuts.push(x);
+  cuts.sort((p, q) => p - q);
+  for (let i = 0; i < cuts.length - 1; i++) growSeg(s, cuts[i], cuts[i + 1], foodAt(s, cuts[i]));
+}
+function growSeg(s, a, b, food) {
+  if (!(b > a)) return;
   for (const f of s.room.furniture) {
-    const r = furnRate(s, f.uid); if (!r) continue;
-    const cap = Math.round(r * SEAT.trayMax), have = trayOf(s, f.uid);
+    const r = furnRate(s, f.uid, food); if (!r) continue;
+    const cap = trayCap(s, f.uid, food), have = trayOf(s, f.uid);
     if (have >= cap) { f.acc = 0; continue; }
-    f.acc = (f.acc || 0) + r * (b - a + SEAT.foodBoost * boost);
+    f.acc = (f.acc || 0) + r * (b - a);
     const n = Math.min(Math.floor(f.acc + 1e-9), cap - have);   // 1e-9：分段算和一次算，小數誤差不會差一根
     f.acc = have + n >= cap ? 0 : f.acc - n;
     if (n > 0) {
@@ -888,7 +896,7 @@ export function studyHint(id) {
   const need = STUDY[id].need, keys = Object.keys(need);
   if (keys.length < 3) return '';
   const from = [...new Set(keys.map(matFrom).filter(Boolean))];
-  return from.map(p => '其中一種來自' + p).join('、');
+  return '材料有一種來自' + from.join('、');
 }
 // 研究時間到了 → 拿到設計圖。回傳研究完成的家具 id（沒有就 null）
 export function studyUpdate(s, now) {
@@ -966,18 +974,38 @@ export function removeFurniture(s, furnitureUid, now) {
   return { ok: true, feathers };
 }
 
+// 12-17 使用者：一次只放一種，可以提早換（直接換掉，不疊加）；放滋養丸＝把盤子換回滋養丸（免費、沒有加成）
 export function placeFood(s, id, now) {
-  if (!FOODS[id]) return { ok: false, reason: '沒有這種食物' };
+  const F = FOODS[id];
+  if (!F) return { ok: false, reason: '沒有這種食物' };
   simulate(s, now);
-  if (s.feathers < FOODS[id].price) return { ok: false, reason: '羽毛不夠' };
-  s.feathers -= FOODS[id].price;
-  s.room.foods = activeFoods(s, now);                // 吃完的盤子收掉
-  if (s.room.foods.length >= RULES.maxFoods) {       // 滿了：換掉最快吃完的那盤
-    s.room.foods.sort((a, b) => (a.placedAt + FOODS[a.id].lasts) - (b.placedAt + FOODS[b.id].lasts));
-    s.room.foods.shift();
-  }
-  s.room.foods.push({ uid: uid(s), id, placedAt: now });
+  if (s.feathers < F.price) return { ok: false, reason: '羽毛不夠' };
+  if (F.goods && (s.goods[id] || 0) < F.goods) return { ok: false, reason: '沒有' + F.name + '了' };
+  s.feathers -= F.price;
+  if (F.goods) s.goods[id] -= F.goods;
+  s.room.foods = id === 'seed' ? [] : [{ uid: uid(s), id, placedAt: now }];
   return { ok: true };
+}
+// 12-17 掉落速度清單（道具類別與研究室.md）：照加成種類列，不照鳥列；都是整數、0 的行不顯示。where＝room／out／station
+export function dropRates(s, where, t) {
+  const add = (rows, k, n, plus) => { if (n) rows.push({ k, n, plus }); };
+  const rows = [];
+  if (where === 'station') {
+    const n = s.birds.filter(b => birdLoc(b) === 'station').length;
+    add(rows, 'live', n, n * HOUR / STATION_RATE);
+    return { total: n * HOUR / STATION_RATE, rows };
+  }
+  const room = where === 'room', vs = room ? s.visitors.filter(v => v.seat) : outOf(s).visitors.filter(v => v.seat);
+  const food = room ? foodAt(s, t) : null, B = room ? SEAT : OUT_SEAT, R = room ? null : repairOf(s);
+  const favF = v => { const id = room ? (s.room.furniture.find(x => x.uid === v.furnitureUid) || {}).id : (R.slots[v.slot] || {}).id; return id === SPECIES[v.species].favFurniture; };
+  const fav = vs.filter(favF), fed = room ? vs.filter(v => likesFood(v.species, food)) : [];
+  const one = v => B.perHour + (favF(v) ? B.favPlus : 0) + (room && likesFood(v.species, food) ? SEAT.foodPlus : 0);
+  const rare = vs.filter(v => SPECIES[v.species].stars > 1), extra = rare.reduce((a, v) => a + one(v) * (RULES.rareMultiplier - 1), 0);
+  add(rows, 'seat', vs.length, vs.length * B.perHour);
+  add(rows, 'fav', fav.length, fav.length * B.favPlus);
+  add(rows, 'food', fed.length, fed.length * SEAT.foodPlus);
+  add(rows, 'rare', rare.length, extra);
+  return { total: rows.reduce((a, r) => a + r.plus, 0), rows, food };
 }
 
 export function collectDrop(s, dropUid, now) {

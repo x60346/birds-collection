@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261217f">
+<link rel="stylesheet" href="css/game.css?v=20261217g">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -30,7 +30,7 @@
   <symbol id="f1" viewBox="0 0 64 52"><use href="#feather" x="7" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(34 12 44)"/></symbol>
   <symbol id="f2" viewBox="0 0 64 52"><use href="#feather" x="7" y="8" width="40" height="40" fill="#fff1bd" transform="rotate(14 12 44)"/><use href="#feather" x="10" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(44 15 44)"/></symbol>
   <symbol id="f3" viewBox="0 0 64 52"><use href="#feather" x="5" y="8" width="40" height="40" fill="#fde3ea" transform="rotate(2 10 44)"/><use href="#feather" x="8" y="8" width="40" height="40" fill="#fff1bd" transform="rotate(26 13 44)"/><use href="#feather" x="11" y="8" width="40" height="40" fill="#e4ddf0" transform="rotate(50 16 44)"/></symbol></svg>
-<div class="phone" id="phone">
+<div class="phone in-room" id="phone">   <!-- in-room：一開始在房間（showView 會換） -->
   <div class="scroller" id="scroller"><div class="world">
   <div class="wall"></div><div class="ceil"></div><div class="floor"></div><div class="seam"></div><div class="dim"></div>
   <svg class="traces" id="traces" viewBox="0 0 700 844">
@@ -236,7 +236,7 @@
     <div class="hud"><span class="readout"><i></i>PLANET-01</span></div>
     <div class="tagplate"><b id="planetTag">JUNGLE</b></div>
     <button class="out-btn back" id="backShip"><span class="hatch"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 3c6 4 8 11 6 19h-12c-2-8 0-15 6-19z" fill="#fff" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="13" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><path d="M10 22l-4 5h6M22 22l4 5h-6" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25v3M18 25v3" stroke="#ffb35c" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>回船上</b></button>
-    <button class="fixpill" id="fixPill" hidden><i class="fx-wr"></i><b>修理 0/3</b></button>
+    <div class="pill-col"><button class="fixpill" id="fixPill" hidden><i class="fx-wr"></i><b>修理 0/3</b></button></div>
     <div class="pinfo" id="pinfo"></div>
     <!-- 第 8 段：廢棄太空站的破大廳（12-14 暫代圖，之後換正式圖）。東西的位置由 main.js 擺 -->
     <div class="lobby" id="lobby" hidden>
@@ -465,6 +465,7 @@
       <button class="edge l" id="lbEdgeL" aria-label="往左看"></button><button class="edge r" id="lbEdgeR" aria-label="往右看"></button>
       <div class="sb" id="sbRoom" hidden>
         <div class="sb-bar"><button class="sb-out" id="sbOut">外出</button><span class="sb-n" id="sbN" aria-label="住在太空站的鳥"></span><button class="fx-btn" id="sbSend">運輸艙</button></div>
+        <div class="pill-col"><button class="rate-pill" id="rateSb"></button></div>
         <div class="sb-card" id="sbCard" hidden></div>
       </div>
     </div>
@@ -527,6 +528,7 @@
       <div class="rm-base"><i class="rm-lens"></i><div class="rm-body"><div class="rm-screen" id="rmScreen"></div></div></div>
     </div>
     <svg class="pipes m-study" viewBox="0 0 390 28"><path d="M90 28V16Q90 10 96 10H294Q300 10 300 16V28M160 28V10M230 28V10M195 10V0"/></svg>
+    <small class="rm-hint m-study" id="rmHint" hidden></small>
     <div class="mix rmix m-study" id="rmix"></div>
     <button class="btn lab-go m-study" id="studyGo">研究</button>
   </section>
@@ -535,19 +537,22 @@
     <div class="pill">
       <svg width="26" height="26"><use href="#feather" width="26" height="26" fill="#e4ddf0"/></svg>
       <span class="num" id="feathers">0</span><button class="plus" aria-label="取得羽毛">+</button>
+      <button class="rate-tag" id="rateRoom" hidden></button>
     </div>
-    <div class="pill goods" id="goodsPill" aria-label="叢林果"><svg width="24" height="24"><use href="#fruit" width="24" height="24"/></svg><span class="num" id="goods">0</span></div>
+    <div class="pill goods" id="goodsPill" aria-label="叢林果"><svg width="24" height="24"><use href="#fruit" width="24" height="24"/></svg><span class="num" id="goods">0</span><button class="rate-tag" id="rateOut" hidden></button></div>
     <div class="spacer"></div>
     <button class="dock" id="dockPill"><i></i><span id="dockTx">叢林星</span></button>
     <button class="round watch" id="watchBtn" aria-label="手冊" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="8" y="1.5" width="8" height="21" rx="3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="6.6" fill="#403f74" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#7ff0dc"/></svg></button>
     <button class="round" aria-label="設定" data-soon><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2 2.6 3.2-.6.6 3.2L20.4 9 19 12l1.4 3-2.6 1.8-.6 3.2-3.2-.6L12 22l-2-2.6-3.2.6-.6-3.2L3.6 15 5 12 3.6 9l2.6-1.8.6-3.2 3.2.6z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="#4a4a7a" stroke-width="1.5"/></svg></button>
   </div>
+  <div class="rate-pop" id="ratePop"></div>
 
   <span class="brk l"></span><span class="brk r"></span>
   <!-- 外出：玩家自己出門（12-11 使用者：不放在投影小鳥那圈，那些是請 AI 做的事） -->
   <button class="out-btn pod-btn" id="podBtn" hidden><span class="hatch"><svg width="34" height="30" viewBox="0 0 34 30"><path d="M5 15 Q5 6 17 6 Q29 6 29 15 Q29 24 17 24 Q5 24 5 15z" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="2.2"/><circle cx="13" cy="15" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><circle cx="21" cy="15" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><path d="M2 20 l4 -2 M32 20 l-4 -2" stroke="#4a4a7a" stroke-width="2" stroke-linecap="round"/></svg></span><b>運輸艙</b><i class="pod-tag" id="podTag" hidden></i></button>
   <button class="out-btn" id="outBtn"><span class="hatch"><svg width="30" height="34" viewBox="0 0 30 34"><rect x="3" y="2" width="24" height="30" rx="11" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="2.2"/><rect x="8" y="7" width="14" height="13" rx="6.5" fill="#403f74" stroke="#4a4a7a" stroke-width="1.6"/><circle cx="12.5" cy="11.5" r="2" fill="#fff"/><path d="M10 26h10" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>外出</b></button>
   <div class="tagplate"><b>CABIN A-01</b></div>
+  <!-- 12-17 掉落速度（使用者）：每個房間、戶外、太空站左上都有，點了看加成從哪來 -->
   <div class="toast" id="toast"><i>♪</i><span></span></div>
 
   <div class="side" id="aiSide">
@@ -565,14 +570,6 @@
     <div class="look-row" id="lookColors"></div>
     <button class="look-done" id="lookDone">好了</button>
   </div></div>
-  <div class="shade" id="shade"></div>
-  <div class="sheet" id="sheet">
-    <div class="opts">
-      <button class="opt" data-food="millet"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M6 21C9 15 12 9 18 3" fill="none" stroke="#6b4a3f" stroke-width="1.4" stroke-linecap="round"/><g fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"><ellipse cx="9" cy="15" rx="1.8" ry="2.6" transform="rotate(40 9 15)"/><ellipse cx="12" cy="11" rx="1.8" ry="2.6" transform="rotate(40 12 11)"/><ellipse cx="15" cy="7.3" rx="1.8" ry="2.6" transform="rotate(40 15 7.3)"/><ellipse cx="12.6" cy="16" rx="1.6" ry="2.3" transform="rotate(-30 12.6 16)"/><ellipse cx="15.4" cy="12.2" rx="1.6" ry="2.3" transform="rotate(-30 15.4 12.2)"/></g></svg>
-        <span class="cost"><svg width="16" height="16"><use href="#feather" width="16" height="16" fill="#e4ddf0"/></svg>15</span><span class="time">12h ✦</span></button>
-    </div>
-  </div>
-
   <!-- 擺設：上方數量＋完成、下方家具盒 -->
   <div class="arr-head"><h2>擺設</h2><span class="cap" id="capW"></span><span class="cap" id="capF"></span><button class="arr-done" id="arrDone">完成</button></div>
   <div class="tray" id="tray"><h3>家具盒 <small>拖進房間擺放・拖回這裡收起</small></h3><div class="tgrid" id="trayGrid"></div></div>
@@ -597,12 +594,15 @@
   <div class="sb-pick" id="tgtPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="TARGETS">研究目標</b>
     <div class="tgt-list scroll-fade" id="tgtList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="tgtClose">關閉</button></div></div></div>
+  <!-- 12-17 房間的食物（使用者：一次一種、食物之後可能 50 種）：跟加料同一種跳窗；坐著的鳥喜歡的排上面 -->
+  <div class="sb-pick" id="roomFood" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="FOOD">食物</b><div class="rf-now" id="rfNow"></div><div class="tgt-list scroll-fade items" id="rfList"></div><div class="fd-info" id="rfInfo"></div><div class="sb-acts"><button class="fx-btn ghost" id="rfClose">關閉</button><button class="fx-btn" id="rfGo" disabled>放上去</button></div></div></div>
   <!-- 12-17 加料：食物之後會很多（使用者：可能 50 種）→ 跟研究目標一樣固定高、裡面上下捲；這組能加的排最上面 -->
   <div class="sb-pick" id="foodPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="NUTRIENT">加料</b>
     <div class="tgt-list scroll-fade items" id="foodList"></div>
     <div class="fd-info" id="foodInfo"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="foodClose">關閉</button><button class="fx-btn" id="foodGo" disabled>放進去</button></div></div></div>
   <div class="sb-pick" id="cargoPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="CARGO HOLD">貨艙</b>
+    <label class="own-chk"><input type="checkbox" id="cargoOwned" checked><i></i>僅顯示已持有</label>
     <div class="tgt-list scroll-fade" id="cargoList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="cargoClose">關閉</button></div></div></div>
   <!-- 12-15 分配制：點房間的家具 → 選哪隻鳥坐哪個位子 -->
@@ -696,6 +696,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217f"></script>
+<script type="module" src="js/main.js?v=20261217g"></script>
 </body>
 </html>

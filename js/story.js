@@ -46,6 +46,21 @@ export function makeStory(phone, { avatar }) {
     catcher.remove(); t.remove();
     return last;
   }
+  // 12-17 使用者：AI 問一句、玩家選（例：太空站「要進去了嗎？」）。回傳選了第幾個；點選項以外的地方＝最後一個（不要）
+  async function ask(text, choices) {
+    const catcher = document.createElement('div'); catcher.className = 'st-catch';
+    const t = document.createElement('div'); t.className = 'st-talk ai ask';
+    t.innerHTML = `<svg class="ava"></svg><p>${fmt('ai', text)}</p><div class="st-opts sb-acts">${choices.map((c, i) => `<button class="fx-btn${i ? ' ghost' : ''}" data-i="${i}">${c}</button>`).join('')}</div>`;
+    avatar(t.querySelector('.ava'));
+    layer.append(catcher, t); void t.offsetWidth; t.classList.add('in');
+    await wait(350);
+    const i = await new Promise(ok => {
+      t.querySelector('.st-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ok(+b.dataset.i); });
+      catcher.addEventListener('click', () => ok(choices.length - 1), { once: true });
+    });
+    catcher.remove(); t.remove();
+    return i;
+  }
   // 指引圈：圈住要點的東西，旁邊一句話。目標會動（捲動、換畫面）就跟著。回傳 stop()
   // lock＝只能點圈起來的地方（12-14 使用者：教學時玩家會到處亂按，跑到奇怪的地方）；四塊透明板擋住圈外。目標看不到時不擋，免得卡死
   // showRing＝false：不畫圈（例如整個實驗室都能點，只擋住別的地方）
@@ -101,5 +116,5 @@ export function makeStory(phone, { avatar }) {
     await wait(ms);
     if (!on) c.remove();
   }
-  return { layer, talk, coach, guide, lockAll, dragHint, hint, black, until, wait, box };
+  return { layer, talk, ask, coach, guide, lockAll, dragHint, hint, black, until, wait, box };
 }
