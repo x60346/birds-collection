@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217e';
-import { makeStory } from './story.js?v=20261217e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217e';
+import * as G from './core.js?v=20261217f';
+import { makeStory } from './story.js?v=20261217f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1029,6 +1029,7 @@ function vialSVG(geneId, w) {
 const geneColor = id => ((G.GENES[id] || {}).look || {}).c || '#ddd';
 const lab = $('lab');
 let mix = [null, null], view = 'room', labMode = 'hatch', studySel = 'rack';   // labMode：實驗室的培育／研究（12-17）
+let mixFood = null, foodSel = null;   // 12-17 孵蛋加料：放進食物格的食物／加料跳窗裡點選的食物
 function showView(v) {
   view = v; if (v === 'dex' || v === 'shop') freeAct(v);
   setArranging(false);
@@ -1086,7 +1087,7 @@ function renderGenes() {
 function genesMore() { const b = $('genes'); b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
 $('genes').addEventListener('scroll', genesMore, { passive: true });
 function renderLab() {
-  $('labMode').hidden = !G.isOpen(state, 'roster');   // 12-17 研究：先跟船員名單一起開（第 2 隻鳥之後，三種泰拉星基因都有了）
+  $('labMode').hidden = !G.isOpen(state, 'study');   // 12-17 使用者：叫醒小管家後，AI 從太空站帶回修復機才有（stStudy）
   if ($('labMode').hidden) labMode = 'hatch';
   for (const b of $('labMode').children) b.classList.toggle('on', b.dataset.m === labMode);
   lab.classList.toggle('res', labMode === 'study');
@@ -1102,6 +1103,7 @@ function renderLab() {
   $('eggLeft').textContent = inc ? (ready ? 'OK!' : fmtClock(inc.readyAt - t)) : '';
   $('slotA').innerHTML = a ? geneChip(a) : ''; $('slotB').innerHTML = b ? geneChip(b) : '';
   lab.classList.toggle('armed', !!(a && b) && !inc);   // 兩格都放了：管線流光、培養缸等著
+  renderFoodSlot(inc, a, b);
   const res = $('mixResult'), known = a && b && state.recipes[G.recipeKey(a, b)];
   res.className = 'result' + (known === 'fail' ? ' fail' : known ? ' known' : '');
   res.innerHTML = known === 'fail' ? '✕' : known ? birdChip(known) : '?';
@@ -1114,6 +1116,58 @@ function renderLab() {
   renderGenes();
 }
 for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };
+// ---------- 12-17 孵蛋加料（doc/系統/道具類別與研究室.md）：食物只改變花色；孵過的組合才能放 ----------
+const PH_FOOD = '<svg class="ph" width="26" height="26" viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>';
+function renderFoodSlot(inc, a, b) {
+  const el = $('slotF'); el.hidden = !state.story.labFood;   // 主角改造過培育機才有（stFoodSlot）
+  if (!inc && mixFood && !G.hatchFoodCheck(state, a, b, mixFood).ok) mixFood = null;   // 換了基因、這組放不了 → 拿出來
+  const k = inc ? inc.food : mixFood;
+  el.innerHTML = k ? matIcon(k) : PH_FOOD;
+  el.classList.toggle('on', !!k);
+  el.classList.toggle('lock', !inc && !(a && b && G.hatchFoodCheck(state, a, b, 'seed').why !== 'unknown'));
+}
+// 食物說明：照效果類別寫（同一類別同一種說法），不照名字
+function foodEffect(k) {
+  const fx = G.HATCH_FX[k]; if (!fx) return '沒有特別的效果';
+  if (fx.kind === 'rare') return '孵出稀有花色的機會變高';
+  const sp = G.SPECIES[fx.species], c = G.COLOR_GENES[fx.species].body.find(x => x.id === fx.set.body);
+  return `${sp.short}孵出「${c.name}」的機會變高`;
+}
+function foodWhy(k, r) {
+  if (r.why === 'empty') return G.HATCH_FX[k].kind === 'rare' ? '還沒有，之後種得出來' : G.matName(k) + '用完了';   // 種植類（稀有花色）：種植做好前沒有庫存
+  if (r.why === 'single') return G.SPECIES[r.species].short + '只有一種花色';
+  if (r.why === 'other') return '只對' + G.SPECIES[G.HATCH_FX[k].species].short + '有用';
+  return '';
+}
+// 分兩段：這組能加的在上面；其他的變灰在下面（點了看原因）。一排 4 格，再多也只是往下捲
+function renderFoodPick() {
+  const [a, b] = mix, ok = k => G.hatchFoodCheck(state, a, b, k).ok;
+  const cell = k => { const n = G.matCount(state, k);
+    return `<button class="gene${ok(k) ? '' : ' out'}" data-k="${k}"><span class="ic">${matIcon(k, true)}</span>${G.matName(k)}<span class="n">${n === -1 ? '∞' : n}</span></button>`; };
+  const secs = [['這組能加', G.HATCH_FOODS.filter(ok)], ['其他', G.HATCH_FOODS.filter(k => !ok(k))]].filter(([, l]) => l.length);
+  $('foodList').innerHTML = secs.map(([h, l]) => `<div class="gsec">${h}</div><div class="ggrid">${l.map(cell).join('')}</div>`).join('');
+  for (const el of $('foodList').querySelectorAll('.gene')) el.onclick = () => { foodSel = el.dataset.k; foodInfo(); };
+  $('foodList').scrollTop = 0; foodInfo();
+}
+function foodInfo() {
+  const [a, b] = mix;
+  for (const el of $('foodList').querySelectorAll('.gene')) el.classList.toggle('sel', el.dataset.k === foodSel);
+  const r = foodSel && G.hatchFoodCheck(state, a, b, foodSel), why = r && !r.ok && foodWhy(foodSel, r);
+  $('foodInfo').innerHTML = foodSel ? `<b>${G.matName(foodSel)}</b>${foodEffect(foodSel)}${why ? `<span class="why">${why}</span>` : ''}` : '<b>放一點食物</b>選一種看看';
+  $('foodGo').disabled = !(r && r.ok);
+}
+$('slotF').onclick = () => {
+  if (state.incubator) return;
+  if (mixFood) { mixFood = null; renderLab(); return; }   // 跟基因格一樣：點放了東西的格子＝拿出來
+  const [a, b] = mix;
+  if (!(a && b)) { toast('先放兩個基因'); return; }
+  if (G.hatchFoodCheck(state, a, b, 'seed').why === 'unknown') { toast('這組先孵出一次，才能加食物'); return; }
+  foodSel = G.HATCH_FOODS.find(k => G.hatchFoodCheck(state, a, b, k).ok) || null;   // 先選好第一個放得進去的
+  renderFoodPick(); $('foodPick').hidden = false;
+};
+$('foodGo').onclick = () => { mixFood = foodSel; $('foodPick').hidden = true; renderLab(); };
+$('foodClose').onclick = () => { $('foodPick').hidden = true; };
+$('foodPick').onclick = e => { if (e.target === $('foodPick')) $('foodPick').hidden = true; };
 let lastHatch = null;   // 剛孵出來的鳥（孵化卡按「放進房間」時用）
 $('labGo').onclick = async () => {
   const t = now();
@@ -1133,9 +1187,9 @@ $('labGo').onclick = async () => {
     $('veil').classList.add('show');
     return;
   }
-  const r = G.startIncubation(state, mix[0], mix[1], t);
+  const r = G.startIncubation(state, mix[0], mix[1], t, mixFood);
   if (!r.ok) { toast(r.reason); if (r.full) openRoster(); return; }
-  mix = [null, null];
+  mix = [null, null]; mixFood = null;
   if (r.fail) {
     lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回實驗室會再晃一次
     toast(r.feathers ? '沒有反應⋯得到 ' + r.feathers + ' 根羽毛' : '這個組合沒有反應');
@@ -1723,7 +1777,7 @@ function holoOf(key) {
   return `<div class="holo" style="width:120px;height:138px;--src:url('${new URL(ART[key].src, location.href).href}')"><img class="trace" src="${ART[key].src}" alt=""></div>`;   // trace＝原圖染成單色，看得到細節
 }
 // 12-17 使用者：能研究的家具，設計室寫「待研究」，按鈕直接去實驗室研究（研究機空著就幫它選好這件；正在研究別的就看正在研究的）
-const shopStudy = id => G.STUDY[id] && G.isOpen(state, 'roster') ? G.studyStatus(state, id) : null;   // 還沒開研究＝null
+const shopStudy = id => G.STUDY[id] && G.isOpen(state, 'study') ? G.studyStatus(state, id) : null;   // 還沒開研究＝null
 const STUDY_TAG = { open: '待研究', busy: '研究中' };
 function goStudy(id) { labMode = 'study'; studySel = state.study.cur ? state.study.cur.id : id; armed = null; showView('lab'); }
 function renderShop() {
@@ -1754,6 +1808,7 @@ const SIL = k => G.matKind(k) === 'gene'
 function matIcon(k, big) {
   if (G.matKind(k) === 'gene') return vialSVG(k, big ? 18 : 15);
   const w = big ? 30 : 24;
+  if (k === 'millet') return `<svg width="${w}" height="${w}" viewBox="0 0 24 24"><path d="M6 21C9 15 12 9 18 3" fill="none" stroke="#6b4a3f" stroke-width="1.4" stroke-linecap="round"/><g fill="#ffe59a" stroke="#6b4a3f" stroke-width=".9"><ellipse cx="9" cy="15" rx="1.8" ry="2.6" transform="rotate(40 9 15)"/><ellipse cx="12" cy="11" rx="1.8" ry="2.6" transform="rotate(40 12 11)"/><ellipse cx="15" cy="7.3" rx="1.8" ry="2.6" transform="rotate(40 15 7.3)"/><ellipse cx="12.6" cy="16" rx="1.6" ry="2.3" transform="rotate(-30 12.6 16)"/><ellipse cx="15.4" cy="12.2" rx="1.6" ry="2.3" transform="rotate(-30 15.4 12.2)"/></g></svg>`;   // 跟房間食物盤的小米穗同一張
   if (k === 'seed') return `<svg width="${w}" height="${w}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f4d9a8" stroke="#6b4a3f" stroke-width="1.6"/><circle cx="9" cy="9" r="2.4" fill="#fff" opacity=".8"/><circle cx="14.5" cy="13.5" r="1.2" fill="#c99a5a"/><circle cx="10" cy="15" r="1" fill="#c99a5a"/></svg>`;   // 滋養丸
   return `<svg width="${w}" height="${w}" viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>`;
 }
@@ -2758,6 +2813,7 @@ async function stCryo() {
   cv.style.transition = 'opacity 1s'; cv.style.opacity = 0;   // 12-15 使用者：剩下的霜也要跟擦掉的一樣乾淨
   await ST.wait(2200);
   // 12-15 使用者：擦完（外面還霧霧的）→ 三格漫畫 → 回到房間問「有人在嗎？」；原本的「好冷／這裡是哪裡」和滑動教學刪掉
+  await ST.talk([['me', '這裡是哪裡……'], ['me', '好冷！']]);   // 12-17 使用者：擦完霜、漫畫之前加回這兩句
   await stComic(c);   // 12-15 使用者：不要黑幕，漫畫頁直接淡入蓋上天花板
   setStep('meet');
 }
@@ -2948,7 +3004,7 @@ async function stPlace() {
 async function stSeat() {
   const b = state.birds[0], f = state.room.furniture[0];
   if (b && f && !G.seatOf(state, b.uid)) {
-    await ST.talk([['me', '棚架放好了。小毛球，上去試試？'], ['ai', '船長，想讓誰先上去玩？']]);
+    await ST.talk([['me', '棚架放好了。小毛球，上去試試？'], ['ai', '小毛球一定會喜歡的！']]);   // 12-17 使用者：這時只有一隻小毛球，不能問「想讓誰先上去玩」
     while (!G.seatOf(state, b.uid)) {
       if (view !== 'room') await ST.guide($('navRoom'), '回房間', () => view === 'room');
       if ($('seatPick').hidden) { showInRoom(elOf(f.uid)); holoLeave(f); await ST.wait(400); await ST.guide(() => elOf(f.uid), '點棚架', () => !$('seatPick').hidden || G.seatOf(state, b.uid)); holoLeave(null); }
@@ -3083,8 +3139,43 @@ function storyFree() {
   else if (!G.isOpen(state, 'bridge') && view === 'room' && !arranging) { storyBusy = true; stQuake(true).finally(() => storyBusy = false); }
   else if (state.docked && !G.isOpen(state, 'out')) { storyBusy = true; stArrive().finally(() => storyBusy = false); }
   else if (state.birds.length >= 3 && view === 'room' && !G.isOpen(state, 'look')) say('look', [['ai', '欸，我也想換個樣子試試看。'], ['ai', '點我，幫我挑個造型吧！']]);
+  else if (view === 'lab' && G.isOpen(state, 'station') && !G.isOpen(state, 'study') && !$('veil').classList.contains('show')) { storyBusy = true; stStudy().finally(() => storyBusy = false); }
+  else if (view === 'lab' && labMode === 'hatch' && state.docked === 'jungle' && state.goods.jungle > 0 && !state.story.labFood && !$('veil').classList.contains('show')) { storyBusy = true; stFoodSlot().finally(() => storyBusy = false); }
   else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab') { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '高濃度培養液用完啦。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
   else repairNudge();
+}
+// 12-17 使用者：叫醒小管家（太空站開放）後進實驗室 → AI 說從太空站帶回資料修復機的程式，還附贈一些（壞掉的）設計圖 → 「培育／研究」切換才出現
+async function stStudy() {
+  await ST.wait(400);
+  await ST.talk([['ai', '啊，對了！剛剛連上太空站的時候，我順手帶了一樣東西回來。'], ['ai', '資料修復機的程式，已經裝進實驗室囉！']]);
+  openSys('study'); renderLab(); flash($('labMode'), 'reveal', 900);
+  await ST.guide(() => $('labMode').querySelector('[data-m="study"]'), '點「研究」看看', () => labMode === 'study' || view !== 'lab', 'below');
+  if (view !== 'lab') return;
+  await ST.wait(900);
+  await ST.talk([['ai', '還附贈一些設計圖喔！'], ['ai', '……雖然都壞掉了啦。'], ['me', '破破爛爛的……還修得好嗎？'], ['ai', '你一定有辦法的！（大概。）']]);
+}
+// 12-17 使用者：在叢林星、身上有叢林果，進實驗室（培育；研究不會）→ 主角叮叮噹噹改造培育機，改好才多出食物格
+// 主角不出現在畫面上，只看得到聲音字和機器在晃
+async function clank(n) {
+  lab.classList.add('tinker');
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'); p.className = 'st-clank'; p.textContent = ['叮', '噹', '鏘'][i % 3] + '！';
+    p.style.left = 120 + Math.random() * 210 + 'px'; p.style.top = 372 + Math.random() * 96 + 'px'; p.style.setProperty('--r', Math.random() * 30 - 15 + 'deg');
+    ST.layer.append(p); setTimeout(() => p.remove(), 950);
+    await ST.wait(300);
+  }
+  lab.classList.remove('tinker');
+}
+async function stFoodSlot() {
+  const unlock = ST.lockAll();
+  try {
+    await ST.wait(500); await clank(6);
+    await ST.talk([['ai', '……你在做什麼？'], ['me', '我剛剛想到一個好主意！']]);
+    await clank(9);
+    state.story.labFood = 1; save(); renderLab(); flash($('slotF'), 'reveal', 900);
+    await ST.wait(1100);
+    await ST.talk([['me', '你看！\n這樣就能把食物的基因也萃取進機器了。'], ['me', '呵呵……到底會孵出什麼鳥呢？\n會有什麼效果呢？呵呵呵……'], ['ai', '嗚哇……可怕的科學家。']]);
+  } finally { unlock(); }
 }
 async function stArrive() {
   await ST.talk([['ai', '到了！外面 26°C，比船艙暖和多了。'], ['ai', '空氣、重力都沒問題，是顆很舒服的星球。'], ['ai', '下面有一座太空站，但好像很久沒人了。要下去看看嗎？']]);   // 12-15 使用者：抵達時 AI 先確認環境

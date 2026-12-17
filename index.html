@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261217e">
+<link rel="stylesheet" href="css/game.css?v=20261217f">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -496,6 +496,8 @@
       <button class="gslot" id="slotA" aria-label="基因 1"></button><span class="op">+</span>
       <button class="gslot" id="slotB" aria-label="基因 2"></button>
     </div>
+    <!-- 12-17 孵蛋加料：基因格右邊一格食物（去過叢林星才有）；孵過的組合才能放 -->
+    <button class="fslot m-hatch" id="slotF" aria-label="食物" hidden></button>
     <button class="btn lab-go m-hatch" id="labGo">融合</button>
     <div class="bank"><div class="bank-t"><i></i><span id="bankT">CRYO GENE BANK</span><i></i></div><div class="genes" id="genes"></div></div>
     <!-- 12-17 研究（使用者：研究跟培育用一樣的材料，放進實驗室）：左上切換 培育／研究；研究＝用基因、食物研究家具設計圖（doc/系統/道具類別與研究室.md）
@@ -595,6 +597,11 @@
   <div class="sb-pick" id="tgtPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="TARGETS">研究目標</b>
     <div class="tgt-list scroll-fade" id="tgtList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="tgtClose">關閉</button></div></div></div>
+  <!-- 12-17 加料：食物之後會很多（使用者：可能 50 種）→ 跟研究目標一樣固定高、裡面上下捲；這組能加的排最上面 -->
+  <div class="sb-pick" id="foodPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="NUTRIENT">加料</b>
+    <div class="tgt-list scroll-fade items" id="foodList"></div>
+    <div class="fd-info" id="foodInfo"></div>
+    <div class="sb-acts"><button class="fx-btn ghost" id="foodClose">關閉</button><button class="fx-btn" id="foodGo" disabled>放進去</button></div></div></div>
   <div class="sb-pick" id="cargoPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="CARGO HOLD">貨艙</b>
     <div class="tgt-list scroll-fade" id="cargoList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="cargoClose">關閉</button></div></div></div>
@@ -689,6 +696,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217e"></script>
+<script type="module" src="js/main.js?v=20261217f"></script>
 </body>
 </html>

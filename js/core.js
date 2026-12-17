@@ -57,7 +57,7 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 export const RESEARCH_FULL = 3;
 export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
 export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'dex', 'quake', 'free'];   // second＝放好家具後孵第 2 隻（12-14）；dex＝圖鑑、quake＝亂流（12-17 補：原本漏寫，這兩步時選位子、長按帶鳥都沒反應）
-export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor'];   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
+export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor', 'study'];   // study＝實驗室的研究（12-17：叫醒小管家後）   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
 // 12-16 使用者：教學期間鳥太少 → 培育機裡剩下的「高濃度培養液」：從第二顆蛋開始算 1 小時（離線也照算），這段時間開始孵的蛋 ÷5
 // （泰拉星的鳥 1～3 分、暖芽的鳥 6 分，金太陽 24 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格
 export const BOOST_TIME = HOUR, BOOST_DIV = 5, BOOST_LIGHTS = 6;
@@ -997,9 +997,38 @@ export function collectAll(s, now) {
   return { ok: true, feathers: n };
 }
 
+// ---------- 孵蛋加料（12-17 使用者定案，doc/系統/道具類別與研究室.md）----------
+// 培育機多一格食物，可放可不放。同一組基因孵出過一次（知道是什麼鳥）才能加，所以加了食物的蛋不會失敗；食物只改變花色。
+// 每種食物只帶一種效果，同一種拿法效果同一類：種植→稀有花色（rare）、撿拾→特定鳥的特定花色（color）、特殊方式→突變（之後）
+export const HATCH_FOODS = ['seed', 'millet', 'jungle'];
+export const HATCH_FX = {
+  seed: null,                                                        // 滋養丸：沒有特別效果
+  millet: { kind: 'rare' },                                          // 小米穗（種植類）：種植做好前沒有庫存（12-17 使用者：先變灰）
+  jungle: { kind: 'color', species: 'tiel', set: { body: 'lutino' }, p: .5 },   // 叢林果（撿拾類）：12-17 使用者定 玄鳳黃化、一半機會
+};
+export const RARE_ROLLS = 3;   // 稀有花色類：抽 3 次留最稀有的
+// 能不能加這種食物：ok，或 why＝unknown（這組還沒孵過）／none（沒效果）／empty（沒有了）／single（只有一種花色）／other（不是這種鳥）
+export function hatchFoodCheck(s, a, b, k) {
+  const sp = a && b && s.recipes[recipeKey(a, b)];
+  if (!sp || sp === 'fail') return { ok: false, why: 'unknown' };
+  const fx = HATCH_FX[k];
+  if (!fx) return { ok: false, why: 'none', species: sp };
+  if (fx.kind === 'color' && fx.species !== sp) return { ok: false, why: 'other', species: sp };
+  if (fx.kind === 'rare' && colorCount(sp) <= 1) return { ok: false, why: 'single', species: sp };
+  if (matCount(s, k) === 0) return { ok: false, why: 'empty', species: sp };
+  return { ok: true, species: sp };
+}
+function rollWithFood(s, species, food) {
+  const fx = food && HATCH_FX[food], rank = c => RARITY_ORDER.indexOf(colorRarity(species, c));
+  if (fx && fx.kind === 'rare') { let best = rollColors(s, species); for (let i = 1; i < RARE_ROLLS; i++) { const c = rollColors(s, species); if (rank(c) > rank(best)) best = c; } return best; }
+  const c = rollColors(s, species);
+  if (fx && fx.kind === 'color' && fx.species === species && nextRandom(s) < fx.p) Object.assign(c, fx.set);
+  return c;
+}
+
 // ---------- 實驗室操作 ----------
 // 選兩個基因融合：有配方 → 開始孵蛋；沒有配方 → 失敗（第一次給一點羽毛），基因不扣
-export function startIncubation(s, a, b, now) {
+export function startIncubation(s, a, b, now, food = null) {
   simulate(s, now);
   if (s.incubator) return { ok: false, reason: '培育機裡已經有蛋了' };
   if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了，送幾隻到太空站吧' : '艙房住滿了，先送走一隻吧' };
@@ -1007,6 +1036,7 @@ export function startIncubation(s, a, b, now) {
   if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
   const key = recipeKey(a, b), species = RECIPES[key];
   if (MOON_RECIPES[key]) return { ok: false, reason: '月塵的鳥還在準備中，先收好' };   // 4 種新鳥畫好前先不能用（不會扣掉）
+  if (food && !hatchFoodCheck(s, a, b, food).ok) return { ok: false, reason: '這個食物放不進去' };
   if (!species) {
     const first = s.recipes[key] !== 'fail';
     s.recipes[key] = 'fail';
@@ -1021,6 +1051,7 @@ export function startIncubation(s, a, b, now) {
   s.incubator = { a, b, species, startAt: now, readyAt: now + (first ? FIRST_EGG : boosted ? Math.round(SPECIES[species].hatch / BOOST_DIV) : SPECIES[species].hatch) };
   if (first) s.incubator.first = true;
   if (boosted) s.incubator.boost = true;
+  if (food) { s.incubator.food = food; if (s.goods[food] > 0) s.goods[food]--; }   // 用不完的（滋養丸）不扣；其他放進去就用掉
   return { ok: true, fail: false, readyAt: s.incubator.readyAt, boosted };
 }
 
@@ -1032,7 +1063,7 @@ export function hatch(s, now) {
   if (!s.incubator) return { ok: false, reason: '培育機是空的' };
   if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好' };
   const { a, b, species } = s.incubator;
-  const bird = { uid: uid(s), species, colors: s.incubator.first ? { ...DEFAULT_COLORS } : rollColors(s, species), bornAt: now };
+  const bird = { uid: uid(s), species, colors: s.incubator.first ? { ...DEFAULT_COLORS } : rollWithFood(s, species, s.incubator.food), bornAt: now };
   s.birds.push(bird);
   addSeenColor(s, bird, now);
   s.recipes[recipeKey(a, b)] = species;

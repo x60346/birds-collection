@@ -501,6 +501,20 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .gslot { width: 66px; height: 66px; border-radius: 20px; border: 0; padding: 0; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 13px; }
 .gslot:empty { box-shadow: inset 0 0 0 2px rgba(127,240,220,.4); background: radial-gradient(circle, rgba(127,240,220,.22) 0 5px, transparent 6px), rgba(255,255,255,.04); }
 .gslot:not(:empty) { background: rgba(127,240,220,.12); box-shadow: inset 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.45); }
+/* 12-17 孵蛋加料：右邊的食物格（圓的、比基因格小）；.lock＝這組還沒孵過；.on＝放了食物 */
+.fslot { position: absolute; left: calc(50% + 106px); top: 408px; width: 50px; height: 50px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 2px rgba(255,229,154,.45); }
+.fslot[hidden] { display: none; }
+.fslot::before { content: '+'; position: absolute; left: -16px; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 900; color: rgba(255,229,154,.6); }
+.fslot::after { content: '食物'; position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; line-height: 12px; color: rgba(255,229,154,.8); white-space: nowrap; }
+.fslot .ph { opacity: .3; filter: grayscale(1) brightness(1.8); }   /* 空的：灰白的果實剪影 */
+.fslot.lock { opacity: .4; }
+.fslot.on { background: rgba(255,229,154,.14); box-shadow: inset 0 0 0 2px var(--butter), 0 0 14px rgba(255,229,154,.45); }
+.fslot.reveal { animation: fslotIn .9s ease-out; }   /* 改造好、第一次出現 */
+@keyframes fslotIn { 0% { opacity: 0; scale: 0; } 55% { opacity: 1; scale: 1.25; box-shadow: inset 0 0 0 2px var(--butter), 0 0 26px rgba(255,229,154,.9); } 100% { scale: 1; } }
+/* 12-17 改造培育機的劇情：主角叮叮噹噹（聲音字）＋格子那排跟著抖 */
+.lab.tinker .mix, .lab.tinker .pod .base { animation: tinker .16s steps(2) infinite; }
+@keyframes tinker { 50% { translate: 1px -1px; } }
 /* 預測結果投影在缸上方：? ／ 認得的鳥 ／ ✕（有蛋時不顯示） */
 .result { position: absolute; left: 50%; top: 16px; z-index: 2; min-width: 46px; height: 30px; padding: 0 10px; transform: translateX(-50%); border-radius: 10px; display: grid; place-items: center;
   font-weight: 800; font-size: 18px; color: var(--glow); background: rgba(30,29,67,.55); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6); text-shadow: 0 0 6px rgba(127,240,220,.8); }
@@ -968,6 +982,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
    上：目標名牌（點了換目標）；底座螢幕：答案的材料（黑影：試管形＝基因、圓形＝食物）／研究倒數；
    中：四個注入格（管線接到底座）；下：材料庫（基因＋食物，點了放進格子，跟培育一樣） */
 .lab-mode { position: absolute; left: 14px; top: 122px; width: 66px; flex-direction: column; }   /* 左邊直排（中間是機器，右邊是艙房按鈕） */
+.lab-mode[hidden] { display: none; }   /* .sb-dir 的 display:flex 會蓋掉 hidden（12-17 手機上開場就看得到「研究」） */
+.lab-mode.reveal { animation: fslotIn .9s ease-out; }   /* AI 裝好修復機，第一次出現 */
 .lab.res .m-hatch { display: none; }
 .lab:not(.res) .m-study { display: none; }
 .rmach { position: absolute; left: 50%; top: 100px; width: 220px; height: 274px; transform: translateX(-50%); }
@@ -1036,7 +1052,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-unk { font: 900 26px/1 ui-monospace, monospace; color: #fff; opacity: .35; }
 /* 換目標的跳窗：照狀態分段（能研究／研究好了／還沒有資料），跟基因庫同一種格子 */
 .tgt-box { height: 70%; }   /* 固定大小（12-17 使用者：同一個跳窗不要忽大忽小）；家具多了在裡面往下捲 */
-.tgt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 10px; }
+.tgt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 18px; }   /* 底部多留一點：捲到底時最後一排的字不會被淡出蓋到 */
 .tgt-list .ggrid { grid-template-columns: repeat(4, 1fr); }
 .scell { position: relative; height: 80px; }
 .scell .pic { height: 44px; display: flex; align-items: center; justify-content: center; }
@@ -1051,6 +1067,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .items .gene.out { opacity: .4; }
 .items .gene .ic { height: 30px; display: flex; align-items: center; }
 .items .gene .ic svg { max-height: 34px; }
+.items .gene.sel { background: linear-gradient(rgba(127,240,220,.28), rgba(127,240,220,.1)); box-shadow: inset 0 0 0 2px var(--glow), 0 0 12px rgba(127,240,220,.45); }
+.items .gene.out.sel { opacity: .75; }   /* 用不了的也看得出選了哪個 */
+.fd-info { min-height: 62px; padding: 10px 12px; border-radius: 10px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); font-size: 13px; font-weight: 700; line-height: 20px; }
+.fd-info b { display: block; margin-bottom: 2px; font-size: 14px; color: #fff; }
+.fd-info .why { display: block; margin-top: 4px; color: var(--pink); }
 
 /* ================= 擺設（自由擺放，房間擺放.md）================= */
 /* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
@@ -1584,6 +1605,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .monitor.off.new::after { display: none; }
 .st-shoulder.st-ghost svg { opacity: .35; transition: opacity .4s; }   /* 手指穿過去：小鳥一下變透明 */
 .fav-pop { position: absolute; transform: translate(-50%, -100%); font-size: 30px; color: var(--pink-d); text-shadow: 0 0 0 #fff, 0 2px 0 #fff; pointer-events: none; animation: stHeart .9s ease-out 2; }   /* 鳥坐上喜歡的家具：頭上冒愛心 */
+.st-clank { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); font-size: 28px; font-weight: 900; font-style: normal; line-height: 1; color: #fff; -webkit-text-stroke: 1px var(--butter-d); text-shadow: 0 3px 0 #2f2e57, 0 0 12px rgba(255,229,154,.95); pointer-events: none; animation: stClank .95s ease-out forwards; }
+@keyframes stClank { 0% { opacity: 0; scale: .4; } 18% { opacity: 1; scale: 1.2; } 30% { scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -16px; } }
 .st-pop { position: absolute; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,.92); color: var(--navy); font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: stPopUp 1.6s ease-out forwards; }   /* 點東西冒出的一句心聲（翻倉庫） */
 @keyframes stPopUp { 0% { opacity: 0; margin-top: 6px; } 15% { opacity: 1; margin-top: 0; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -14px; } }
 .st-idea { position: absolute; left: 168px; top: 330px; font-size: 54px; animation: up .35s, hover 1.4s ease-in-out .35s infinite; filter: drop-shadow(0 0 14px rgba(255,229,154,.9)); }   /* 靈光一閃 */
