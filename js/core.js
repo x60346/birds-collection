@@ -59,7 +59,7 @@ export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.re
 export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'dex', 'quake', 'free'];   // second＝放好家具後孵第 2 隻（12-14）；dex＝圖鑑、quake＝亂流（12-17 補：原本漏寫，這兩步時選位子、長按帶鳥都沒反應）
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor'];   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
 // 12-16 使用者：教學期間鳥太少 → 培育機裡剩下的「高濃度培養液」：從第二顆蛋開始算 1 小時（離線也照算），這段時間開始孵的蛋 ÷5
-// （泰拉星的鳥 1～3 分、暖芽的鳥 6 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格
+// （泰拉星的鳥 1～3 分、暖芽的鳥 6 分，金太陽 24 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格
 export const BOOST_TIME = HOUR, BOOST_DIV = 5, BOOST_LIGHTS = 6;
 export const boostLeft = (s, now) => s.boostUntil == null ? BOOST_TIME : Math.max(0, s.boostUntil - now);   // null＝還沒開始
 export const FIRST_EGG = 10 * 1000;   // 第一顆蛋只要 10 秒（教學不乾等；12-14 使用者：30 秒→10 秒，培養液狀況好）
@@ -123,7 +123,7 @@ export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+
 // 月塵的配方（需求 C5）：配誰都不會失敗。4 種鳥還沒畫，所以先不併進 RECIPES；畫好再搬進去
 export const MOON_RECIPES = { 'green+moon': '和尚鸚鵡', 'moon+peach': '秋草鸚鵡', 'crest+moon': '戈芬氏鳳頭鸚鵡', 'moon+warm': '塞內加爾鸚鵡' };
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
-// ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、要喜歡的家具＋食物才來、羽毛 ×2（原本「稀有品種」的規則）
+// ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、羽毛 ×2（12-17：分配制後不用喜歡的家具＋食物也會來）（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美'];
 for (const [k, sp] of Object.entries(RECIPES)) SPECIES[sp].stars = 1 + new Set(k.split('+').map(g => GENES[g].from).filter(Boolean)).size;
 export const recipeKey = (a, b) => [a, b].sort().join('+');
@@ -930,7 +930,7 @@ export function collectAll(s, now) {
 export function startIncubation(s, a, b, now) {
   simulate(s, now);
   if (s.incubator) return { ok: false, reason: '培育機裡已經有蛋了' };
-  if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了，送幾隻到太空站吧' : '艙房住滿了，先送一隻到星球' };
+  if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了，送幾隻到太空站吧' : '艙房住滿了，先送走一隻吧' };
   for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因' };
   if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
   const key = recipeKey(a, b), species = RECIPES[key];

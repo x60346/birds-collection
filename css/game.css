@@ -2,6 +2,7 @@
 
   :root {
     --ink: #6b4a3f;  --ink-soft: #a5867a;
+    --sub: #7a789f;                                         /* 說明小字（淡紫灰） */
     --navy: #4a4a7a; --space: #3b3a6b;
     --pink: #f7a8bb; --pink-d: #e88aa1; --pink-dd: #d27590; --pink-l: #fde3ea;
     --mint: #8fdccb; --mint-d: #5fc1ad; --mint-dd: #45a693; --mint-l: #dcf6ef; --glow: #7ff0dc;
@@ -17,7 +18,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: #2f2e57; font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; color: var(--ink); }
-  .phone button { font: inherit; }
+  :where(.phone) button { font: inherit; }   /* 12-17 改 :where()：只當預設，按鈕自己寫的字級、粗細才不會被蓋掉 */
 
   /* ================= 船艙 ================= */
   /* 牆：光滑珍珠面＋很淡的點陣＋兩條細光帶（12-11：使用者要高科技、不要工業風，拿掉一塊塊板子、鉚釘、通風口；顏色不變） */
@@ -109,7 +110,6 @@
   .fdrop .sway { transform-origin: 50% 90%; animation: sway 3.2s ease-in-out infinite; }
   @keyframes sway { 50% { transform: rotate(-3deg); } }
   .plusN { position: absolute; font-weight: 900; font-size: 18px; color: #fff; pointer-events: none; text-shadow: 0 2px 0 var(--butter-d), 0 0 2px var(--butter-d), 0 0 2px var(--butter-d); animation: rise .9s ease-out forwards; }
-  @keyframes rise { to { transform: translateY(-40px); opacity: 0; } }
   /* ================= 上方 HUD ================= */
   .top { position: absolute; left: 10px; right: 10px; top: 12px; display: flex; align-items: center; gap: 8px; }
   .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
@@ -958,7 +958,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .arr-done { border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 800; font-size: 15px; color: #fff; background: var(--navy); box-shadow: 0 3px 0 #23224a; }
 .arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: calc(64px + 674px * 390 / 700); padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
 .tray h3 { margin: 2px 4px 10px; font-size: 15px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
-.tray h3 small { font-size: 12px; font-weight: 600; color: var(--sub, #7a789f); }
+.tray h3 small { font-size: 12px; font-weight: 600; color: var(--sub); }
 .tray.drop { background: #fff4f7; box-shadow: 0 -4px 0 var(--pink-d), inset 0 0 0 3px var(--pink-d); }
 .tray.drop h3 small { color: var(--pink-dd); font-size: 0; }
 .tray.drop h3 small::after { content: '放開就收進家具盒'; font-size: 13px; }
@@ -973,7 +973,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .tcard.pick { height: 92px; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }   /* 星球空位的小卡：點一下放家具 */
 .tcard.pick .pic { height: 48px; }
 .tcard.pick b { font-size: 12px; color: var(--ink); }
-.tempty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; color: var(--sub, #7a789f); font-weight: 700; }
+.tempty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; color: var(--sub); font-weight: 700; }
 /* 拖曳：格子點、不能放的地方、綠框紅框（房間座標，會跟著縮小） */
 .arr-dragging .world::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background-image: radial-gradient(circle, rgba(59,58,107,.28) 1.2px, transparent 1.4px); background-size: 20px 20px; }

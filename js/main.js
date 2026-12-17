@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217b';
-import { makeStory } from './story.js?v=20261217b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217b';
+import * as G from './core.js?v=20261217c';
+import { makeStory } from './story.js?v=20261217c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1102,7 +1102,7 @@ function renderLab() {
   go.textContent = inc ? (ready ? '孵化' : '孵化中') : '融合';
   go.disabled = inc ? !ready : !(a && b);
   const lit = Math.ceil(G.boostLeft(state, now()) / (G.BOOST_TIME / G.BOOST_LIGHTS));
-  $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('');   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還能快孵幾顆
+  $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('');   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還剩幾個 10 分鐘（12-17 改註解，原本寫成「還能快孵幾顆」）
   $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
   $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
   renderGenes();
@@ -1118,7 +1118,7 @@ $('labGo').onclick = async () => {
     const { bird } = r; lastHatch = bird; const sp = G.SPECIES[bird.species], rar = G.colorRarity(bird.species, bird.colors);
     $('hatchName').textContent = sp.name;
     $('hatchColor').textContent = G.colorName(bird.species, bird.colors);
-    $('hatchTags').innerHTML = `<span class="tag">${STARS(sp)}</span><span class="tag${rar !== '常見' ? ' rare' : ''}">花色${rar}</span>${G.researchOf(state, bird.species) >= 2 ? `<span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>` : ''}`;   // 圖鑑研究到第 2 階才知道喜歡什麼（12-14 手機：圖鑑藏著、這裡卻寫出來）
+    $('hatchTags').innerHTML = `<span class="tag">${STARS(sp)}</span><span class="tag${rar !== '常見' ? ' rare' : ''}">花色${rar}</span>${state.favFound[bird.species] ? `<span class="tag">喜歡：${G.FURNITURE[sp.favFurniture].name}</span>` : ''}`;   // 跟圖鑑一樣：放上去冒過愛心才知道喜歡什麼（12-17 修：原本研究 2 隻就寫，會說出圖鑑還藏著的答案）
     // 鳥的圖先畫好再一起打開，不會先看到空的卡片（手機上換色要一兩秒）
     const stage = $('hatchStage'); stage.innerHTML = '';
     $('labGo').disabled = true; $('labGo').textContent = '破殼中⋯';
@@ -1625,7 +1625,7 @@ function openDexFurn(id) {
   const f = G.FURNITURE[id], left = furnIcons(id);
   openDex('FURNITURE', f.name, `<div class="big" style="align-items:center">${corners(left, [ico(ICO.date(fmtDate(state.seenFurniture[id])), '第一次擺：' + fmtFull(state.seenFurniture[id]), 'date')])}${thumbOf(id, 150)}</div>
     <p>${f.intro}</p>
-    <div class="row"><h4>喜歡它的鳥</h4><div class="chips">${Object.entries(G.SPECIES).filter(([s, v]) => v.favFurniture === id && G.researchOf(state, s) >= 2).map(([, v]) => `<span class="tag">${v.short}</span>`).join('') || '<span class="none">還不知道</span>'}</div></div>`);
+    <div class="row"><h4>喜歡它的鳥</h4><div class="chips">${Object.entries(G.SPECIES).filter(([s, v]) => v.favFurniture === id && state.favFound[s]).map(([, v]) => `<span class="tag">${v.short}</span>`).join('') || '<span class="none">還不知道</span>'}</div></div>`);
 }
 
 // ---------- 主迴圈：每秒把時間補到現在 ----------
@@ -2043,7 +2043,7 @@ function goOut() {
   }
 }
 // 叢林星畫面：修理太空站流程（需求 C2a）
-// ?fast＝時間縮成 1/30（溫溫第一次 4 分鐘 → 8 秒），測試時方便看完整流程
+// ?fast＝時間縮成 1/30（溫溫第一次 1 分鐘 → 2 秒），測試時方便看完整流程
 if (DEV && new URLSearchParams(location.search).has('fast')) for (const k of ['first', 'again', 'play', 'charge']) G.REPAIR_T[k] /= 30;   // 唱歌不縮，才看得到
 const SVGNS = 'http://www.w3.org/2000/svg';
 const pworld = document.querySelector('.pworld');
