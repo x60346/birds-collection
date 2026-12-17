@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217c';
-import { makeStory } from './story.js?v=20261217c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217c';
+import * as G from './core.js?v=20261217d';
+import { makeStory } from './story.js?v=20261217d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -989,7 +989,7 @@ function unplace(uid) {
   save(); renderFurniture(); renderDrops(); renderHud();
 }
 
-// ---------- 培育室：點基因放進上面兩格 → 融合 → 等蛋 → 孵化 ----------
+// ---------- 實驗室：點基因放進上面兩格 → 融合 → 等蛋 → 孵化 ----------
 // 基因膠囊的花紋和標籤圖示（樣子在 core.js GENES[id].look：顏色、花紋、圖示）。viewBox 40×80
 const PATTERN = {
   plain: '',
@@ -1010,7 +1010,7 @@ const EMBLEM = {
   diamond: '<path d="M0-5.5 5 0 0 5.5-5 0Z" fill="#8fdccb" stroke="#4a4a7a" stroke-width="1.2"/>',
 };
 let vialN = 0;
-// 冷凍基因膠囊（12-11 培育室改版）：透明外殼＋發光的基因核心＋兩端蓋子＋結霜。顏色、花紋、標籤圖示照舊（core.js GENES.look）
+// 冷凍基因膠囊（12-11 實驗室改版）：透明外殼＋發光的基因核心＋兩端蓋子＋結霜。顏色、花紋、標籤圖示照舊（core.js GENES.look）
 function vialSVG(geneId, w) {
   const L = (G.GENES[geneId] || {}).look || { c: '#ddd', pattern: 'plain', emblem: 'star' }, id = 'vc' + (++vialN);
   const ice = [[10, 18], [30, 62], [29, 16]].map(([x, y]) => `<path d="M${x} ${y - 3}v6M${x - 2.6} ${y - 1.5}l5.2 3M${x - 2.6} ${y + 1.5}l5.2-3" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".9"/>`).join('');
@@ -1028,7 +1028,7 @@ function vialSVG(geneId, w) {
 }
 const geneColor = id => ((G.GENES[id] || {}).look || {}).c || '#ddd';
 const lab = $('lab');
-let mix = [null, null], view = 'room';
+let mix = [null, null], view = 'room', labMode = 'hatch', studySel = 'rack';   // labMode：實驗室的培育／研究（12-17）
 function showView(v) {
   view = v; if (v === 'dex' || v === 'shop') freeAct(v);
   setArranging(false);
@@ -1042,7 +1042,7 @@ function showView(v) {
   labBadge();
 }
 $('navLab').onclick = () => showView('lab');
-// 12-16 使用者：培育機空著要提醒，不然會忘記孵蛋。蛋孵好＝「!」；空著、艙房還有位子＝「+」（在培育室裡就不用）
+// 12-16 使用者：培育機空著要提醒，不然會忘記孵蛋。蛋孵好＝「!」；空著、艙房還有位子＝「+」（在實驗室裡就不用）
 function labBadge() {
   const ready = G.eggReady(state, now()) || (!state.birds.length && !state.incubator);
   const empty = !ready && G.isOpen(state, 'lab') && !state.incubator && G.shipCount(state) < state.cabin && view !== 'lab';
@@ -1086,6 +1086,14 @@ function renderGenes() {
 function genesMore() { const b = $('genes'); b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
 $('genes').addEventListener('scroll', genesMore, { passive: true });
 function renderLab() {
+  $('labMode').hidden = !G.isOpen(state, 'roster');   // 12-17 研究：先跟船員名單一起開（第 2 隻鳥之後，三種泰拉星基因都有了）
+  if ($('labMode').hidden) labMode = 'hatch';
+  for (const b of $('labMode').children) b.classList.toggle('on', b.dataset.m === labMode);
+  lab.classList.toggle('res', labMode === 'study');
+  $('bankT').textContent = labMode === 'study' ? 'MATERIAL BANK' : 'CRYO GENE BANK';
+  $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
+  $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
+  if (labMode === 'study') return renderStudy();
   const t = now(), inc = state.incubator, ready = G.eggReady(state, t);
   lab.classList.toggle('has-egg', !!inc); lab.classList.toggle('egg-ready', ready);
   const [a, b] = inc ? [inc.a, inc.b] : mix;
@@ -1103,8 +1111,6 @@ function renderLab() {
   go.disabled = inc ? !ready : !(a && b);
   const lit = Math.ceil(G.boostLeft(state, now()) / (G.BOOST_TIME / G.BOOST_LIGHTS));
   $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('');   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還剩幾個 10 分鐘（12-17 改註解，原本寫成「還能快孵幾顆」）
-  $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
-  $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
   renderGenes();
 }
 for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };
@@ -1131,7 +1137,7 @@ $('labGo').onclick = async () => {
   if (!r.ok) { toast(r.reason); if (r.full) openRoster(); return; }
   mix = [null, null];
   if (r.fail) {
-    lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回培育室會再晃一次
+    lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回實驗室會再晃一次
     toast(r.feathers ? '沒有反應⋯得到 ' + r.feathers + ' 根羽毛' : '這個組合沒有反應');
   } else toast(r.boosted ? '開始孵蛋！培養液加速中' : '開始孵蛋！');
   save(); renderLab(); renderHud();
@@ -1204,6 +1210,19 @@ async function camOpen(b) {
     ['ai', '是我拍的，拍得不錯吧？\n是很珍貴的回憶喔！'], ['ai', '……稍微借你看一下。']]);
 }
 let bookTab = 'id';
+// 12-17 手冊「物資」（使用者）：手上所有東西照類別列出來（規劃看類別不看名字）。用不完的寫 ∞；還沒拿過的類別不出現
+const SEED_IC = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3c5 4 6 10 0 18C6 13 7 7 12 3Z" fill="#e8c98a" stroke="#6b4a3f" stroke-width="1.5"/><path d="M12 7v10" stroke="#b58a4a" stroke-width="1.3" stroke-linecap="round"/></svg>';
+function itemsHtml() {
+  const cell = (ic, name, n) => `<div class="gene${n === 0 ? ' out' : ''}"><span class="ic">${ic}</span>${name}<span class="n">${n === -1 ? '∞' : n}</span></div>`;   // 用完的變淡
+  const secs = [
+    ['基因', Object.keys(G.GENES).filter(k => k in state.genes).map(k => cell(vialSVG(k, 16), G.matName(k), state.genes[k]))],
+    ['食物', [cell(matIcon('seed'), G.matName('seed'), -1)]],
+    ['果實', G.isOpen(state, 'outdoor') || 'jungle' in state.goods ? [cell(matIcon('jungle'), G.matName('jungle'), state.goods.jungle || 0)] : []],
+    ['種子', state.seeds ? [cell(SEED_IC, '種子', state.seeds)] : []],
+    ['零件', Object.keys(G.PARTS).filter(id => rp().parts[id] && !rp().fixed[G.PARTS[id].fix]).map(id => cell(PART_ICON[id].replace('<svg', '<svg width="30" height="30"'), G.PARTS[id].name, 1))],
+  ].filter(([, a]) => a.length);
+  return '<div class="items">' + secs.map(([h, a]) => `<div class="gsec">${h}</div><div class="ggrid">${a.join('')}</div>`).join('') + '</div>';
+}
 const ID_PIC = '<img src="art/id-photo.webp" alt="">';   // 12-16 GPT 畫的證件照，臉自己加「資料毀壞」馬賽克（tools-art/id-glitch.cjs）
 function renderBook() {
   const n = notes(), ks = Object.keys(n);
@@ -1212,6 +1231,7 @@ function renderBook() {
   const cb = $('btabs').querySelector('[data-t="cam"]'), cl = state.story.camLog;
   cb.hidden = !cl && !camFind(); cb.classList.toggle('hide-tab', !cl); cb.innerHTML = cl ? '航行紀錄' : MOS(3);
   if (bookTab === 'cam' && cl) { $('bookBody').innerHTML = CAM_LOG.map((x, i) => `<button class="cam-item" data-i="${i}"><span class="cam-shot"><img src="${x.s}" alt="">${camHud(x)}</span><span class="cam-cap">${x.at}<small>${x.tm}</small></span></button>`).join(''); return; }
+  if (bookTab === 'items') { $('bookBody').innerHTML = itemsHtml(); return; }
   $('bookBody').innerHTML = bookTab === 'id'
     ? `<div class="idcard"><div class="id-pic">${ID_PIC}</div><p class="id-no">ID ${MOS(3)}-0${MOS(1)}7 · CREW</p><dl><dt>名字</dt><dd class="bad">${MOS(3)}</dd><dt>職業</dt><dd>科學家</dd><dt>所屬</dt><dd class="bad">${MOS(4)}計畫</dd><dt>冷凍時間</dt><dd class="bad">讀取失敗</dd></dl></div>`
     : ks.slice().reverse().map(k => { const x = NOTES[k]; return `<div class="log-item${n[k] ? '' : ' new'}"><span class="log-ic">${x.ic === 'battery' ? PART_ICON.battery : LOG_IC[x.ic]}</span><div><b>${x.t}</b><p>${x.d()}</p><small>${x.at}</small></div></div>`; }).join('');
@@ -1284,7 +1304,7 @@ function renderCrewList() {
   $('rosterN').textContent = rosterTab === 'ship' ? G.shipCount(state) + ' / ' + state.cabin : G.stationCount(state) + ' / ' + G.STATION_CAP;
   crewList = [...state.birds].reverse().filter(b => onShip(b) === (rosterTab === 'ship'));          // 新孵的在前面
   const grid = $('rgrid'); grid.innerHTML = '';
-  if (!crewList.length) { grid.innerHTML = '<div class="dempty">' + (!state.birds.length ? '去培育室孵第一隻鳥鳥吧' : rosterTab === 'ship' ? '鳥鳥都在太空站' : '太空站還沒有鳥鳥') + '</div>'; return; }
+  if (!crewList.length) { grid.innerHTML = '<div class="dempty">' + (!state.birds.length ? '去實驗室孵第一隻鳥鳥吧' : rosterTab === 'ship' ? '鳥鳥都在太空站' : '太空站還沒有鳥鳥') + '</div>'; return; }
   const busy = new Set(state.visitors.map(v => v.birdUid));
   crewList.forEach((b, i) => {
     const card = document.createElement('button'); card.className = 'rcard';
@@ -1564,7 +1584,7 @@ const redact = (lv, need, html) => lv >= need ? html : mosaic(html.replace(/<[^>
 const favChips = (id, lv) => (state.favFound[id] ? `<span class="tag">${G.FURNITURE[G.SPECIES[id].favFurniture].name}</span>` : mosaic(G.FURNITURE[G.SPECIES[id].favFurniture].name.length)) + redact(lv, 2, `<span class="tag">${G.FOODS[G.SPECIES[id].favFood].name}</span>`);
 // 12-16 使用者：簡介最後一句也蓋起來，孵到第 2 隻解開
 const introOf = (sp, lv) => { const s = sp.intro.split(/(?<=[。！？])/).filter(Boolean); return s.length < 2 ? sp.intro : s.slice(0, -1).join('') + redact(lv, 2, s.at(-1)); };
-const researchNote = lv => lv >= G.RESEARCH_FULL ? '' : `<p class="research">研究資料 ${lv}/${G.RESEARCH_FULL}・再孵 ${G.RESEARCH_FULL - lv} 隻，解開更多資料</p>`;
+const researchNote = lv => lv >= G.RESEARCH_FULL ? '' : `<p class="research">觀察紀錄 ${lv}/${G.RESEARCH_FULL}・再孵 ${G.RESEARCH_FULL - lv} 隻，解開更多資料</p>`;
 function openDexBird(id) {
   const sp = G.SPECIES[id], colors = state.seenColors[id] || {}, lv = G.researchOf(state, id);
   const recs = Object.entries(state.recipes).filter(([, v]) => v === id).map(([k]) => k.split('+'));
@@ -1663,6 +1683,10 @@ function holoOf(key) {
   if (key === 'rack') return '<div class="holo box" style="width:110px;height:84px;border-radius:14px"></div>';
   return `<div class="holo" style="width:120px;height:138px;--src:url('${new URL(ART[key].src, location.href).href}')"><img class="trace" src="${ART[key].src}" alt=""></div>`;   // trace＝原圖染成單色，看得到細節
 }
+// 12-17 使用者：能研究的家具，設計室寫「待研究」，按鈕直接去實驗室研究（研究機空著就幫它選好這件；正在研究別的就看正在研究的）
+const shopStudy = id => G.STUDY[id] && G.isOpen(state, 'roster') ? G.studyStatus(state, id) : null;   // 還沒開研究＝null
+const STUDY_TAG = { open: '待研究', busy: '研究中' };
+function goStudy(id) { labMode = 'study'; studySel = state.study.cur ? state.study.cur.id : id; armed = null; showView('lab'); }
 function renderShop() {
   $('partTab').hidden = !G.repairState(state).scanned;
   for (const b of document.querySelectorAll('.stabs button')) b.classList.toggle('on', b.dataset.stab === shopTab);
@@ -1672,11 +1696,118 @@ function renderShop() {
   const price = p => `<span class="price">${FEATHER(13).replace('#fff', 'var(--mint-dd)')}${p}</span>`;
   if (shopTab === 'furn') for (const [n, id] of Object.keys(G.FURNITURE).entries()) {
     const f = G.FURNITURE[id];
-    card(id, ready(id) ? '' : 'soon', fileNo(n + 1) + (ready(id) ? `<div class="pic">${thumbOf(id, 54)}</div>${price(f.price)}` : `<div class="pic">${f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR}</div><span class="price">未取得</span>`));
+    card(id, ready(id) ? '' : 'soon', fileNo(n + 1) + (ready(id) ? `<div class="pic">${thumbOf(id, 54)}</div>${price(f.price)}` : `<div class="pic">${f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR}</div><span class="price">${STUDY_TAG[shopStudy(id)] || '未取得'}</span>`));
   }
   if (shopTab === 'part') for (const [n, id] of Object.keys(G.PARTS).entries()) { const p = G.PARTS[id], got = rp().parts[id] || rp().fixed[p.fix]; card(id, '', fileNo(n + 1) + `<div class="pic">${PART_ICON[id].replace('<svg', '<svg width="46" height="46"')}</div>${got ? '<span class="price">有了</span>' : price(p.price)}`); }
   if (shopTab === 'cabin') { const p = G.cabinPrice(state); card('cabin', '', fileNo(1) + `<div class="pic">${CABIN_ICON(46)}</div>${p !== null ? price(p) : '<span class="price">最大了</span>'}`); }
   renderPad();
+}
+// ---------- 12-17 研究（實驗室的「研究」模式）：選一件家具（目標）→ 從下面材料庫點材料放進四格（基因、食物，最多 4 份）→ 研究 ----------
+// 資料修復機：光柱裡浮著損毀的設計圖（家具黑影），底座螢幕寫答案要幾份（黑影：試管形＝基因、圓形＝食物）；
+// 失敗時放對的那種在螢幕上亮一下、之後一直顯示真的圖示；研究中從下往上一點一點上色。完成後到設計室列印
+const STUDY_LABEL = { none: '沒有資料', open: '資料損毀', busy: '研究中', done: '完成' };
+const STUDY_IDS = Object.keys(G.STUDY);
+let studyMix = [], studyLit = [], studyOn = null, studyShake = false;
+for (const b of $('labMode').children) b.onclick = () => { labMode = b.dataset.m; armed = null; renderLab(); };
+const SIL = k => G.matKind(k) === 'gene'
+  ? '<svg width="15" height="30" viewBox="0 0 40 80"><rect x="7" y="4" width="26" height="72" rx="13" fill="#e4fbf6" opacity=".35"/></svg>'
+  : '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e4fbf6" opacity=".35"/></svg>';
+function matIcon(k, big) {
+  if (G.matKind(k) === 'gene') return vialSVG(k, big ? 18 : 15);
+  const w = big ? 30 : 24;
+  if (k === 'seed') return `<svg width="${w}" height="${w}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f4d9a8" stroke="#6b4a3f" stroke-width="1.6"/><circle cx="9" cy="9" r="2.4" fill="#fff" opacity=".8"/><circle cx="14.5" cy="13.5" r="1.2" fill="#c99a5a"/><circle cx="10" cy="15" r="1" fill="#c99a5a"/></svg>`;   // 滋養丸
+  return `<svg width="${w}" height="${w}" viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>`;
+}
+const studyUsed = k => studyMix.filter(x => x === k).length;
+const matLeft = k => { const have = G.matCount(state, k); return have === -1 ? -1 : Math.max(0, have - studyUsed(k)); };
+// 點材料庫的材料：放進下一個空格
+function studyTry(k) {
+  const st = G.studyStatus(state, studySel);
+  if (st === 'none') { toast('這件還沒有資料'); return; }
+  if (st === 'done') { toast('這張設計圖已經研究好了'); return; }
+  if (state.study.cur) { toast('研究機使用中'); return; }
+  if (matLeft(k) === 0) { toast(G.matName(k) + '用完了'); return; }
+  if (studyMix.length >= G.STUDY_SLOTS) { toast('格子滿了，點格子拿出來'); return; }
+  studyMix.push(k); armed = null; renderStudy();
+}
+// 材料庫（研究模式）：基因照來源分段（跟培育一樣），後面是食物、果實；數字＝還剩幾份（放進格子的扣掉）
+function renderMatBank() {
+  const box = $('genes'), secs = new Map(), add = (sec, k) => { if (!secs.has(sec)) secs.set(sec, []); secs.get(sec).push(k); };
+  for (const [id, g] of Object.entries(G.GENES)) { const n = state.genes[id]; if (n === -1 || n > 0) add(g.from || '泰拉星', id); }
+  add('食物', 'seed');
+  if ((state.goods.jungle || 0) > 0) add('果實', 'jungle');
+  const list = [...secs].map(([sec, ks]) => [sec, ks.map(k => [k, matLeft(k)])]);
+  const sig = 'study' + JSON.stringify(list); if (box.dataset.sig === sig) { genesMore(); return; }
+  box.dataset.sig = sig; const top = box.scrollTop;
+  box.innerHTML = list.map(([sec, ks]) => `<div class="gsec">${sec}</div><div class="ggrid">${ks.map(([k, n]) =>
+    `<button class="gene${n === 0 ? ' out' : ''}" data-k="${k}">${G.matKind(k) === 'gene' ? vialSVG(k, 22) : matIcon(k, true)}${G.matName(k)}<span class="n">${n === -1 ? '∞' : '×' + n}</span></button>`).join('')}</div>`).join('');
+  for (const b of box.querySelectorAll('.gene')) b.onclick = () => studyTry(b.dataset.k);
+  box.scrollTop = top; genesMore();
+}
+// 換目標：名牌（跳窗，照狀態分段）或左右箭頭
+const studyCell = k => { const s = G.studyStatus(state, k);
+  return `<button class="gene scell${k === studySel ? ' on' : ''}" data-k="${k}"><span class="pic">${s === 'none' ? '<span class="st-unk">？</span>' : `<span class="${s === 'done' || s === 'busy' ? '' : 'sil'}">${thumbOf(k, 40)}</span>`}</span><small>${STUDY_LABEL[s]}</small></button>`; };
+function openTargets() {
+  const groups = [['可以研究', ['open', 'busy']], ['研究完畢', ['done']], ['還沒有資料', ['none']]]
+    .map(([h, sts]) => [h, STUDY_IDS.filter(k => sts.includes(G.studyStatus(state, k)))]).filter(([, ks]) => ks.length);
+  $('tgtList').innerHTML = groups.map(([h, ks]) => `<div class="gsec">${h}</div><div class="ggrid">${ks.map(studyCell).join('')}</div>`).join('');
+  for (const b of $('tgtList').querySelectorAll('.scell')) b.onclick = () => { studySel = b.dataset.k; armed = null; $('tgtPick').hidden = true; renderStudy(); };
+  $('tgtPick').hidden = false;
+}
+$('rmPlate').onclick = openTargets;
+$('tgtClose').onclick = () => { $('tgtPick').hidden = true; };
+$('tgtPick').onclick = e => { if (e.target === $('tgtPick')) $('tgtPick').hidden = true; };   // 點外面也關
+for (const [id, d] of [['rmPrev', -1], ['rmNext', 1]]) $(id).onclick = () => { studySel = STUDY_IDS[(STUDY_IDS.indexOf(studySel) + d + STUDY_IDS.length) % STUDY_IDS.length]; armed = null; renderStudy(); };
+function renderStudy() {
+  const id = studySel, st = G.studyStatus(state, id), S = G.STUDY[id], f = G.FURNITURE[id], go = $('studyGo');
+  if (studyOn !== id) { studyOn = id; studyMix = []; studyLit = []; }
+  const known = state.study.known[id] || {}, lit = st === 'done' || st === 'busy';
+  const total = Object.values(S.need).reduce((a, n) => a + n, 0), key = 's:' + id;
+  // 名牌：名字（還沒修好＝資料損毀）＋提示
+  const hint = st === 'open' ? G.studyHint(id) : '';
+  $('rmPlate').innerHTML = (st === 'none' ? '？？？' : lit ? f.name : '資料損毀') + (hint ? `<small>${hint}</small>` : '');
+  // 光柱裡的設計圖：沒有資料＝NO DATA；損毀＝剪影（閃雜訊）；研究中＝從下往上上色；完成＝全彩
+  const left = st === 'busy' ? Math.max(0, state.study.cur.until - now()) : 0;
+  const p = st === 'busy' ? Math.min(1, 1 - left / S.time) : st === 'done' ? 1 : 0;
+  $('rmach').style.setProperty('--p', p);
+  const holo = $('rmHolo'), pic = thumbOf(id, 118), hsig = id + st;
+  if (holo.dataset.sig !== hsig) {
+    holo.dataset.sig = hsig;
+    holo.innerHTML = st === 'none' ? '<div class="rm-nodata">NO DATA</div>' : st === 'done' ? `<div class="rm-col">${pic}</div>`
+      : `<div class="rm-sil">${pic}</div>` + (st === 'busy' ? `<div class="rm-col part">${pic}</div>` : '');
+  }
+  if (studyShake) { studyShake = false; holo.classList.remove('fail'); void holo.offsetWidth; holo.classList.add('fail'); }
+  $('rmScan').hidden = st !== 'busy';
+  // 底座螢幕：答案要幾份（猜對過的顯示真的圖示）／研究倒數
+  const kindOrder = k => G.matKind(k) === 'gene' ? 0 : 1;
+  $('rmScreen').innerHTML = st === 'none' ? '還沒有資料'
+    : st === 'busy' ? `<div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div>${fmtClock(left)}`
+    : Object.entries(S.need).sort(([a], [b]) => kindOrder(a) - kindOrder(b))
+      .map(([k, n]) => `<span class="rm-mat${studyLit.includes(k) ? ' lit' : ''}">${known[k] || lit ? matIcon(k) : SIL(k)}×${n}</span>`).join('＋');
+  studyLit = [];   // 亮一次就好（之後再畫不重亮）
+  // 四個注入格：點放了東西的格子＝拿出來
+  $('rmix').innerHTML = Array.from({ length: G.STUDY_SLOTS }, (_, i) => `<button class="gslot" data-i="${i}" aria-label="材料 ${i + 1}">${studyMix[i] ? `<span class="chip">${matIcon(studyMix[i])}${G.matName(studyMix[i])}</span>` : ''}</button>`).join('');
+  for (const b of $('rmix').children) b.onclick = () => { if (studyMix[+b.dataset.i]) { studyMix.splice(+b.dataset.i, 1); armed = null; renderStudy(); } };
+  lab.classList.toggle('armed', st === 'open' && !state.study.cur && studyMix.length === total);   // 份數對了：管線流光
+  renderMatBank();
+  // 大按鈕：研究（按兩下確認，跟列印一樣）／研究中／去列印
+  go.classList.toggle('ready', armed === key || st === 'done');
+  go.textContent = st === 'none' ? '沒有資料' : st === 'done' ? '去列印' : st === 'busy' ? '研究中' : state.study.cur ? '研究機使用中' : armed === key ? '確定研究？' : '研究';
+  go.disabled = st === 'none' || st === 'busy' || (st === 'open' && (!!state.study.cur || studyMix.length !== total));
+  go.onclick = () => {
+    if (st === 'done') { shopTab = 'furn'; shopSel.furn = id; showView('shop'); return; }
+    if (armed !== key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; if (view === 'lab' && labMode === 'study') renderStudy(); }, 3000); renderStudy(); return; }
+    armed = null;
+    const r = G.startStudy(state, id, studyMix, now());
+    if (!r.ok) { toast(r.reason); return; }
+    if (r.fail) {
+      studyLit = r.lit; studyShake = true;
+      toast((r.lit.length ? '沒成功……不過' + r.lit.map(G.matName).join('、') + '對了' : '沒成功，換別的材料試試') + (r.feathers ? `（羽毛 +${r.feathers}）` : ''));
+      const keep = []; for (const k of studyMix) { const have = G.matCount(state, k); if (have === -1 || keep.filter(x => x === k).length < have) keep.push(k); }
+      studyMix = keep;   // 材料扣掉了；還有的留在格子裡，方便換一種再試
+    } else { studyLit = []; studyMix = []; toast('開始研究' + f.name); }
+    save(); renderHud(); renderStudy();
+  };
 }
 // 列印機：平常顯示設計稿投影；印好的那件顯示實物（換別張設計稿又回到投影）
 let printing = false, printed = null;
@@ -1691,10 +1822,12 @@ function renderPad() {
     real = ready(key) ? thumbOf(key, 120) : '';
     left = furnIcons(key);
     if (ready(key)) right = [ico(ICO.bag(own), `有 ${own} 件，房間擺了 ${out} 件`)];
-    $('padName').textContent = ready(key) ? f.name : '設計稿未取得';
-    $('padOwn').textContent = ready(key) ? f.intro : '到星球或廢棄太空站找找看';
+    const sst = ready(key) ? null : shopStudy(key);
+    $('padName').textContent = ready(key) ? f.name : '設計稿' + (STUDY_TAG[sst] || '未取得');
+    $('padOwn').textContent = ready(key) ? f.intro : sst === 'busy' ? '實驗室正在研究這張設計圖' : sst === 'open' ? '到實驗室研究出設計圖' : sst === 'none' ? '先出去叢林星看看，才有研究資料' : '到星球或廢棄太空站找找看';
     $('padDwg').textContent = 'DWG-' + String(Object.keys(G.FURNITURE).indexOf(key) + 1).padStart(3, '0') + ' · SCALE 1:1';
     if (ready(key)) buy.append(buyBtn('f:' + key, f.price, print(() => { const r = G.buyFurniture(state, key, now()); if (r.ok) toast('印好了' + f.name + (G.outdoorOk(state, key) && G.isOpen(state, 'out') ? '，可以擺房間，也可以放星球空地' : '，到房間按「擺設」放')); return r; })));
+    else if (sst === 'open' || sst === 'busy') { const go = document.createElement('button'); go.className = 'buy'; go.textContent = sst === 'busy' ? '去看研究' : '去研究'; go.onclick = () => goStudy(key); buy.append(go); }
   } else if (shopTab === 'part') {
     const p = G.PARTS[key], got = rp().parts[key] || rp().fixed[p.fix];
     real = PART_ICON[key].replace('<svg', '<svg width="104" height="104"');
@@ -1730,6 +1863,9 @@ function renderPad() {
 function tick(first) {
   const before = new Set(state.visitors.map(v => v.uid));
   G.simulate(state, now());
+  const studied = G.studyUpdate(state, now());   // 12-17 研究室：時間到拿到設計圖
+  if (studied) { toast(G.FURNITURE[studied].name + '的設計圖研究好了！'); if (view === 'lab') renderLab(); if (view === 'shop') renderShop(); }
+  else if (view === 'lab' && labMode === 'study' && state.study.cur && studySel === state.study.cur.id) renderStudy();   // 倒數
   const fresh = state.visitors.filter(v => !before.has(v.uid));
   if (!first && fresh.length) toast(G.SPECIES[fresh[0].species].name + ' 出來玩了！');
   syncBirds(!first);
@@ -2492,7 +2628,7 @@ function renderPlanet() {
     const [x, y] = SLOT_XY[d.slot], g = svgEl('g', { class: 'p-drop', 'data-k': k, transform: `translate(${x + 80 + nth * 46} ${y - 22})`, role: 'button' });   // 放在家具右邊的地上（家具頂上常有鳥坐著）
     g.innerHTML = `<circle r="25" fill="rgba(255,255,255,.92)" stroke="#7ff0dc" stroke-width="3"/><circle r="30" fill="none" stroke="#7ff0dc" stroke-width="2" opacity=".45"/>${d.kind === 'gene' ? '<g transform="translate(-17 -34)">' + vialSVG('warm', 34) + '</g>' : '<g transform="translate(-17 -17)">' + (d.kind === 'battery' ? PART_ICON.battery : d.kind === 'goods' ? '<svg viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>' : '<svg viewBox="0 0 40 40"><use href="#feather" width="40" height="40" fill="#b98ad8"/></svg>').replace('<svg', '<svg width="34" height="34"') + '</g>'}`;
     g.onclick = e => { e.stopPropagation(); const res = G.collectPlanetDrop(state, k); if (!res.ok) return; save(); renderPlanet();
-      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回培育室試試看' : res.kind === 'battery' ? '溫溫把藏起來的主電池送給你了！' : res.kind === 'goods' ? '收了 ' + res.n + ' 個' + G.goodsName() : '撿到 ' + res.n + ' 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
+      toast(res.kind === 'gene' ? '得到星球的基因「暖芽」！回實驗室試試看' : res.kind === 'battery' ? '溫溫把藏起來的主電池送給你了！' : res.kind === 'goods' ? '收了 ' + res.n + ' 個' + G.goodsName() : '撿到 ' + res.n + ' 根羽毛'); renderHud(); if (pcard === 'station') stationCard(); };
     pLayer.append(g);
   });
 }
@@ -2536,7 +2672,7 @@ renderDock();
 // 還沒輪到的系統不開放：選單格子暗著不能點、房間的按鈕不出現（state.open）
 function applyGates() {
   const o = k => G.isOpen(state, k), gate = (el, k) => el && el.classList.toggle('gated', !o(k));
-  phone.classList.toggle('no-nav', !o('lab'));   // 走到培育室之前，底下選單整條不出現
+  phone.classList.toggle('no-nav', !o('lab'));   // 走到實驗室之前，底下選單整條不出現
   for (const [id, k] of [['navLab', 'lab'], ['navDex', 'dex'], ['navShop', 'shop'], ['navBridge', 'bridge']]) { $(id).disabled = !o(k); $(id).closest('.bay').classList.toggle('dark', !o(k)); }
   gate(document.querySelector('.top .pill'), 'feathers');
   gate(document.querySelector('.top .plus'), 'cabin');   // 取得羽毛：先不開
@@ -2627,7 +2763,7 @@ async function stMeet() {
   await ST.talk([['me', '「船長」？'], ['ai', '我看看，心跳正常、體溫有點低、袖口有冰塊。'], ['ai', '正常退冰狀態，不要緊。\n你記得自己是誰嗎？'], ['me', '當然，我是……'], ['me', '我是誰？'], ['ai', '補充資料：失憶狀態。'], ['me', '那你又是誰？'], ['ai', '我是雨燕號太空艦的主電腦，簡單說，就是 AI。'], ['me', '所以我在太空船上……我為什麼會在船上？'], ['ai', '這個嘛，船員資料只剩一行：「職業：科學家」。其他的都損毀了。'], ['me', '呃。'], ['ai', '沒關係，我們正在宇宙漂流，時間多的是。相信你會在結束漂流前想起來！'], ['me', '這句話一點都沒有安慰到我。']]);
   setStep('lonely');
 }
-// 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去培育室
+// 第 3 段：孤單，主角低頭 → 光點變成像素小鳥，停到肩膀上蹭蹭 → 想摸摸牠，手指穿過去 → AI 帶主角去實驗室
 async function stLonely() {
   // 12-15 使用者：從上一段接著來時光點已經在畫面上，不要重新定位（會看起來跳一下）；只有重新整理後從這段開始才把它放到畫面中間
   const resumed = !aiShown;
@@ -2665,14 +2801,14 @@ function popAt(cls, text, x, y, ms) {
   const half = p.offsetWidth / 2 + 8; p.style.left = Math.min(390 - half, Math.max(half, (x - P.left) / k)) + 'px';   // 靠邊的東西：字不要超出畫面
   setTimeout(() => p.remove(), ms);
 }
-// 第 4 段：AI 帶路到培育室，示意翻倉庫 → 找到翠羽
+// 第 4 段：AI 帶路到實驗室，示意翻倉庫 → 找到翠羽
 async function stLab() {
   await ST.black(true, 700);
   phone.classList.remove('st-down', 'st-dark');
   HB.x = SILL.x; HB.y = SILL.y; HB.mode = 'perch';
   openSys('lab'); showView('lab');
   await ST.black(false, 900);
-  await ST.talk([['ai', '到了，這裡是培育室。'], ['ai', '鏘鏘！不管放進什麼基因，都只會孵出鳥類的神奇機器！'], ['ai', '（……廣義上的鳥類。）'], ['me', '那個「廣義」和括號是什麼意思？！'], ['ai', '(^_<)'], ['ai', '基因倉庫的紀錄是空的，不過櫃子裡還沒找過。我們翻翻看？']]);
+  await ST.talk([['ai', '到了，這裡是實驗室。'], ['ai', '鏘鏘！不管放進什麼基因，都只會孵出鳥類的神奇機器！'], ['ai', '（……廣義上的鳥類。）'], ['me', '那個「廣義」和括號是什麼意思？！'], ['ai', '(^_<)'], ['ai', '基因倉庫的紀錄是空的，不過櫃子裡還沒找過。我們翻翻看？']]);
   if (!state.genes.green) {
     const bank = document.querySelector('.bank'); let n = 0;
     const stop = ST.coach(bank, '翻翻看倉庫（點幾下）');
@@ -2803,7 +2939,7 @@ async function stVisit() {
   }
   setStep('second');
 }
-// 第 5 段（續）：放好家具後，再去培育室孵第 2 隻（12-14 使用者：教學不要斷掉）。這次基因自己選，孵比較久 → 趁等的時候逛逛
+// 第 5 段（續）：放好家具後，再去實驗室孵第 2 隻（12-14 使用者：教學不要斷掉）。這次基因自己選，孵比較久 → 趁等的時候逛逛
 // 12-16 使用者：初期孵得快要有理由 → 培育機裡剩下的高濃度培養液（頂端的黃燈）
 // 12-16 使用者：AI 是跟主角聊天，不是對玩家講規則 → 不講幾格、幾分鐘
 const BOOST_TALK = [['me', '咦，培育機上面亮著一排黃燈。'], ['ai', '那是剩下的高濃度培養液！可以讓培育的速度加快。'], ['ai', '趁燈還亮著，多試試不同基因組合吧！']];
@@ -2819,7 +2955,7 @@ async function stSecond() {
       tb.el.classList.toggle('face-r'); await ST.wait(1800); tb.el.classList.toggle('face-r'); await ST.wait(600);
     }
     await ST.talk([['me', '……牠在等誰回牠嗎？'], ['ai', '不知道耶。'], ['ai', '……要不要幫牠找個伴？'], ['me', '好啊，再孵一隻吧。']]);
-    await ST.guide($('navLab'), '去培育室', () => view === 'lab');
+    await ST.guide($('navLab'), '去實驗室', () => view === 'lab');
     if (!state.genes.crest) {
       state.genes.crest = -1; state.genes.peach = -1; save(); renderLab();
       await ST.talk([['ai', '而且倉庫我掃描了一遍，深處又找到兩種基因，「冠羽」和「蜜桃」。厲害吧？'], ['ai', '資料上說，兩管「冠羽」會孵出很會吹口哨的鳥。我好想聽聽看。'], ['me', '你是自己想聽才推薦的吧。'], ['ai', '……本機是根據資料提出建議的。'], ['ai', '（好啦，我真的很想聽。）'], ['me', '好好好，冠羽、冠羽。']]);
@@ -2827,7 +2963,7 @@ async function stSecond() {
     // 12-15 第三版：這一隻固定是玄鳳（之後要請牠唱歌引溫溫）。只圈冠羽，放錯就清掉重來
     const crest = () => [...$('genes').querySelectorAll('.gene')].find(b => b.textContent.includes(G.GENES.crest.name));
     while (!state.incubator) {
-      if (view !== 'lab') await ST.guide($('navLab'), '去培育室', () => view === 'lab');
+      if (view !== 'lab') await ST.guide($('navLab'), '去實驗室', () => view === 'lab');
       if (!(mix[0] === 'crest' && mix[1] === 'crest')) { mix[0] = mix[1] = null; renderLab(); await ST.guide(crest, '點兩下冠羽', () => (mix[0] === 'crest' && mix[1] === 'crest') || view !== 'lab'); }
       if (mix[0] === 'crest' && mix[1] === 'crest') await ST.guide($('labGo'), '按「融合」', () => state.incubator || view !== 'lab' || !(mix[0] === 'crest' && mix[1] === 'crest'));
     }
@@ -3051,7 +3187,7 @@ function repairNudge() {
   if (!f.stand && !R.parts.stand && !R.fixed.panel && state.feathers >= G.PARTS.stand.price && calm) return once('stand', [['ai', '羽毛夠了！可以先印太陽能板的支架囉。設計圖我放在設計室的「特殊」裡。']]);
   if (!f.glass && R.fixed.panel && !R.parts.glass && !R.fixed.dome && state.feathers >= G.PARTS.glass.price && calm) return once('glass', [['ai', '羽毛也夠印圓頂的玻璃片了！']]);
   if (!f.battery && (R.parts.battery || R.fixed.battery)) return once('battery', [['me', '謝謝你，溫溫。']]);
-  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了！太陽能板開始充電囉。'], ['ai', '趁它在充電，要不要回培育室試試暖芽？說不定會孵出新的鳥。']]);
+  if (!f.charge && lv != null && lv < 1 && view === 'planet') return once('charge', [['ai', '三個地方都修好了！太陽能板開始充電囉。'], ['ai', '趁它在充電，要不要回實驗室試試暖芽？說不定會孵出新的鳥。']]);
   if (!f.power && lv === 1 && view === 'planet') { state.story.named = 1; renderDock(); renderPlanet();
     const lines = [['ai', '成功了！這裡不再是廢棄太空站了。'], ['ai', '資料庫也連上了……找到了，這顆星球叫做「叢林星」。'], ['me', '叢林星……很適合呢。'],
       // 12-16 使用者：日誌卡上看到「溫溫」時不懂為什麼（stWindow），溫泉變熱了才懂；AI 順便吐槽主角的取名品味

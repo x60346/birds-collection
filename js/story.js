@@ -48,7 +48,7 @@ export function makeStory(phone, { avatar }) {
   }
   // 指引圈：圈住要點的東西，旁邊一句話。目標會動（捲動、換畫面）就跟著。回傳 stop()
   // lock＝只能點圈起來的地方（12-14 使用者：教學時玩家會到處亂按，跑到奇怪的地方）；四塊透明板擋住圈外。目標看不到時不擋，免得卡死
-  // showRing＝false：不畫圈（例如整個培育室都能點，只擋住別的地方）
+  // showRing＝false：不畫圈（例如整個實驗室都能點，只擋住別的地方）
   function coach(target, text, place = 'above', lock = true, showRing = true) {
     const ring = document.createElement('div'); ring.className = 'st-ring';
     const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;

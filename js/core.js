@@ -21,7 +21,7 @@ export const RULES = {   // 來訪、停留的數字現在只給星球戶外用�
 };
 
 export const FOODS = {
-  seed:   { name: '基本飼料', lasts: 6 * HOUR, good: false, price: 0 },
+  seed:   { name: '滋養丸', lasts: 6 * HOUR, good: false, price: 0 },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
   millet: { name: '小米穗', lasts: 12 * HOUR, good: true, price: 15 },   // 價錢先抓大概（數值規劃.md），試玩再調
 };
 
@@ -104,7 +104,7 @@ export const SPECIES = {
   sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', favFood: 'millet', hatch: 2 * HOUR },
 };
 
-// ---------- 培育室（需求 H1～H5） ----------
+// ---------- 實驗室（需求 H1～H5） ----------
 // 基因用「特徵」命名，不直接叫鳥名（使用者 12-10：好擴充、有驚喜）。
 // look＝冷凍膠囊的樣子：顏色 c、花紋 pattern、標籤圖示 emblem；
 // 顏色不夠用時靠花紋、圖示組合區分（6×8 種以上）。畫法在 main.js vialSVG
@@ -268,7 +268,7 @@ export function newSave(now, seed = Date.now()) {
     drops: [],
     seen: {},
     log: [],
-    genes: {},            // 劇情：培育室翻到翠羽，第一隻鳥孵出後再找到冠羽、蜜桃
+    genes: {},            // 劇情：實驗室翻到翠羽，第一隻鳥孵出後再找到冠羽、蜜桃
     incubator: null,      // { a, b, species, startAt, readyAt }
     birds: [],            // 宇宙艙的鸚鵡：{ uid, species, colors, bornAt }
     cabin: CABIN_START,   // 艙房名額
@@ -282,6 +282,7 @@ export function newSave(now, seed = Date.now()) {
     station: { stash: 0, acc: 0, lastAt: now, auto: false },
     pods: Array.from({ length: POD_START }, (_, i) => ({ id: i + 1, trip: null })),   // 12-15 運輸艙   // 第 10 段太空站：小機器人撿的羽毛（stash）、還沒滿一根的（acc）、自動寄回太空船（auto）。開放＝open.station
     favFound: {},         // 12-16 使用者：放到喜歡的家具、冒過愛心的品種 { 品種: 1 }（之後選位子卡片有愛心、圖鑑「喜歡」的家具解開）
+    study: { cur: null, known: {}, tried: {} },   // 12-17 研究室：cur＝正在研究 { id, until }；known＝每件家具亮起來的材料；tried＝失敗過的組合（羽毛只給一次）
     research: {},         // 圖鑑研究資料：每種鳥孵過幾隻 { 品種: 數量 }（12-14：孵越多，圖鑑的黑塊解開越多，RESEARCH_FULL 隻全開）
   };
 }
@@ -590,13 +591,14 @@ export function deserialize(text) {
     if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
   }
   if (!s.goods) s.goods = {};   // 12-15 星球特產
+  if (!s.study) s.study = { cur: null, known: {}, tried: {} };   // 12-17 研究室
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
   if (s.birds && s.cabin === undefined) { s.cabin = CABIN_START; s.departed = []; }
   // 12-10：還沒有星球前做過「送去星球」，改成送到鳥鳥樂園（需求 C2：沒有居住地不能送去星球）
   if (s.planetBirds) { s.departed = [...(s.departed || []), ...s.planetBirds.map(b => ({ ...b, way: 'park', at: b.sentAt }))]; delete s.planetBirds; }
-  // 12-10：加了培育室。舊存檔裡來過的鳥都算已經孵出來的（每種一隻，原色）；正在房間的鳥對到名單上
+  // 12-10：加了實驗室。舊存檔裡來過的鳥都算已經孵出來的（每種一隻，原色）；正在房間的鳥對到名單上
   if (!s.birds) {
     s.genes = { ...START_GENES }; s.incubator = null; s.birds = []; s.recipes = {}; s.cabin = CABIN_START; s.departed = [];
     const born = s.createdAt || 0;
@@ -853,6 +855,76 @@ export function placeFurniture(s, id, now, pos) {
 }
 
 // 商店（12-10）：買家具（放進背包，到房間「擺設」再放）、擴建艙房
+// ---------- 研究室（12-17 使用者定案，doc/系統/道具類別與研究室.md）----------
+// 用基因和食物研究出家具設計圖，再到設計室用羽毛印。規劃看「類別」不看名字：材料分基因、食物兩類。
+// need＝答案（材料 → 份數）；gate＝哪個開放後才有資料（沒寫＝一開始就有）；甜點家具上有葉子，算叢林星的家具（要暖芽，去過叢林星才有資料）
+export const STUDY = {
+  rack:    { need: { green: 2, peach: 1 }, time: 30 * MIN },
+  swing:   { need: { peach: 1, warm: 1 }, time: 60 * MIN, gate: 'out' },
+  ladder:  { need: { green: 2, warm: 1 }, time: 60 * MIN, gate: 'out' },
+  cupcake: { need: { crest: 1, warm: 1, seed: 1 }, time: 90 * MIN, gate: 'out' },
+  bath:    { need: { warm: 1, jungle: 2 }, time: 2 * HOUR, gate: 'out' },
+};
+export const STUDY_SLOTS = 4;
+// 食物類的材料：滋養丸用不完；叢林果＝果實（食物的一種），數量就是收進來的特產。小米穗沒有庫存（放盤子時才買），種植做好後再加
+export const STUDY_FOODS = ['seed', 'jungle'];
+export const matKind = k => GENES[k] ? 'gene' : 'food';
+export const matName = k => GENES[k] ? GENES[k].name : FOODS[k] ? FOODS[k].name : PLANETS[k] ? PLANETS[k].goods : k;
+export const matFrom = k => GENES[k] ? GENES[k].from : PLANETS[k] ? PLANETS[k].name : null;   // 沒有＝泰拉星／船上
+export function matCount(s, k) {   // -1＝用不完
+  if (GENES[k]) return s.genes[k] ?? 0;
+  if (k === 'seed') return -1;
+  return s.goods[k] || 0;
+}
+// 狀態：none 沒有資料／open 資料損毀（可以研究）／busy 研究中／done 研究完成
+export function studyStatus(s, id) {
+  if (hasBlueprint(s, id)) return 'done';
+  if (s.study.cur && s.study.cur.id === id) return 'busy';
+  const g = STUDY[id].gate;
+  return !g || isOpen(s, g) ? 'open' : 'none';
+}
+// 難的（3 種以上材料）才給提示：答案裡不是泰拉星的材料來自哪裡
+export function studyHint(id) {
+  const need = STUDY[id].need, keys = Object.keys(need);
+  if (keys.length < 3) return '';
+  const from = [...new Set(keys.map(matFrom).filter(Boolean))];
+  return from.map(p => '其中一種來自' + p).join('、');
+}
+// 研究時間到了 → 拿到設計圖。回傳研究完成的家具 id（沒有就 null）
+export function studyUpdate(s, now) {
+  const c = s.study.cur;
+  if (!c || now < c.until) return null;
+  s.blueprints[c.id] = 1; s.study.cur = null;
+  return c.id;
+}
+// mats＝放進去的材料（陣列，每格一份，最多 4 格）。失敗：扣材料，放對的那種在黑影上亮起來；同一組第一次失敗給一點羽毛
+export function startStudy(s, id, mats, now) {
+  studyUpdate(s, now);
+  if (!STUDY[id]) return { ok: false, reason: '沒有這件家具的資料' };
+  const st = studyStatus(s, id);
+  if (st === 'none') return { ok: false, reason: '還沒有資料' };
+  if (st === 'done') return { ok: false, reason: '已經研究完成了' };
+  if (s.study.cur) return { ok: false, reason: '研究機正在研究別的' };
+  if (!mats.length || mats.length > STUDY_SLOTS) return { ok: false, reason: '材料要放 1～' + STUDY_SLOTS + ' 份' };
+  const put = {};
+  for (const k of mats) put[k] = (put[k] || 0) + 1;
+  for (const [k, n] of Object.entries(put)) { const have = matCount(s, k); if (have !== -1 && have < n) return { ok: false, reason: matName(k) + '不夠' }; }
+  for (const [k, n] of Object.entries(put)) { if (GENES[k] && s.genes[k] > 0) s.genes[k] -= n; else if (!GENES[k] && matCount(s, k) > 0) s.goods[k] -= n; }   // 成功、失敗都扣（用不完的不扣）
+  const need = STUDY[id].need, known = s.study.known[id] = s.study.known[id] || {};
+  const win = Object.keys(need).length === Object.keys(put).length && Object.entries(need).every(([k, n]) => put[k] === n);
+  if (win) {
+    for (const k in need) known[k] = 1;
+    s.study.cur = { id, until: now + STUDY[id].time };
+    return { ok: true, fail: false, until: s.study.cur.until };
+  }
+  const lit = Object.keys(put).filter(k => need[k] && !known[k]);
+  for (const k of lit) known[k] = 1;
+  const key = id + ':' + Object.keys(put).sort().map(k => k + '×' + put[k]).join('+');
+  const feathers = s.study.tried[key] ? 0 : FAIL_FEATHERS;
+  s.study.tried[key] = 1; s.feathers += feathers;
+  return { ok: true, fail: true, lit, feathers };
+}
+
 export function buyFurniture(s, id, now) {
   const f = FURNITURE[id];
   if (!f) return { ok: false, reason: '沒有這件家具' };
@@ -925,7 +997,7 @@ export function collectAll(s, now) {
   return { ok: true, feathers: n };
 }
 
-// ---------- 培育室操作 ----------
+// ---------- 實驗室操作 ----------
 // 選兩個基因融合：有配方 → 開始孵蛋；沒有配方 → 失敗（第一次給一點羽毛），基因不扣
 export function startIncubation(s, a, b, now) {
   simulate(s, now);
