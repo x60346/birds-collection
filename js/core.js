@@ -56,7 +56,7 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 // 圖鑑研究：孵 1 隻看得到名字、介紹、產地；2 隻解開喜歡和外型資料；3 隻全開
 export const RESEARCH_FULL = 3;
 export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
-export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'free'];   // second＝放好家具後孵第 2 隻（12-14）
+export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'dex', 'quake', 'free'];   // second＝放好家具後孵第 2 隻（12-14）；dex＝圖鑑、quake＝亂流（12-17 補：原本漏寫，這兩步時選位子、長按帶鳥都沒反應）
 export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor'];   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
 // 12-16 使用者：教學期間鳥太少 → 培育機裡剩下的「高濃度培養液」：從第二顆蛋開始算 1 小時（離線也照算），這段時間開始孵的蛋 ÷5
 // （泰拉星的鳥 1～3 分、暖芽的鳥 6 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格

@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217a';
-import { makeStory } from './story.js?v=20261217a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217a';
+import * as G from './core.js?v=20261217b';
+import { makeStory } from './story.js?v=20261217b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -2782,7 +2782,9 @@ async function stSeat() {
     }
     showInRoom(elOf(f.uid));
     await ST.wait(1200);
-    await ST.talk([['ai', '你看你看，牠站上去了。'], ['me', '牠好像很喜歡。'], ['ai', '當然，那可是我們一起做的。']]);
+    // 12-17 使用者：教學要提到可以長按帶鳥（不用要求玩家做）
+    await ST.talk([['ai', '你看你看，牠站上去了。'], ['me', '牠好像很喜歡。'], ['ai', '當然，那可是我們一起做的。'],
+      ['think', '（手指輕輕按著牠……）'], ['me', '牠跳到我手指上了！'], ['ai', '牠肯跟你走耶。\n按著牠，想帶去哪個位子都行。']]);
   }
   setStep('visit');
 }
