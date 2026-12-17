@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217d';
-import { makeStory } from './story.js?v=20261217d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217d';
+import * as G from './core.js?v=20261217e';
+import { makeStory } from './story.js?v=20261217e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, BIRD_ART } from './art.js?v=20261217e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1202,15 +1202,17 @@ function camView(i) {
   v.innerHTML = `<div><span class="cam-shot"><img src="${x.img}" alt="">${camHud(x, true)}</span><p>${x.at}</p></div>`;
   v.onclick = () => v.remove(); phone.append(v);
 }
-async function camOpen(b) {
-  b.classList.add('opening'); await ST.wait(600);
-  state.story.camLog = 1; save(); bookTab = 'cam'; renderBook();
+async function camOpen() {
+  const w = $('bookWin'); if (w.classList.contains('opening')) return;
+  $('sideKey').classList.remove('blink'); w.classList.add('opening'); await ST.wait(600); w.classList.remove('opening');
+  state.story.camLog = 1; save(); bookTab = 'cam'; $('bookBody').scrollTop = 0; renderBook();
   // 12-16 使用者：要有感情——AI 是不小心同步過去的、攝影機都是 AI 的眼睛、小小炫耀一下
   await ST.talk([['me', '航行紀錄……？'], ['ai', '啊啊！那個……\n不小心同步過去了……'], ['me', '……我剛醒來的樣子，全都被拍下來了。'], ['ai', '船上的攝影機，都是我的眼睛嘛。'],
     ['ai', '是我拍的，拍得不錯吧？\n是很珍貴的回憶喔！'], ['ai', '……稍微借你看一下。']]);
 }
-let bookTab = 'id';
-// 12-17 手冊「物資」（使用者）：手上所有東西照類別列出來（規劃看類別不看名字）。用不完的寫 ∞；還沒拿過的類別不出現
+let bookTab = 'log';   // log＝任務＋紀錄（主頁）、id＝證件、cam＝航行紀錄
+// 12-17 物資（使用者）：手上所有東西照類別列出來（規劃看類別不看名字）。用不完的寫 ∞；還沒拿過的類別不出現
+// 同一天改：手冊只留證件和紀錄，物資搬到控制台的「貨艙」跳窗
 const SEED_IC = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3c5 4 6 10 0 18C6 13 7 7 12 3Z" fill="#e8c98a" stroke="#6b4a3f" stroke-width="1.5"/><path d="M12 7v10" stroke="#b58a4a" stroke-width="1.3" stroke-linecap="round"/></svg>';
 function itemsHtml() {
   const cell = (ic, name, n) => `<div class="gene${n === 0 ? ' out' : ''}"><span class="ic">${ic}</span>${name}<span class="n">${n === -1 ? '∞' : n}</span></div>`;   // 用完的變淡
@@ -1224,22 +1226,59 @@ function itemsHtml() {
   return '<div class="items">' + secs.map(([h, a]) => `<div class="gsec">${h}</div><div class="ggrid">${a.join('')}</div>`).join('') + '</div>';
 }
 const ID_PIC = '<img src="art/id-photo.webp" alt="">';   // 12-16 GPT 畫的證件照，臉自己加「資料毀壞」馬賽克（tools-art/id-glitch.cjs）
-function renderBook() {
-  const n = notes(), ks = Object.keys(n);
-  for (const b of $('btabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.t === bookTab);
-  $('btabs').querySelector('[data-t="log"] i').textContent = ks.length;
-  const cb = $('btabs').querySelector('[data-t="cam"]'), cl = state.story.camLog;
-  cb.hidden = !cl && !camFind(); cb.classList.toggle('hide-tab', !cl); cb.innerHTML = cl ? '航行紀錄' : MOS(3);
-  if (bookTab === 'cam' && cl) { $('bookBody').innerHTML = CAM_LOG.map((x, i) => `<button class="cam-item" data-i="${i}"><span class="cam-shot"><img src="${x.s}" alt="">${camHud(x)}</span><span class="cam-cap">${x.at}<small>${x.tm}</small></span></button>`).join(''); return; }
-  if (bookTab === 'items') { $('bookBody').innerHTML = itemsHtml(); return; }
-  $('bookBody').innerHTML = bookTab === 'id'
-    ? `<div class="idcard"><div class="id-pic">${ID_PIC}</div><p class="id-no">ID ${MOS(3)}-0${MOS(1)}7 · CREW</p><dl><dt>名字</dt><dd class="bad">${MOS(3)}</dd><dt>職業</dt><dd>科學家</dd><dt>所屬</dt><dd class="bad">${MOS(4)}計畫</dd><dt>冷凍時間</dt><dd class="bad">讀取失敗</dd></dl></div>`
-    : ks.slice().reverse().map(k => { const x = NOTES[k]; return `<div class="log-item${n[k] ? '' : ' new'}"><span class="log-ic">${x.ic === 'battery' ? PART_ICON.battery : LOG_IC[x.ic]}</span><div><b>${x.t}</b><p>${x.d()}</p><small>${x.at}</small></div></div>`; }).join('');
+// 12-17 使用者選 B：手冊上面釘「目前任務」（照主線進度算，做完打勾）＋下面紀錄。d：true＝做完、'q'＝還不知道在哪
+function curTask() {
+  const R = rp(), f = r9(), lv = G.chargeLevel(state, now()), got = state.lobby ? Object.keys(state.lobby).length : 0;
+  const fixList = () => [['太陽能板：印支架，裝上去', !!R.fixed.panel], ['圓頂：印玻璃片，補上破洞', !!R.fixed.dome],
+    G.alienCaught(state) ? ['主電池：溫溫送回來了，裝上去', !!R.fixed.battery] : ['主電池：不見了', 'q']];
+  if (!G.lobbyDone(state)) return { t: '調查太空站', a: [['走進山丘上的太空站', got > 0], [`撿起大廳地上的東西（${got}/${G.LOBBY_ITEMS.length}）`, false]] };
+  if (!(R.fixed.panel && R.fixed.dome)) return { t: '修好太空站', a: fixList() };
+  if (!G.alienCaught(state) && !f.window) return { t: '大廳好像有動靜', a: [['回太空站的大廳看看', false]] };
+  if (!G.alienCaught(state)) {
+    const tiel = tielBird(), placed = R.slots.some(x => x && x.id === 'teacup');
+    return { t: '作戰計畫', a: [['印「暖暖點心盤」', placed || G.planetSpare(state, 'teacup') > 0], ['放在叢林星的空地', placed],
+      ...(tiel ? [] : [[tielEgg() ? '等冠羽的蛋孵出來' : '孵一隻會吹口哨的鳥', false]]),
+      [`帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌`, R.singer != null], ['等溫溫來吃', false]] };
+  }
+  if (!R.fixed.battery) return { t: '修好太空站', a: fixList() };
+  if (lv < 1) return { t: '太空站充電中', a: [[`太陽能板充電 ${Math.floor(lv * 100)}%`, false]] };
+  if (!f.power) return { t: '太空站充飽電了', a: [['到叢林星外面看看', false]] };
+  if (!G.isOpen(state, 'station')) return { t: '叫醒太空站', a: [['進太空站的大廳看看', false]] };
+  const a = [['找一隻鳥搬去太空站，陪小管家', G.stationCount(state) > 0], ['讓鳥到空地的家具上玩', !!f.outSeat]];
+  return a.every(x => x[1] === true) ? null : { t: '讓叢林星熱鬧起來', a };
 }
-$('watchBtn').onclick = () => { if (Object.values(notes()).some(v => !v)) bookTab = 'log'; renderBook(); $('bookVeil').classList.add('show'); };
-$('btabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t === 'cam' && !state.story.camLog) { if (!b.classList.contains('opening')) camOpen(b); return; } bookTab = b.dataset.t; renderBook(); };
+function taskHtml() {
+  const k = curTask();
+  if (!k) return '<div class="task"><h4>目前任務</h4><b>暫時沒有</b><p>四處走走，陪陪鳥鳥吧。</p></div>';
+  return `<div class="task"><h4>目前任務</h4><b>${k.t}</b><ul>${k.a.map(([x, d]) => `<li${d === true ? ' class="ok"' : d === 'q' ? ' class="q"' : ''}>${x}</li>`).join('')}</ul></div>`;
+}
+function renderBook() {
+  const n = notes(), ks = Object.keys(n), unread = ks.filter(k => !n[k]).length, cl = state.story.camLog;
+  if (bookTab === 'cam' && !cl) bookTab = 'log';
+  $('bookT').textContent = bookTab === 'cam' ? 'CAM LOG' : bookTab === 'id' ? 'CREW WATCH · ID' : 'CREW WATCH';
+  $('idChip').classList.toggle('back', bookTab !== 'log'); $('idChip').querySelector('b').textContent = bookTab === 'log' ? '證件' : '‹ 返回';
+  $('sideKey').classList.toggle('blink', camFind()); $('sideKey').classList.toggle('on', bookTab === 'cam');
+  if (bookTab === 'cam') { $('bookBody').innerHTML = CAM_LOG.map((x, i) => `<button class="cam-item" data-i="${i}"><span class="cam-shot"><img src="${x.s}" alt="">${camHud(x)}</span><span class="cam-cap">${x.at}<small>${x.tm}</small></span></button>`).join(''); return; }
+  if (bookTab === 'id') { $('bookBody').innerHTML = `<div class="idcard"><div class="id-pic">${ID_PIC}</div><p class="id-no">ID ${MOS(3)}-0${MOS(1)}7 · CREW</p><dl><dt>名字</dt><dd class="bad">${MOS(3)}</dd><dt>職業</dt><dd>科學家</dd><dt>所屬</dt><dd class="bad">${MOS(4)}計畫</dd><dt>冷凍時間</dt><dd class="bad">讀取失敗</dd></dl></div>`; return; }
+  $('bookBody').innerHTML = taskHtml() + (ks.length ? `<div class="gsec">紀錄${unread ? `<i class="cnt">${unread}</i>` : ''}</div>` : '')
+    + ks.slice().reverse().map(k => { const x = NOTES[k]; return `<div class="log-item${n[k] ? '' : ' new'}"><span class="log-ic">${x.ic === 'battery' ? PART_ICON.battery : LOG_IC[x.ic]}</span><div><b>${x.t}</b><p>${x.d()}</p><small>${x.at}</small></div></div>`; }).join('');
+}
+const bookGo = t => { bookTab = t; $('bookBody').scrollTop = 0; renderBook(); };
+const readNotes = () => { const n = notes(); for (const k in n) n[k] = 1; save(); };
+$('watchBtn').onclick = () => { bookTab = 'log'; $('bookBody').scrollTop = 0; renderBook(); $('bookVeil').classList.add('show'); };
+$('idChip').onclick = () => { if (bookTab === 'log') readNotes(); bookGo(bookTab === 'log' ? 'id' : 'log'); };
+// 側鍵：讀到日誌卡之前按了沒反應；之後閃粉紅光，第一次按＝AI 招認不小心同步了；打開之後再按＝航行紀錄／回主頁切換
+$('sideKey').onclick = () => {
+  if (state.story.camLog) { if (bookTab === 'log') readNotes(); flash($('bookWin'), 'opening', 600); bookGo(bookTab === 'cam' ? 'log' : 'cam'); return; }
+  if (camFind()) { if (bookTab === 'log') readNotes(); camOpen(); return; }
+  innerPop($('sideKey'), '（……沒反應。）', true);
+};
 $('bookBody').onclick = e => { const it = e.target.closest('.cam-item'); if (it) camView(+it.dataset.i); };
-$('bookClose').onclick = () => { $('bookVeil').classList.remove('show'); if (bookTab === 'log') { const n = notes(); for (const k in n) n[k] = 1; save(); } renderWatch(); };
+$('bookClose').onclick = () => { $('bookVeil').classList.remove('show'); if (bookTab === 'log') readNotes(); renderWatch(); };
+// 12-17 控制台「貨艙」：物資跳窗（從手冊搬過來）
+$('cargoBtn').onclick = () => { $('cargoList').innerHTML = itemsHtml(); $('cargoPick').hidden = false; };
+$('cargoClose').onclick = () => { $('cargoPick').hidden = true; };
+$('cargoPick').onclick = e => { if (e.target === $('cargoPick')) $('cargoPick').hidden = true; };
 
 // ---------- 12-16 星球自由探索（使用者）：點東西，主角和 AI 聊幾句。第一次＝一段，之後＝一句；不卡主線 ----------
 const SPOT_TALK = {

@@ -587,7 +587,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rtabs { flex: none; display: flex; gap: 6px; padding: 8px 10px 0; }
 .rtabs[hidden] { display: none; }
 .rtabs button { flex: 1; min-width: 0; height: 32px; padding: 0; white-space: nowrap; border: 0; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); color: #e4fbf6; font: 800 13px/1 inherit; text-shadow: inherit; cursor: pointer; }
-.rtabs button i { font-style: normal; font-size: 11px; margin-left: 5px; opacity: .75; }
+.rtabs button i { font-style: normal; font-size: 11px; margin-left: 5px; opacity: .75; }   /* 船員名單分頁的隻數 */
 .rtabs button.on { background: rgba(127,240,220,.32); box-shadow: inset 0 0 0 1.5px var(--glow); color: #fff; }
 .rgrid { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; padding: 10px; margin: 4px 0 8px; }
 .rgrid::-webkit-scrollbar { display: none; }
@@ -612,6 +612,33 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .book-body { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 12px; margin: 8px 0 14px; }   /* 捲動範圍本身離框上下也留白（同 .rgrid） */
 .book-body::-webkit-scrollbar { display: none; }
 .watchp .wrist { position: absolute; left: 0; bottom: 16px; width: 350px; height: 110px; overflow: visible; }
+/* 12-17 B：標題列右邊的小頭像＝翻成證件；在證件、航行紀錄時變「返回」 */
+.bk-head { height: 34px; padding-right: 6px; }
+.id-chip { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 2px; border: 0; border-radius: 12px; cursor: pointer;
+  background: rgba(127,240,220,.14); box-shadow: inset 0 0 0 1px rgba(127,240,220,.6); color: #fff; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-shadow: inherit; }
+.id-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.id-chip.back { padding-left: 10px; }
+.id-chip.back img { display: none; }
+/* 目前任務：照主線進度自動算（curTask），做完的打勾變淡；「？」＝還不知道在哪 */
+.task { padding: 10px 12px 8px; border-radius: 8px; background: rgba(255,229,154,.1); box-shadow: inset 0 0 0 1.5px var(--butter); }
+.task h4 { margin: 0 0 4px; font-size: 11px; line-height: 14px; letter-spacing: 1px; color: var(--butter); }
+.task b { display: block; font-size: 15px; line-height: 1.4; }
+.task ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.task li { display: flex; align-items: flex-start; gap: 7px; padding: 3px 0; }
+.task li::before { content: ''; flex: none; width: 13px; height: 13px; margin-top: 3px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--butter); }
+.task li.ok { opacity: .5; text-decoration: line-through; }
+.task li.ok::before { background: var(--butter) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.2 5 8.6 9.6 3.6' fill='none' stroke='%232f2e57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
+.task li.q { opacity: .6; }
+.task li.q::before { box-shadow: inset 0 0 0 1.5px rgba(255,229,154,.7); background: repeating-linear-gradient(45deg, rgba(255,229,154,.5) 0 2px, transparent 2px 4px); }
+.task p { margin: 4px 0 2px; font-size: 13px; font-weight: 700; opacity: .8; }
+.task + .gsec { margin-top: 14px; }
+.gsec .cnt { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font: 900 11px/18px ui-monospace, monospace; font-style: normal; letter-spacing: 0; text-align: center; color: #fff; background: var(--pink-d); box-shadow: 0 0 8px rgba(255,120,150,.6); }   /* 只算沒看過的紀錄 */
+/* 手錶側鍵（航行紀錄的入口）：讀到日誌卡之後閃粉紅光，點了才打開；鍵本身畫在手腕圖上，這裡是透明的按鈕＋光 */
+.side-key { position: absolute; left: 187px; top: 504px; width: 36px; height: 44px; border: 0; padding: 0; background: none; cursor: pointer; --kw: 7px; --kh: 17px; }   /* 中心＝手腕圖上的側鍵（面板 205,526） */
+.side-key::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--kw, 10px); height: var(--kh, 22px); translate: -50% -50%; border-radius: 5px; }
+.side-key.blink::after { box-shadow: 0 0 0 2px rgba(255,140,170,.5), 0 0 14px 5px rgba(255,140,170,.8); animation: sideKey 1.4s ease-in-out infinite; }
+.side-key.on::after { box-shadow: 0 0 0 2px rgba(127,240,220,.6), 0 0 12px 4px rgba(127,240,220,.7); }
+@keyframes sideKey { 50% { box-shadow: 0 0 0 1px rgba(255,140,170,.25), 0 0 5px 1px rgba(255,140,170,.4); } }
 /* 證件：照片糊掉、損毀的欄位用馬賽克色塊 */
 .idcard { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
 .id-pic { flex: none; width: 96px; height: 120px; border-radius: 6px; overflow: hidden; background: rgba(127,240,220,.18); }
@@ -633,10 +660,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 損毀的資料（證件、航行紀錄）：跟字一樣高的馬賽克小方塊，--n＝幾個字寬；顏色跟著文字 */
 .mos { display: inline-block; width: calc(var(--n) * .6em); height: .75em; vertical-align: -.05em; opacity: .6;
   background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / .3em .3em, linear-gradient(90deg, currentColor 0 30%, transparent 30% 45%, currentColor 45% 80%, transparent 80%) 0 0 / 1.4em 100%; }
-/* 12-16 航行紀錄：船上攝影機的錄影。一開始是一個壞掉閃爍的分頁（馬賽克），點了才變成「航行紀錄」 */
-.rtabs button[hidden] { display: none; }
-.rtabs button.hide-tab { font-family: ui-monospace, monospace; letter-spacing: 1px; color: rgba(228,251,246,.6); box-shadow: inset 0 0 0 1px rgba(127,240,220,.25); animation: glitch 2.6s steps(1) infinite; }
-.rtabs button.opening { animation: tabOpen .6s steps(6); }
+/* 12-16 航行紀錄：船上攝影機的錄影。12-17 改成按手錶側鍵打開：投影閃一下雜訊再換畫面 */
+.book-win.opening { animation: tabOpen .6s steps(6); }
 @keyframes tabOpen { 0%, 34%, 68% { translate: 3px 0; opacity: .3; } 17%, 51%, 85% { translate: -2px 1px; opacity: 1; } }
 .cam-item { display: block; width: 100%; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; background: none; }
 .cam-item + .cam-item { margin-top: 12px; }
@@ -1021,7 +1046,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .scell small { font-size: 10px; font-weight: 800; color: rgba(228,251,246,.7); }
 .scell.on { box-shadow: inset 0 0 0 2px var(--glow), 0 0 10px rgba(127,240,220,.5); }
 .genes .gene.out { opacity: .4; }   /* 材料庫：放進格子後沒有了 */
-.items .ggrid { grid-template-columns: repeat(4, 1fr); }   /* 手冊「物資」：照類別分段，跟基因庫同一種格子 */
+.items .ggrid { grid-template-columns: repeat(4, 1fr); }   /* 控制台「貨艙」（12-17 從手冊搬過來）：照類別分段，跟基因庫同一種格子 */
 .items .gene { height: 62px; }
 .items .gene.out { opacity: .4; }
 .items .gene .ic { height: 30px; display: flex; align-items: center; }
@@ -1229,7 +1254,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .desk-c .knob.r { left: auto; right: 28px; }
 .desk-c .keys { left: 70px; width: 90px; height: 14px; top: 16px; border-radius: 7px; box-shadow: 0 0 0 2px var(--line);
   background: radial-gradient(circle, var(--pink) 3px, transparent 3.5px) 4px 50% / 18px 100%, #fff; }
-.desk-c .keys.r { left: auto; right: 70px; background: radial-gradient(circle, var(--glow) 3px, transparent 3.5px) 4px 50% / 18px 100%, #fff; animation: blink 2.4s infinite; }
+.desk-btn { position: absolute; right: 62px; top: 5px; width: 96px; height: 34px; border: 0; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+  font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: linear-gradient(#fff, #ece6fb); box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--lav-d); cursor: pointer; }
+.desk-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--lav-d); }
 .desk-c .lever { left: 50%; width: 30px; height: 10px; margin-left: -15px; top: 18px; border-radius: 5px; background: var(--butter); box-shadow: 0 0 0 2px var(--line); }
 /* 房間的「外出」艙門按鈕（右下角，選單上方）；只在房間、不在擺設時出現；還沒停靠時灰掉 */
 .out-btn { position: absolute; right: 12px; bottom: 110px; z-index: 25; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }

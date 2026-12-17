@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261217d">
+<link rel="stylesheet" href="css/game.css?v=20261217e">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -146,7 +146,9 @@
       </div>
       <div class="pcard" id="pcard"></div>
     </div>
-    <div class="desk-c"><i class="knob"></i><i class="keys"></i><i class="keys r"></i><i class="knob r"></i><i class="lever"></i></div>
+    <div class="desk-c"><i class="knob"></i><i class="keys"></i><i class="knob r"></i><i class="lever"></i>
+      <!-- 12-17 使用者：物資從手冊搬出來，放控制台的「貨艙」 -->
+      <button class="desk-btn" id="cargoBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8.5 12 4.5 20 8.5V17L12 21 4 17Z" fill="#e4fbf6" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 8.5 12 12.5 20 8.5M12 12.5V21" fill="none" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5 16 10.5V13.5" fill="none" stroke="#7ff0dc" stroke-width="1.8" stroke-linecap="round"/></svg>貨艙</button></div>
   </section>
 
   <!-- 叢林星（12-11 小樣 v17）：外出後來這裡。左右滑動看整片；不能動的自然物（樹、草叢、溫泉）＋三個空位放食物／家具（需求 P2）；
@@ -593,6 +595,9 @@
   <div class="sb-pick" id="tgtPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="TARGETS">研究目標</b>
     <div class="tgt-list scroll-fade" id="tgtList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="tgtClose">關閉</button></div></div></div>
+  <div class="sb-pick" id="cargoPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="CARGO HOLD">貨艙</b>
+    <div class="tgt-list scroll-fade" id="cargoList"></div>
+    <div class="sb-acts"><button class="fx-btn ghost" id="cargoClose">關閉</button></div></div></div>
   <!-- 12-15 分配制：點房間的家具 → 選哪隻鳥坐哪個位子 -->
   <div class="sb-pick" id="seatPick" hidden><div class="sb-pick-box seat-box">
     <div class="seat-head"><b class="pk-title" id="seatName" data-en="SEAT"></b><button class="fx-btn ghost" id="seatTake" hidden>收回家具</button></div><small id="seatInfo"></small>
@@ -645,19 +650,21 @@
     </div>
   </div>
 
-  <!-- 12-16 手冊（使用者）：主角手腕上的船員手錶，投影出證件和紀錄。跟船員名單同一套全息視窗 -->
+  <!-- 12-16 手冊（使用者）：主角手腕上的船員手錶，投影出證件和紀錄。跟船員名單同一套全息視窗。
+       12-17 使用者選 B：上面釘「目前任務」、下面紀錄，沒有分頁；右上小頭像翻成證件；航行紀錄改從手錶側鍵進 -->
   <div class="veil" id="bookVeil">
     <div class="panel watchp" id="book">
       <button class="close" id="bookClose" aria-label="關閉">×</button>
       <svg class="rays" viewBox="0 0 350 600" aria-hidden="true"><path class="ray-fill" d="M20 446 L330 446 L192 520 L170 520 Z"/><path class="ray-line" d="M20 446 L170 520 M330 446 L192 520"/></svg>
-      <div class="holo-win book-win"><div class="hw-head"><span>CREW WATCH</span><i></i><i></i><i></i></div>
-        <div class="rtabs" id="btabs"><button data-t="id">證件</button><button data-t="items">物資</button><button data-t="log">紀錄<i></i></button><button data-t="cam" hidden></button></div>
+      <div class="holo-win book-win" id="bookWin"><div class="hw-head bk-head"><span id="bookT">CREW WATCH</span><button class="id-chip" id="idChip"><img src="art/id-photo.webp" alt=""><b>證件</b></button></div>
         <div class="book-body scroll-fade" id="bookBody"></div></div>
-      <!-- 手腕：白袍袖口、手、手錶（錶面就是投影鏡頭）。12-16 換成 GPT 畫的圖（ai-art/73-watch-arm-cut.png），錶面對準投影線的 181,52；上面疊一圈會呼吸的光 -->
+      <!-- 手腕：白袍袖口、手、手錶（錶面就是投影鏡頭）。12-17 換成 GPT 畫的新錶（ai-art/76-watch-arm-cut.png，1501×534，右邊有側鍵）：
+           縮放跟舊圖一樣（×0.2428），錶面中心（圖上 726,252）對準投影線的 181,52；側鍵（圖上 826,252）＝ 205,52 → #sideKey -->
       <svg class="wrist" viewBox="0 0 350 110" aria-hidden="true">
-        <image href="art/watch-arm.webp" x="4" y="2" width="362" height="121"/>
-        <circle class="lens" cx="181" cy="52" r="16" fill="#7ff0dc" fill-opacity=".35"/>
+        <image href="art/watch-arm.webp" x="4.7" y="-9.2" width="364.4" height="129.7"/>
+        <circle class="lens" cx="181" cy="52" r="18" fill="#7ff0dc" fill-opacity=".35"/>
       </svg>
+      <button class="side-key" id="sideKey" aria-label="手錶側鍵"></button>
     </div>
   </div>
 
@@ -682,6 +689,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217d"></script>
+<script type="module" src="js/main.js?v=20261217e"></script>
 </body>
 </html>
