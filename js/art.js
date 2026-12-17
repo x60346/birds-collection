@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind } from './core.js?v=20261217h';
-import { REGION_ART } from './art-regions.js?v=20261217h';
+import { budgieGenes, colorKind } from './core.js?v=20261217i';
+import { REGION_ART } from './art-regions.js?v=20261217i';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -147,8 +147,8 @@ export const KIND_RGB = {
     albino: { ...ALBINO, mask: [250,248,244], collar: [252,250,246] },
   },
   caique: {
-    ytail: { tail: [250,220,104], cap: [252,184,122], face: [254,226,124], wing: [146,186,116], thigh: [254,222,110] },   // 黃尾亞種：尾巴黃、全身淡一點
-    gthigh: { thigh: [140,182,110] },                                                                                   // 綠腿（指名亞種）：大腿綠
+    ytail: { tail: [250,220,104], cap: [252,184,122], face: [254,226,124], wing: [146,186,116], thigh: [254,222,110], feet: null },   // 黃尾亞種：尾巴黃、全身淡一點、腳粉紅（原圖的腳）
+    gthigh: { thigh: [140,182,110], feet: null },                                                                                   // 綠腿（指名亞種）：大腿綠
   },
   bhcaique: {
     parblue: { wing: [104,182,178], flight: [128,150,206], face: [252,244,216], thigh: [250,240,212], nape: [252,230,196] },   // 半藍：綠變湖水藍、橘黃變奶油白、黑頭不變
@@ -186,18 +186,22 @@ const KIND_MOD = {
   sun: { pied: B => ({ ...SUN_PIED_BODY, ...B, ...SUN_PIED_WING }) },
 };
 const PIED_DEFAULT = { gcc: PIED_GCC };
+// 原色也要換的地方（null＝這個花色照原圖）。12-17 使用者：白腹凱克寵物常見的黃腿型腳是暗灰；原圖的粉紅腳是綠腿、黃尾亞種才有
+const BASE_RGB = { caique: { feet: [118,112,120] } };
 // 閉眼時蓋眼睛用哪一區的顏色（小鸚沒有眼圈，用臉；其他用眼圈，眼圈每種花色都不變）
 const COVER = { love: 'face' };
 const kindKey = g => (g.kind || '') + (g.mods && g.mods.length ? '+' + g.mods.join('+') : '');
 const kindMemo = new Map();
 // 這隻鳥的換色表：底色表＋疊加。原色、不是這 7 種＝null（用原圖）
 function kindOf(species, g) {
-  if (!g || !KIND_RGB[species]) return null;
+  if (!KIND_RGB[species]) return null;
+  g = g || {};
   const key = species + '#' + kindKey(g);
   if (!kindMemo.has(key)) {
     const { base, mods } = colorKind(species, g), mod = KIND_MOD[species] || {};
     let T = base ? KIND_RGB[species][base.id] : null;
     for (const m of mods) T = mod[m.id] ? mod[m.id](T || {}) : { ...T, pied: (T && T.ps) || PIED_DEFAULT[species] || PIED_GREEN };
+    if (BASE_RGB[species]) T = { ...BASE_RGB[species], ...T };
     kindMemo.set(key, T || null);
   }
   return kindMemo.get(key);
@@ -239,6 +243,7 @@ function loadImage(src) {
 export function loadArt(src, species, g) {
   const K = kindOf(species, g), R = REGION_ART[src];
   if (!K || !R) return loadImage(src);
+  g = g || {};
   const key = src + '#' + kindKey(g) + (K.pied ? '#' + g.seed : '');
   if (!imgCache.has(key)) imgCache.set(key, Promise.all([loadRaw(src), loadRaw(R.lbl)]).then(([img, lbl]) => upscale(src, regionRecolor(img, lbl, R.keys, K, g.seed, /\/fly-/.test(src)))));
   return imgCache.get(key);
