@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261217i">
+<link rel="stylesheet" href="css/game.css?v=20261217j">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -148,7 +148,9 @@
     </div>
     <div class="desk-c"><i class="knob"></i><i class="keys"></i><i class="knob r"></i><i class="lever"></i>
       <!-- 12-17 使用者：物資從手冊搬出來，放控制台的「貨艙」 -->
-      <button class="desk-btn" id="cargoBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8.5 12 4.5 20 8.5V17L12 21 4 17Z" fill="#e4fbf6" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 8.5 12 12.5 20 8.5M12 12.5V21" fill="none" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5 16 10.5V13.5" fill="none" stroke="#7ff0dc" stroke-width="1.8" stroke-linecap="round"/></svg>貨艙</button></div>
+      <button class="desk-btn" id="cargoBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8.5 12 4.5 20 8.5V17L12 21 4 17Z" fill="#e4fbf6" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 8.5 12 12.5 20 8.5M12 12.5V21" fill="none" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5 16 10.5V13.5" fill="none" stroke="#7ff0dc" stroke-width="1.8" stroke-linecap="round"/></svg>貨艙</button>
+      <!-- 12-17 信箱：找新家的鳥一天後寄明信片回來；第一次送鳥去新家後出現 -->
+      <button class="desk-btn mail" id="mailBtn" hidden><svg viewBox="0 0 24 24" width="20" height="20"><rect x="3.5" y="6" width="17" height="12.5" rx="2" fill="#e4fbf6" stroke="#4a4a7a" stroke-width="1.6"/><path d="M4 7 12 13 20 7" fill="none" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 15.6c-1.4-1-2.2-1.7-2.2-2.5 0-.6.5-1 1-1 .5 0 .9.3 1.2.7.3-.4.7-.7 1.2-.7.5 0 1 .4 1 1 0 .8-.8 1.5-2.2 2.5Z" fill="#f7a8bb"/></svg>信箱<b class="desk-n" id="mailN" hidden></b></button></div>
   </section>
 
   <!-- 叢林星（12-11 小樣 v17）：外出後來這裡。左右滑動看整片；不能動的自然物（樹、草叢、溫泉）＋三個空位放食物／家具（需求 P2）；
@@ -607,6 +609,15 @@
     <label class="own-chk"><input type="checkbox" id="cargoOwned" checked><i></i>僅顯示已持有</label>
     <div class="tgt-list scroll-fade" id="cargoList"></div>
     <div class="sb-acts"><button class="fx-btn ghost" id="cargoClose">關閉</button></div></div></div>
+  <!-- 12-17 信箱：收到的明信片（新的在上面）。不寫還有幾張在路上（使用者：什麼時候來信是驚喜） -->
+  <div class="sb-pick" id="mailPick" hidden><div class="sb-pick-box tgt-box"><b class="pk-title" data-en="MAILBOX">信箱</b>
+    <div class="tgt-list scroll-fade" id="mailList"></div>
+    <div class="sb-acts"><button class="fx-btn ghost" id="mailClose">關閉</button></div></div></div>
+  <!-- 明信片：點卡片或「翻面」看背面；背面是看不懂的字，「AI 翻譯」翻成中文 -->
+  <div class="pc-view" id="pcView" hidden>
+    <button class="pc-card" id="pcCard" aria-label="明信片"><div class="pc-flip" id="pcFlip"></div></button>
+    <div class="sb-acts pc-acts"><button class="fx-btn ghost" id="pcClose">返回</button><button class="fx-btn ghost" id="pcTurn">翻面</button><button class="fx-btn" id="pcTr">AI 翻譯</button></div>
+  </div>
   <!-- 12-15 分配制：點房間的家具 → 選哪隻鳥坐哪個位子 -->
   <div class="sb-pick" id="seatPick" hidden><div class="sb-pick-box seat-box">
     <div class="seat-head"><b class="pk-title" id="seatName" data-en="SEAT"></b><button class="fx-btn ghost" id="seatTake" hidden>收回家具</button></div><small id="seatInfo"></small>
@@ -698,6 +709,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217i"></script>
+<script type="module" src="js/main.js?v=20261217j"></script>
 </body>
 </html>

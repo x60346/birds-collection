@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261217i';
-import { makeStory } from './story.js?v=20261217i';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261217i';
+import * as G from './core.js?v=20261217j';
+import { makeStory } from './story.js?v=20261217j';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261217j';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1412,6 +1412,263 @@ $('cargoOwned').onchange = renderCargo;
 $('cargoClose').onclick = () => { $('cargoPick').hidden = true; };
 $('cargoPick').onclick = e => { if (e.target === $('cargoPick')) $('cargoPick').hidden = true; };
 
+// 12-17 信箱：找新家的鳥一天後寄明信片回來（core postcards／postcardOf）
+// 使用者 12-17：照片要有不同動作、出現在畫面各處（像隨手拍的快照）；卡片有不同樣式；背面是看不懂的語言（每個站一種字、寫的人不同筆跡和語氣），按「AI 翻譯」看中文
+const PC_SIZE = { classic: [327, 183], full: [343, 229], air: [323, 209], snap: [325, 211] };   // 各樣式的照片多大
+const f1 = v => Math.round(v * 10) / 10;
+const pcPut = (box, cls, x, y, w, h) => box.insertAdjacentHTML('beforeend', `<i class="${cls}" style="left:${f1(x)}px;top:${f1(y)}px;width:${f1(w)}px;height:${f1(h)}px"></i>`);
+// 家具放進照片：cx＝中間、fit＝最寬最高；回傳縮放和鳥可以站的位子（腳的位置）。浮空棚架是 CSS 畫的：鳥放大、棚架畫短
+function pcFurn(bg, id, cx, H, fit, flip) {
+  const F = ART[id];
+  if (!F.img) { const w = fit[0] * .8, top = Math.round(H * .6); pcPut(bg, 'pc-shelf', cx - w / 2, top, w, 14); return { k: 1.6, spots: [{ x: cx, y: top + 1, w: F.birds[0].w, faceR: !flip }] }; }
+  const k = Math.min(fit[0] / F.size, fit[1] / (F.img.h * F.size / F.img.w), 1.3), s = F.size * k / F.img.w, [ax, ay] = F.anchor || [F.img.w / 2, F.img.h];
+  const left = cx - (flip ? F.img.w - ax : ax) * s, top = G.FURNITURE[id].place === 'wall' ? (F.mount ? -F.mount[1] * s : 8 - F.solid[1] * s) : H - 24 - ay * s;   // 牆上的從上面掛下來
+  bg.insertAdjacentHTML('beforeend', `<img class="pc-furn${flip ? ' flip' : ''}" src="${F.src}" alt="" style="left:${f1(left)}px;top:${f1(top)}px;width:${f1(F.img.w * s)}px">`);
+  const X = ix => left + (flip ? F.img.w - ix : ix) * s;
+  return { k, spots: (F.birds.filter(p => p.play !== 'nest' && p.play !== 'bath').length ? F.birds.filter(p => p.play !== 'nest' && p.play !== 'bath') : F.birds).map(p => ({ x: X(p.ix), y: top + p.iy * s, w: p.w, faceR: flip ? !p.faceR : !!p.faceR, hang: p.hang && top + p.hang * s })) };
+}
+// 鳥放進照片：w＝站姿圖寬、(fx, fy)＝腳；其他姿勢用 art.js 給的位移對齊站姿圖的腳（跟房間一樣）
+async function pcBird(ph, d, pose, w, fx, fy, faceR, css = '') {
+  const A = BIRD_ART[d.species] || BIRD_ART.tiel, st = await birdFrames(d.species, w, d.colors), h = w * st.ratio;
+  const POSE = { sleep: sleepFrames, front: frontFrames, surf: surfFrames, hang: hangFrames, snug: snuggleFrames };
+  const f = POSE[pose] && await POSE[pose](d.species, w, d.colors);
+  const cv = f ? f.img || (f.views && f.views[0].open) || f.happy || (f.eyes && f.eyes.smile) || f.open : st.open, pw = f ? f.w : w;
+  const x = fx - w * A.foot.x + (f ? f.left : 0), y = fy - h * A.foot.y + (f ? f.top : 0), b = document.createElement('div');
+  b.className = 'pc-bird' + (faceR ? ' face-r' : '');
+  b.style.cssText = `left:${f1(x)}px;top:${f1(y)}px;width:${f1(pw)}px;transform-origin:${f1(fx - x)}px 0;${css}`;
+  b.append(cloneCanvas(cv, 'open')); ph.append(b);
+  return { x, y, w: pw, h: pw * cv.height / cv.width };
+}
+// 照片：拍到什麼（core PC_SCENES）、在畫面哪裡都照 uid 固定。L＝鳥在左半邊
+// HB＝照片實際多高；H＝排版用的高（滿版樣式下面要寫大字：地板往上提，字寫在地板上，不蓋到鳥）
+async function pcScene(ph, d, P, W, HB) {
+  const R = k => G.postcardRand(d, 30 + k), sp = G.SPECIES[d.species], A = BIRD_ART[d.species] || BIRD_ART.tiel;
+  const H = P.style === 'full' ? HB - 44 : HB, bw = 62 * A.scale * (sp.size || 1), fl = H - 24, L = R(1) < .5;   // bw＝房間裡的鳥多寬；fl＝地板線
+  const bg = document.createElement('div'); bg.className = 'pc-bg'; ph.append(bg);
+  const floor = () => pcPut(bg, 'pc-floor', 0, fl, W, HB - fl);
+  const win = (x, cls = '') => pcPut(bg, 'pc-win' + cls, x, 14 + R(2) * 16, 82, 82);
+  const bigwin = (x, y, w, h, cls = '') => pcPut(bg, 'pc-bigwin' + cls, x, y, w, h);
+  switch (P.scene) {
+    case 'furn': case 'sleep': {   // 在最喜歡的家具上（睡覺＝晚上、窗外是月亮）
+      floor(); win(L ? W - 108 : 26, P.scene === 'sleep' ? ' moon' : '');
+      const fu = pcFurn(bg, P.fav, W * (L ? .3 : .68), H, [W * .5, H * .8], R(3) < .5), s = fu.spots[Math.floor(R(4) * fu.spots.length)];
+      const b = await pcBird(ph, d, P.scene, s.w * fu.k * A.scale * (sp.size || 1), s.x, s.y, s.faceR);
+      if (P.scene === 'sleep') pcPut(ph, 'pc-dim', 0, 0, W, HB);   // 晚上：整張暗一點（鳥也是），Zzz 在最上面
+      if (P.scene === 'sleep') ph.insertAdjacentHTML('beforeend', `<b class="pc-z" style="left:${f1(b.x + b.w * (s.faceR ? .75 : .05))}px;top:${f1(b.y - 8)}px">z<small>z</small></b>`);
+      break;
+    }
+    case 'peek': {   // 湊近鏡頭：從下面探頭進來，腳拍不到，後面糊掉
+      bg.classList.add('blur'); floor(); win(L ? W - 100 : 18);
+      pcFurn(bg, P.fav, W * (L ? .62 : .38), H, [W * .3, H * .5], !L);
+      const ratio = (await birdFrames(d.species, bw, d.colors)).ratio, w = Math.min(W * .6, HB * 1.3 / ratio), h = w * ratio;
+      await pcBird(ph, d, 'stand', w, W * (L ? .26 : .74), Math.max(HB * .1 + h * A.foot.y, HB + h * .15), L, `rotate:${L ? 7 : -7}deg`);
+      break;
+    }
+    case 'fly': {   // 飛過去：有時候飛出畫面一半，後面拖影子
+      floor(); bigwin(L ? W * .4 : W * .06, H * .1, W * .54, H * .58, L ? '' : ' l');
+      const f = await flyFrames(d.species, bw * 1.5, d.colors), out = R(3) < .4;
+      const faceR = out ? !L : R(5) < .5, cx = out ? (L ? f.w * .18 : W - f.w * .18) : W * (L ? .3 : .7), cy = H * (.3 + R(4) * .2);
+      for (const g of [2, 1, 0]) {
+        const b = document.createElement('div'); b.className = 'pc-bird' + (faceR ? ' face-r' : '') + ['', ' ghost g1', ' ghost g2'][g];
+        b.style.cssText = `left:${f1(cx - f.w / 2 + g * (faceR ? -13 : 13))}px;top:${f1(cy - f.h / 2)}px;width:${f1(f.w)}px;transform-origin:50% 0`;
+        b.append(cloneCanvas(f.down, 'open')); ph.append(b);
+      }
+      break;
+    }
+    case 'view': {   // 看窗外：大窗、鳥小小的站在窗台
+      bigwin(W * .06, H * .07, W * .88, H * .64, ' big' + (L ? '' : ' l')); pcPut(bg, 'pc-sill', W * .03, H * .71, W * .94, 11); floor();
+      await pcBird(ph, d, 'stand', bw * .85, W * (L ? .2 : .8), H * .71 + 1, L);
+      break;
+    }
+    case 'front': {   // 盯著鏡頭
+      floor(); win(L ? W - 108 : 26);
+      pcFurn(bg, P.fav, W * (L ? .74 : .26), H, [W * .3, H * .5], L);
+      await pcBird(ph, d, 'front', bw * 1.4, W * (L ? .36 : .64), fl + 6, false);
+      break;
+    }
+    case 'surf': {   // 凱克在地上滑，後面揚起小灰塵
+      floor(); win(L ? W - 108 : 26);
+      const b = await pcBird(ph, d, 'surf', bw * 1.3, W * (L ? .4 : .6), fl + 5, L);
+      for (const i of [0, 1, 2]) pcPut(ph, 'pc-puff', (L ? b.x - 8 - i * 11 : b.x + b.w - 6 + i * 11), fl - 4 - i * 3, 10 - i * 2, 10 - i * 2);
+      break;
+    }
+    case 'hang': {   // 小太陽倒掛在鞦韆下面
+      floor(); win(L ? W - 108 : 26);
+      const fu = pcFurn(bg, 'swing', W * (L ? .34 : .64), H, [W * .45, H * .8], R(3) < .5), s = fu.spots[0];
+      await pcBird(ph, d, 'hang', s.w * fu.k * A.scale * (sp.size || 1), s.x, s.hang, s.faceR);
+      break;
+    }
+    case 'snug': {   // 跟新朋友貼貼（新朋友是同一種鳥、隨機花色）
+      floor(); win(L ? W - 108 : 26);
+      const cx = W * (L ? .36 : .62), top = Math.round(H * .6), w = bw * 1.6;
+      pcPut(bg, 'pc-shelf', cx - 92, top, 184, 14);
+      const sn = await snuggleFrames(d.species, w, d.colors), D = sn.reach + 195 * w / 1536, kinds = G.colorKindList(d.species);
+      const friend = { species: d.species, colors: { ...kinds[Math.floor(R(6) * kinds.length)].colors, seed: d.uid + 7 } };
+      await pcBird(ph, friend, 'stand', w, cx + D / 2, top + 1, false);
+      await pcBird(ph, d, 'snug', w, cx - D / 2, top + 1, true);
+      break;
+    }
+  }
+}
+function pcFront(d) {
+  const P = G.postcardOf(d), [W, H] = PC_SIZE[P.style], el = document.createElement('div'), t = new Date(d.postcardAt);
+  el.className = `pc-face pc-front pcf-${P.style} pcs-${P.station.id}`;   // pcf-＝卡片樣式，pcs-＝寄件太空站的配色
+  const cap = `<div class="pc-cap"><b>來自${P.station.name}的問候</b><small>GREETINGS FROM ${P.station.en}</small></div>`;
+  el.innerHTML = `<div class="pc-photo" style="width:${W}px;height:${H}px"></div>` + (P.style === 'air' ? `<div class="pc-tag"><small>AIR MAIL</small>${P.station.name}</div>`
+    : P.style === 'snap' ? `<div class="pc-date">'${String(t.getFullYear()).slice(2)} ${t.getMonth() + 1} ${t.getDate()}</div>` : cap);
+  pcScene(el.firstElementChild, d, P, W, H).catch(() => {});
+  return el;
+}
+// 看不懂的字（使用者：不同圖形、不存在的語言、不同筆跡）：每個站一套字形，同一個中文字永遠畫成同一個符號（看起來像真的語言）；筆跡、大小、顏色照寫的人
+const circ = (x, y, r) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0`;
+// 浪花文的字母：[寬度比例, 高度]，連成平滑曲線（基線 8.5、小寫高 5、上伸 1、下垂 11.5）
+const PC_WAVE = [
+  [[.25, 5], [.5, 4.4], [.78, 7.2], [1, 8.5]],                                    // 拱
+  [[.2, 5.3], [.42, 8.6], [.66, 8.2], [.78, 5], [1, 8.5]],                        // 碗
+  [[.35, 4], [.5, .9], [.32, 1.3], [.42, 5.5], [.62, 8.6], [1, 8.5]],             // 上伸的圈
+  [[.3, 5.6], [.6, 5], [.58, 9.5], [.45, 11.6], [.32, 10.8], [.6, 8.8], [1, 8.5]], // 下垂的勾
+  [[.3, 6.4], [.62, 5.2], [.5, 7.8], [.34, 6.6], [.7, 8.4], [1, 8.5]],            // 小圈
+  [[.3, 7.6], [.5, 4.6], [.7, 7.6], [.85, 5], [1, 8.5]],                          // 兩個尖
+];
+const smooth = p => {   // 經過每個點的平滑曲線（Catmull-Rom 換成貝茲）
+  let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
+    d += `C${f1(b[0] + (c[0] - a[0]) / 6)} ${f1(b[1] + (c[1] - a[1]) / 6)} ${f1(c[0] - (e[0] - b[0]) / 6)} ${f1(c[1] - (e[1] - b[1]) / 6)} ${f1(c[0])} ${f1(c[1])}`;
+  }
+  return d;
+};
+const GLYPH = {
+  bubble: rnd => {   // 泡泡文：大小圓圈，用短線連起來
+    const n = 1 + Math.floor(rnd() * 3), pts = [...Array(n)].map(() => [2.5 + rnd() * 5, 3 + rnd() * 6, 1.1 + rnd() * 1.5]);
+    let d = pts.map(([x, y, r]) => circ(x, y, r)).join('');
+    for (let i = 1; i < n; i++) d += `M${f1(pts[i - 1][0])} ${f1(pts[i - 1][1])}L${f1(pts[i][0])} ${f1(pts[i][1])}`;
+    return rnd() < .4 ? d + circ(1 + rnd() * 8, 11, .5) : d;
+  },
+  wave: rnd => {   // 浪花文：連筆草寫，從基線起筆、基線收筆，跟下一個字連在一起；有上伸的圈、下垂的勾，像真的草寫
+    const n = rnd() < .45 ? 2 : 1, pts = [[0, 8.5]];
+    for (let i = 0; i < n; i++) {
+      const x0 = i * 10 / n, sw = 10 / n, T = PC_WAVE[Math.floor(rnd() * PC_WAVE.length)];
+      for (const [fx, y] of T) pts.push([x0 + fx * sw, y + (rnd() - .5) * .8]);
+    }
+    let d = smooth(pts);
+    if (rnd() < .25) d += circ(2 + rnd() * 6, 2.2 + rnd(), .5);   // 上面一點
+    else if (rnd() < .12) d += `M${f1(1 + rnd() * 3)} ${f1(3 + rnd())}h${f1(4 + rnd() * 2)}`;   // 一橫
+    return d;
+  },
+  moon: rnd => {   // 月牙文：一兩個彎月加小點
+    const n = rnd() < .45 ? 2 : 1; let d = '';
+    for (let i = 0; i < n; i++) { const r = n === 1 ? 3 + rnd() * 1.2 : 2 + rnd() * .8, cx = n === 1 ? 5 : 2.8 + i * 4.4, cy = 4.5 + rnd() * 3, a = rnd() * 6.28, span = 3.4 + rnd() * 1.6;
+      d += `M${f1(cx + r * Math.cos(a))} ${f1(cy + r * Math.sin(a))}A${f1(r)} ${f1(r)} 0 ${span > 3.14 ? 1 : 0} 1 ${f1(cx + r * Math.cos(a + span))} ${f1(cy + r * Math.sin(a + span))}`; }
+    for (let i = rnd() < .5 ? 1 : 0; i > 0; i--) d += circ(2 + rnd() * 6, 10.6, .5);
+    return d;
+  },
+  star: rnd => {   // 星芒文：3×3 格點連成一筆的直線，有稜有角；有的加一點或一短撇
+    const X = [1.5, 5, 8.5], Y = [2, 6, 10], pt = () => [X[Math.floor(rnd() * 3)], Y[Math.floor(rnd() * 3)]];
+    let [x, y] = pt(), d = `M${x} ${y}`;
+    for (let i = 0, n = 3 + Math.floor(rnd() * 3); i < n; i++) { let [a, b] = pt(); if (a === x && b === y) [a, b] = [X[(X.indexOf(x) + 1) % 3], b]; d += `L${a} ${b}`; x = a; y = b; }
+    if (rnd() < .35) d += circ(X[Math.floor(rnd() * 3)], 1.2, .6);
+    else if (rnd() < .3) d += `M${f1(2 + rnd() * 5)} 11.5l2 -1.5`;
+    return d;
+  },
+  ring: rnd => {   // 環扣文：缺一兩邊的方框，中間一點或一槓
+    const x0 = 1.5 + Math.floor(rnd() * 2), x1 = 7.5 + Math.floor(rnd() * 2), y0 = 2 + Math.floor(rnd() * 2), y1 = 9 + Math.floor(rnd() * 2), skip = Math.floor(rnd() * 4), two = rnd() < .4;
+    const sides = [`M${x0} ${y0}H${x1}`, `M${x1} ${y0}V${y1}`, `M${x1} ${y1}H${x0}`, `M${x0} ${y1}V${y0}`].filter((_, i) => i !== skip && !(two && i === (skip + 2) % 4));
+    return sides.join('') + (rnd() < .6 ? circ((x0 + x1) / 2, (y0 + y1) / 2, .7) : `M${(x0 + x1) / 2} ${y0}V${(y0 + y1) / 2}`);
+  },
+};
+const PUNCT = { '，': 'M2 9.5l1 1.6', '、': 'M2 9.5l1 1.6', '。': circ(2.5, 10, 1), '！': 'M2.5 2V7.5' + circ(2.5, 10.2, .5), '？': 'M1.2 3.5q1.3-2.2 2.6 0t-1.3 3V8' + circ(2.5, 10.2, .5),
+  '：': circ(2.5, 5, .5) + circ(2.5, 9.5, .5), '【': 'M4 1.5H2V11H4', '】': 'M1 1.5H3V11H1', '…': circ(.8, 9.8, .45) + circ(2.5, 9.8, .45) + circ(4.2, 9.8, .45) };
+const glyphCache = new Map();
+function glyph(script, ch) {
+  const key = script + ch; if (glyphCache.has(key)) return glyphCache.get(key);
+  let r = Math.imul(ch.codePointAt(0), 2654435761) ^ Math.imul(script.charCodeAt(0) + script.length * 131, 40503);
+  const rnd = () => ((r = Math.imul(r ^ (r >>> 15), 2246822507) + 0x6D2B79F5 | 0) >>> 0) / 4294967296;
+  const g = PUNCT[ch] ? { d: PUNCT[ch], p: true } : { d: GLYPH[script](rnd) };
+  glyphCache.set(key, g); return g;
+}
+// 寫的人：字多大、抖多少、斜多少（每個字轉一點、上下跳一點才像手寫；公文是印的，不抖）
+const PC_HAND = { gentle: { jit: 1 }, kid: { jit: 3 }, elder: { jit: .6, slant: -9 }, terse: { jit: 1.2 }, report: { jit: 0 }, excited: { jit: 2.4 } };
+const PC_INK = { kid: ['#e0709a', '#4f8fd6', '#3fae7a', '#e5953a'], excited: ['#d0507f', '#8a5cd0'] };   // 小朋友用好幾色蠟筆、興奮的人換行換顏色
+function alien(text, script, hand, seed) {
+  let r = seed | 0; const rnd = () => ((r = Math.imul(r ^ (r >>> 15), 2246822507) + 0x6D2B79F5 | 0) >>> 0) / 4294967296;
+  return [...text.replace(/[〔〕]/g, '')].map(ch => {   // 〔〕是名字的記號，不畫
+    if (ch === '　' || ch === ' ') return '<i class="gl-sp"></i>';
+    const g = glyph(script, ch), j = hand.jit;
+    const st = j ? ` style="rotate:${f1((rnd() - .5) * 6 * j + (hand.slant || 0))}deg;translate:0 ${f1((rnd() - .5) * 1.4 * j)}px;scale:${f1(1 + (rnd() - .5) * .12 * j)}"` : '';
+    return `<svg class="gl${g.p ? ' p' : ''}" viewBox="0 0 ${g.p ? 5 : 10} 12"${st}><path d="${g.d}"/></svg>`;
+  }).join('');
+}
+const PC_DECO = {
+  kid: '<svg class="pc-doodle" viewBox="0 0 40 30"><path d="M8 18c-5-4-3-10 1-9 2 0 3 2 3 3 0-1 1-3 3-3 4-1 6 5 1 9l-4 3Z"/><path class="s" d="M30 6l1.5 3.5 3.5.5-2.6 2.4.7 3.6-3.1-1.8-3.1 1.8.7-3.6L25 10l3.5-.5Z"/></svg>',
+  excited: '<i class="pc-stk"></i><i class="pc-stk b"></i>',
+};
+function pcBack(d) {
+  const P = G.postcardOf(d), el = document.createElement('div'), t = new Date(d.postcardAt), sc = P.station.script, hand = PC_HAND[P.tone], inks = PC_INK[P.tone];
+  el.className = `pc-face pc-back pcb-${P.tone} pcs-${P.station.id}`;   // pcb-＝寫的人（紙、筆跡）
+  const line = (l, i) => `<p${inks ? ` style="color:${inks[i % inks.length]}"` : ''}>${alien(l, sc, hand, d.uid * 97 + i)}</p>`;
+  el.innerHTML = `<div class="pc-msg">${P.lines.map(line).join('')}<p class="pc-sign">${alien(P.sign, sc, hand, d.uid * 97 + 9)}</p>${PC_DECO[P.tone] || ''}</div>
+    <div class="pc-side"><div class="pc-stamp"><div><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><ellipse cx="20" cy="21" rx="17" ry="5"/><circle cx="16" cy="16" r="3"/></svg><small>宇宙郵政</small></div></div>
+      <svg class="pc-mark" viewBox="0 0 110 56"><circle cx="28" cy="28" r="25"/><circle cx="28" cy="28" r="19"/><text x="28" y="24">${P.station.name.slice(0, -1)}</text><text class="d" x="28" y="38">${t.getMonth() + 1}.${t.getDate()}</text><path d="M58 18q6-5 12 0t12 0 12 0 12 0M58 28q6-5 12 0t12 0 12 0 12 0M58 38q6-5 12 0t12 0 12 0 12 0"/></svg>
+      <div class="pc-to"><span>雨燕號</span><span>船長　收</span></div></div>
+    <div class="pc-tr" hidden><b class="pc-tr-h">AI 翻譯・${P.station.scriptName}</b><div class="pc-tr-t"></div></div>`;
+  return el;
+}
+function renderMail() {
+  const got = G.postcards(state, now()).sort((a, b) => b.postcardAt - a.postcardAt), grid = document.createElement('div'); grid.className = 'pc-grid';
+  for (const d of got) {
+    const it = document.createElement('button'); it.className = 'pc-item' + (d.read ? '' : ' new');
+    it.innerHTML = `<div class="pc-mini"></div><span>${G.colorName(d.species, d.colors)} ${G.SPECIES[d.species].short}</span><small>${fmtDate(d.postcardAt)} 寄到</small>`;
+    it.firstElementChild.append(pcFront(d)); it.onclick = () => openPostcard(d); grid.append(it);
+  }
+  $('mailList').replaceChildren(got.length ? grid : Object.assign(document.createElement('div'), { className: 'dempty', textContent: '還沒收到明信片' }));
+}
+let pcCur = null, pcTyping = 0;
+function openPostcard(d) {
+  pcCur = d; pcTranslate(false);
+  const fl = $('pcFlip'); fl.replaceChildren(pcFront(d), pcBack(d));
+  fl.classList.add('instant'); $('pcCard').classList.remove('flipped');   // 換一張：直接看正面，不播翻回來的動畫
+  $('pcView').hidden = false; void fl.offsetWidth; fl.classList.remove('instant');
+  const msg = fl.querySelector('.pc-msg'), sg = msg.querySelector('.pc-sign');   // 字太多放不下（看署名那行有沒有超出；貼紙、塗鴉不算）：整段縮小一點（每次 .5px），寫的人的筆跡比例不變
+  for (let fs = parseFloat(getComputedStyle(msg).fontSize), lh = parseFloat(getComputedStyle(msg).lineHeight); sg.offsetTop + sg.offsetHeight > msg.clientHeight + 1 && fs > 9; ) { fs -= .5; lh -= .7; msg.style.fontSize = fs + 'px'; msg.style.lineHeight = lh + 'px'; }
+  if (!d.read) { G.readPostcard(state, d.uid); save(); renderMail(); mailBadge(); }
+}
+// AI 翻譯：背面浮出全息框，一個字一個字打出來；再按一次回到原文。人的名字（〔〕）不翻：照原文的外星字，整個名字一次出現
+function pcTranslate(on) {
+  clearInterval(pcTyping); $('pcTr').textContent = on ? '看原文' : 'AI 翻譯';
+  const tr = $('pcFlip').querySelector('.pc-tr'); if (!tr) return;
+  tr.hidden = !on; if (!on) return;
+  const P = G.postcardOf(pcCur), sc = P.station.script, full = [...P.lines, P.sign], box = tr.querySelector('.pc-tr-t');
+  const toks = l => l.split(/(〔[^〕]*〕)/).filter(Boolean).flatMap(s => s[0] === '〔' ? [{ html: `<span class="pc-tr-nm">${alien(s, sc, PC_HAND.report, 0)}</span>` }] : [...s]);
+  const lines = full.map(toks);
+  box.innerHTML = full.map((l, i) => `<p${i === full.length - 1 ? ' class="pc-sign"' : ''}></p>`).join('');
+  const ps = box.querySelectorAll('p'); let i = 0, n = 0;
+  pcTyping = setInterval(() => {
+    if (i >= lines.length) return clearInterval(pcTyping);
+    const tk = lines[i][n++]; if (tk.html) ps[i].insertAdjacentHTML('beforeend', tk.html); else ps[i].append(tk);
+    if (n >= lines[i].length) { i++; n = 0; }
+  }, 22);
+}
+// 信箱鍵：送過鳥去新家才出現；沒看過的明信片＝信箱鍵上的數字、下方「控制台」的「!」
+function mailBadge() {
+  const has = state.departed.some(d => d.way === 'home'), n = G.newPostcards(state, now()).length;
+  $('mailBtn').hidden = !has; $('mailBtn').parentElement.classList.toggle('has-mail', has);
+  $('mailN').hidden = !n; $('mailN').textContent = n;
+  $('navBridge').classList.toggle('badge', n > 0);
+}
+let pcCount = null;   // 寄到幾張了：變多＝剛寄到，冒通知
+function mailTick() {
+  const n = G.postcards(state, now()).length;
+  if (pcCount != null && n > pcCount) toast('收到一張明信片');
+  pcCount = n; mailBadge();
+}
+$('mailBtn').onclick = () => { renderMail(); $('mailPick').hidden = false; };
+$('mailClose').onclick = () => { $('mailPick').hidden = true; };
+$('mailPick').onclick = e => { if (e.target === $('mailPick')) $('mailPick').hidden = true; };
+$('pcCard').onclick = $('pcTurn').onclick = () => $('pcCard').classList.toggle('flipped');
+$('pcTr').onclick = () => { const c = $('pcCard'); if (c.classList.contains('flipped')) return pcTranslate($('pcTr').textContent === 'AI 翻譯'); c.classList.add('flipped'); setTimeout(() => pcTranslate(true), 450); };   // 在正面按：先翻過來再翻譯
+$('pcClose').onclick = () => { $('pcView').hidden = true; pcTranslate(false); };
+
 // ---------- 12-16 星球自由探索（使用者）：點東西，主角和 AI 聊幾句。第一次＝一段，之後＝一句；不卡主線 ----------
 const SPOT_TALK = {
   grass: { first: [['me', '踩起來軟軟的。'], ['ai', '我也想踩。'], ['me', '你是投影，踩不到吧。'], ['ai', '……我可以想像。（踩踩踩。）']], again: [['think', '（鞋底沾到草的味道了。）']] },
@@ -2111,7 +2368,7 @@ function tick(first) {
   if (!first && fresh.length) toast(G.SPECIES[fresh[0].species].name + ' 出來玩了！');
   syncBirds(!first);
   renderDrops(); renderHud(); save();
-  labBadge();
+  labBadge(); mailTick();
   if (view === 'lab') renderLab();
 }
 settleFurniture(); renderFurniture();
@@ -3239,18 +3496,22 @@ async function stDex() {
   setStep('quake');
 }
 // 亂流：船晃好幾下 → 被附近星球的引力拉住 → 控制台 → 前往（星球名字資料毀損，通電後才知道叫叢林星）
-// 12-16 使用者（GPT 試玩：亂流太早，還沒玩到第二隻鳥）：等玄鳳孵出來、放進房間、AI 打完招呼 → 介紹牆上螢幕 → 自己玩 3 種事或 3 分鐘才晃
+// 12-16 使用者（GPT 試玩：亂流太早）：自己玩 3 種事或 3 分鐘才晃
+// 12-17 使用者：不要等玄鳳孵出來才開始算（亂流後到星球還要等 1 分鐘，等兩次）→ 冠羽放進培育機、看完圖鑑就開始算，做滿 3 種就晃；
+// 玄鳳之後孵出來再打招呼（hiTiel），牆上螢幕在自由時間介紹（storyFree）
 // 等不及的人：點還沒開的控制台就提早晃（quakeEarly）。舊存檔停在 free、控制台沒開的直接晃（soon）
 let quakeEarly = false;
 document.addEventListener('pointerup', e => { if (state.story.step === 'quake' && !G.isOpen(state, 'bridge') && e.target.closest && e.target.closest('#navBridge')) quakeEarly = true; }, true);
 const quiet = () => !storyBusy && !tielHi && !document.querySelector('.st-talk, .st-tip') && !$('veil').classList.contains('show');
+const uiOpen = () => arranging || $('rosterVeil').classList.contains('show') || !!document.querySelector('.sb-pick:not([hidden])');   // 擺設、名單、跳窗開著：不在中途晃
 async function stQuake(soon) {
   if (G.isOpen(state, 'bridge')) { setStep('free'); return; }
   const q = state.story.qk || (state.story.qk = { k: {} });
   if (!soon) {
-    // 12-17 使用者手機：蛋孵好了不知道要去按，一直等亂流 → 孵好 20 秒還沒按，AI 提醒一次、帶去實驗室
+    if (!q.t0) { q.t0 = now(); save(); }
+    // 12-17 使用者手機：蛋孵好了不知道要去按 → 孵好 20 秒還沒按，AI 提醒一次、帶去實驗室
     const nag = () => !q.egg && tielEgg() && now() - state.incubator.readyAt > 20 * 1000 && quiet() && view !== 'lab';
-    const met = () => quakeEarly || (state.birds.some(b => b.species === 'tiel') && quiet() && view === 'room' && !arranging);
+    const met = () => quakeEarly || ((Object.keys(q.k).length >= 3 || now() - q.t0 >= 3 * G.MIN) && quiet() && !uiOpen());
     while (!met()) {
       await ST.until(() => met() || nag(), 500);
       if (met()) break;
@@ -3259,16 +3520,6 @@ async function stQuake(soon) {
       await ST.guide($('navLab'), '去實驗室', () => view === 'lab');
       storyBusy = false;
     }
-    if (!quakeEarly && !G.isOpen(state, 'roster')) {   // 鳥變多了 → 牆上螢幕（原本在亂流後才說）
-      storyBusy = true; openSys('roster');
-      const e = await ST.talk([['ai', '鳥鳥變多了，大家的資料，我整理在牆上的螢幕裡。']]);
-      const r = $('monitor').getBoundingClientRect(); if (e && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) openRoster();
-      await ST.guide($('monitor'), '點螢幕看看', () => $('rosterVeil').classList.contains('show') || view !== 'room', 'below');
-      storyBusy = false;
-    }
-    if (!q.t0) { q.t0 = now(); save(); }
-    // 等蛋的時候已經做滿 3 種 → 介紹完螢幕再給 30 秒看看玄鳳就晃
-    await ST.until(() => quakeEarly || (((Object.keys(q.k).length >= 3 && now() - q.t0 >= 30 * 1000) || now() - q.t0 >= 3 * G.MIN) && quiet() && !$('rosterVeil').classList.contains('show') && !arranging), 500);
   }
   storyBusy = true;
   await ST.wait(600);

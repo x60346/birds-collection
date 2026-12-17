@@ -1302,6 +1302,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .desk-btn { position: absolute; right: 62px; top: 5px; width: 96px; height: 34px; border: 0; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
   font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: linear-gradient(#fff, #ece6fb); box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--lav-d); cursor: pointer; }
 .desk-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--lav-d); }
+.desk-btn.mail { right: auto; left: 62px; }   /* 12-17 信箱：跟貨艙左右對稱，出現時蓋掉裝飾鍵 */
+.desk-c.has-mail .keys { display: none; }
+.desk-n { position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--pink-d); color: #fff; font: 900 12px/20px inherit; box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(232,138,161,.8); }
+.desk-n[hidden] { display: none; }
 .desk-c .lever { left: 50%; width: 30px; height: 10px; margin-left: -15px; top: 18px; border-radius: 5px; background: var(--butter); box-shadow: 0 0 0 2px var(--line); }
 /* 房間的「外出」艙門按鈕（右下角，選單上方）；只在房間、不在擺設時出現；還沒停靠時灰掉 */
 .out-btn { position: absolute; right: 12px; bottom: 110px; z-index: 25; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
@@ -1651,6 +1655,131 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .sb-pod small { font-weight: 700; text-align: center; }
 .sb-pod .sb-grid { flex: none; }
 .sb-acts .fx-btn { flex: 1; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: linear-gradient(var(--glow), var(--mint-d)); color: #1f1e4a; box-shadow: 0 0 14px rgba(127,240,220,.45); }
+/* 12-17 信箱與明信片：信箱＝全息跳窗（固定高、2 欄往下捲，新的在上面）；明信片＝紙做的實體卡，正面新家的快照、背面那一家寫的話（看不懂的字，AI 翻譯） */
+.pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 8px; }
+.pc-item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; color: #e4fbf6; font: inherit; text-align: left; cursor: pointer; }
+.pc-item span { padding-top: 5px; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-item small { font-size: 11px; }
+.pc-item.new::after { content: 'NEW'; position: absolute; right: -4px; top: -7px; padding: 3px 7px; border-radius: 99px; background: var(--pink-d); color: #fff; font: 900 10px/1 ui-monospace, monospace; box-shadow: 0 0 8px rgba(247,168,187,.8); }
+.pc-mini { width: 144px; height: 96px; overflow: hidden; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+.pc-mini .pc-face { transform: scale(.42); transform-origin: 0 0; }
+.pc-face { position: relative; width: 343px; height: 229px; box-sizing: border-box; border-radius: 6px; overflow: hidden; background: #fffaf0; color: var(--ink); text-align: left; box-shadow: inset 0 0 0 1px rgba(107,74,95,.15), 0 10px 28px rgba(0,0,0,.4); }
+/* 寄件太空站的配色（core PC_STATIONS） */
+.pcs-mallow { --pc-wall: #ffeef3; --pc-wall2: #ffd9e5; --pc-floor: #f6bccd; --pc-pl: #ffb3cf; --pc-ink: #d0688f; }
+.pcs-mint { --pc-wall: #e8faf4; --pc-wall2: #cdf1e5; --pc-floor: #a5dfcc; --pc-pl: #7ff0dc; --pc-ink: #2f9f86; }
+.pcs-moon { --pc-wall: #f1edff; --pc-wall2: #ddd4fa; --pc-floor: #c2b4f0; --pc-pl: #cdbfff; --pc-ink: #7a66c9; }
+.pcs-lemon { --pc-wall: #fff8de; --pc-wall2: #ffecb0; --pc-floor: #f3d27e; --pc-pl: #ffd66b; --pc-ink: #c08a12; }
+.pcs-berry { --pc-wall: #ebf1ff; --pc-wall2: #d3e0ff; --pc-floor: #aec2f3; --pc-pl: #93b2ff; --pc-ink: #5574c8; }
+/* 正面樣式（core PC_STYLES）：classic 白邊＋下方標題、full 滿版＋大字、air 航空郵件斜紋邊、snap 快照＋橘色日期。照片大小在 main.js PC_SIZE */
+.pc-front { padding: 8px 8px 0; }
+.pcf-full { padding: 0; }
+.pcf-air { padding: 10px; background: repeating-linear-gradient(-45deg, #e86a7a 0 9px, #fffaf0 9px 15px, #5b8fd8 15px 24px, #fffaf0 24px 30px); }
+.pcf-snap { padding: 9px; background: #fff; }
+.pc-photo { position: relative; border-radius: 3px; overflow: hidden; background: var(--pc-wall2); box-shadow: inset 0 0 0 1px rgba(107,74,95,.2);
+  --pc-space: radial-gradient(circle at 20% 68%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 74% 20%, #fff 0 1.2px, transparent 1.8px), radial-gradient(circle at 82% 76%, #fff 0 .9px, transparent 1.5px), radial-gradient(circle at 28% 24%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 52% 12%, #fff 0 .8px, transparent 1.4px), linear-gradient(160deg, #2f2e57, #5d4f9e); }   /* 窗外的星空（圓窗、大窗共用） */
+.pcf-full .pc-photo { border-radius: 0; }
+.pcf-snap .pc-photo { filter: saturate(1.12) sepia(.1); }
+.pc-photo > *, .pc-bg > * { position: absolute; }
+.pc-bg { inset: 0; background: radial-gradient(circle, rgba(255,255,255,.55) 1.5px, transparent 2px) 0 0 / 18px 18px, linear-gradient(var(--pc-wall), var(--pc-wall2)); }
+.pc-bg.blur { filter: blur(2.5px); }   /* 湊近鏡頭：後面糊掉 */
+.pc-floor { background: linear-gradient(var(--pc-floor), color-mix(in srgb, var(--pc-floor), #6b4a5f 14%)); box-shadow: inset 0 2px 0 rgba(107,74,95,.35), inset 0 5px 0 rgba(255,255,255,.4); }
+.pc-win { border-radius: 50%; overflow: hidden; box-sizing: border-box; border: 5px solid #fff; box-shadow: 0 0 0 2.5px var(--line), inset 0 0 0 2px var(--line), 0 6px 0 -1px rgba(107,74,95,.12); background: var(--pc-space); }
+.pc-win::before { content: ''; position: absolute; left: 19px; top: 19px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.75) 0 3px, transparent 4px), var(--pc-pl); box-shadow: inset -5px -5px 0 rgba(0,0,0,.14); }
+.pc-win::after { content: ''; position: absolute; left: 9px; top: 29px; width: 50px; height: 11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); transform: rotate(-14deg); }
+.pc-win.moon::before { background: none; box-shadow: inset -9px -4px 0 #fff3b8; }   /* 晚上：窗外是彎月 */
+.pc-win.moon::after { display: none; }
+.pc-bigwin { border-radius: 18px; overflow: hidden; box-sizing: border-box; border: 6px solid #fff; box-shadow: 0 0 0 2.5px var(--line), inset 0 0 0 2px var(--line); background: var(--pc-space); }
+.pc-bigwin::before { content: ''; position: absolute; right: 14%; bottom: 16%; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.75) 0 5px, transparent 6px), var(--pc-pl); box-shadow: inset -8px -8px 0 rgba(0,0,0,.14); }
+.pc-bigwin::after { content: ''; position: absolute; left: 20%; top: 22%; width: 12px; height: 12px; border-radius: 50%; background: #fff3b8; box-shadow: inset -3px -3px 0 rgba(0,0,0,.12); }
+.pc-bigwin.l::before { right: auto; left: 14%; }
+.pc-bigwin.l::after { left: auto; right: 20%; }
+.pc-bigwin.big::before { bottom: 10%; width: 84px; height: 84px; box-shadow: inset -12px -12px 0 rgba(0,0,0,.14), 0 0 0 9px rgba(255,255,255,.12); }
+.pc-sill { border-radius: 5px; background: #fffdf6; border: 2px solid var(--line); box-shadow: inset 0 -3px 0 #efe6c9; }
+.pc-shelf { border-radius: 7px; background: #fffdf6; border: 2px solid var(--line); box-shadow: inset 0 -3px 0 #efe6c9, 0 6px 8px -2px rgba(127,240,220,.7); }
+.pc-furn.flip { transform: scaleX(-1); }
+.pc-dim { background: rgba(60,48,130,.38); mix-blend-mode: multiply; }
+.pc-z { font: 900 15px/1 ui-rounded, sans-serif; color: #fff; text-shadow: 0 0 4px rgba(60,48,130,.8); }
+.pc-z small { font-size: 10px; vertical-align: 8px; }
+.pc-puff { border-radius: 50%; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1.5px rgba(107,74,95,.25); }
+.pc-bird canvas { display: block; width: 100%; }
+.pc-bird.face-r { transform: scaleX(-1); }
+.pc-bird.g1 { opacity: .28; }   /* 飛過去的拖影 */
+.pc-bird.g2 { opacity: .12; }
+.pc-cap { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 4px; }
+.pc-cap b { flex: none; font-size: 15px; font-weight: 900; letter-spacing: 1px; color: var(--pc-ink); }
+.pc-cap small { min-width: 0; font: 800 8px/1.2 ui-monospace, monospace; letter-spacing: 1px; color: var(--ink-soft); }
+.pcf-full .pc-cap { position: absolute; left: 10px; right: 10px; bottom: 8px; height: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
+.pcf-full .pc-cap b { font-size: 22px; color: #fff; text-shadow: 0 2px 0 var(--pc-ink), 2px 0 0 var(--pc-ink), -2px 0 0 var(--pc-ink), 0 -2px 0 var(--pc-ink), 0 4px 0 rgba(107,74,95,.3); }
+.pcf-full .pc-cap small { padding: 3px 6px; border-radius: 4px; background: rgba(255,255,255,.8); color: var(--pc-ink); }
+.pc-tag { position: absolute; left: 18px; top: 18px; padding: 4px 8px 5px; border-radius: 4px; background: #fffaf0; box-shadow: 0 0 0 2px #5b8fd8, 0 3px 0 rgba(107,74,95,.2); font-size: 12px; font-weight: 900; color: #3d4a8a; rotate: -4deg; }
+.pc-tag small { display: block; font: 900 8px/1.2 ui-monospace, monospace; letter-spacing: 1.5px; color: #e86a7a; }
+.pc-date { position: absolute; right: 20px; bottom: 16px; font: 700 14px/1 ui-monospace, monospace; letter-spacing: 1px; color: #ffa04d; text-shadow: 0 0 3px rgba(255,120,40,.9), 0 0 1px #fff; }
+/* 背面：寫的人不同，紙和筆跡就不同（core PC_TONES，main.js PC_HAND）。字是 main.js glyph() 畫的看不懂的字，一個字一個小 svg */
+.pc-back { display: flex; padding: 14px 12px 12px 16px; }
+.pc-msg { position: relative; flex: 1; min-width: 0; padding-right: 12px; border-right: 1.5px dashed rgba(107,74,95,.3); font-size: 13px; line-height: 20px; color: #3d4a8a; --gl-w: 1.3; }
+.pc-msg p { margin: 0; }
+.pc-msg .pc-sign { margin-top: 4px; text-align: right; }
+.gl { display: inline-block; width: 1em; height: 1.2em; vertical-align: -.25em; overflow: visible; }
+.gl.p { width: .5em; }
+.gl path { fill: none; stroke: currentColor; stroke-width: var(--gl-w); stroke-linecap: round; stroke-linejoin: round; }
+.gl-sp { display: inline-block; width: .6em; }
+.pcb-gentle .pc-msg { background: linear-gradient(transparent calc(1lh - 1px), rgba(93,143,216,.22) 0) 0 1px / 100% 1lh; }   /* 1lh＝一行高（字放不下縮小時，線跟著字）*/   /* 有橫線的信紙 */
+.pcb-kid { background: #fff linear-gradient(90deg, rgba(93,143,216,.14) 1px, transparent 1px) 0 0 / 14px 14px; }   /* 方格紙、大大歪歪的彩色蠟筆字 */
+.pcb-kid .pc-msg { font-size: 14px; line-height: 21px; --gl-w: 1.7; background: linear-gradient(rgba(93,143,216,.14) 1px, transparent 1px) 0 0 / 14px 14px; }
+.pcb-elder { background: #f6efdf; }   /* 細細斜斜的毛筆字 */
+.pcb-elder .pc-msg { font-size: 13px; line-height: 21px; color: #4a3b35; --gl-w: .9; }
+.pcb-terse { background: #fff; }   /* 字少、留很多白 */
+.pcb-terse .pc-msg { font-size: 15px; line-height: 27px; color: #333344; --gl-w: 1.5; }
+.pcb-report { background: #f7fbff; }   /* 印出來的回報單：字很整齊，不抖 */
+.pcb-report .pc-msg { font-size: 12px; line-height: 21px; color: #2e3550; --gl-w: 1.1; }
+.pcb-report .pc-msg p { border-bottom: 1px solid rgba(46,53,80,.15); }
+.pcb-report .pc-msg p:first-child { margin-bottom: 4px; padding: 2px 6px; border: 0; border-radius: 3px; background: var(--pc-ink); color: #fff; }
+.pcb-report .pc-msg .gl path { stroke-linecap: square; stroke-linejoin: miter; }
+.pcb-excited { background: #fff2f6; }   /* 粉紅信紙、換行換顏色、貼貼紙 */
+.pcb-excited .pc-msg { font-size: 13px; line-height: 20px; --gl-w: 1.6; }
+.pc-doodle { position: absolute; left: 0; bottom: -2px; width: 44px; }
+.pc-doodle path { fill: #ffb3cf; stroke: #e0709a; stroke-width: 1.2; }
+.pc-doodle path.s { fill: #ffe59a; stroke: #e5953a; }
+.pc-stk { position: absolute; right: 6px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #ffd1e1; box-shadow: 0 0 0 2px #fff, 0 2px 3px rgba(107,74,95,.3); rotate: 14deg; }
+.pc-stk::before { content: '♥'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #e0507f; }
+.pc-stk.b { right: auto; top: auto; left: -8px; bottom: -6px; background: #ffe59a; rotate: -12deg; }
+.pc-stk.b::before { content: '★'; color: #e5953a; }
+.pc-side { position: relative; flex: none; width: 104px; }
+.pc-stamp { position: absolute; right: 0; top: 0; width: 58px; height: 68px; box-sizing: border-box; padding: 4px; filter: drop-shadow(0 1px 1px rgba(107,74,95,.3));
+  background: radial-gradient(circle at 3.5px 3.5px, #fffaf0 2.2px, #fff 2.6px) -3.5px -3.5px / 7px 7px; }
+.pc-stamp > div { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: linear-gradient(var(--pc-wall), var(--pc-wall2)); }
+.pc-stamp svg { width: 36px; height: 36px; }
+.pc-stamp circle { fill: var(--pc-pl); stroke: var(--line); stroke-width: 1.5; }
+.pc-stamp ellipse { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.pc-stamp circle:last-child { fill: rgba(255,255,255,.7); stroke: none; }
+.pc-stamp small { font-size: 8px; font-weight: 900; color: var(--pc-ink); }
+.pc-mark { position: absolute; left: 8px; top: 54px; width: 104px; transform: rotate(-10deg); opacity: .75; }
+.pc-mark circle { fill: none; stroke: var(--pc-ink); stroke-width: 2; }
+.pc-mark circle + circle { stroke-width: 1; }
+.pc-mark path { fill: none; stroke: var(--pc-ink); stroke-width: 2; }
+.pc-mark text { fill: var(--pc-ink); font-size: 9px; font-weight: 900; text-anchor: middle; }
+.pc-mark text.d { font-size: 12px; }
+.pc-to { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; flex-direction: column; gap: 6px; }
+.pc-to span { padding: 0 2px 3px; border-bottom: 1.5px solid rgba(107,74,95,.35); font-size: 13px; font-weight: 900; color: #3d4a8a; }
+.pc-to span + span { text-align: right; }
+/* AI 翻譯：全息框浮在信上，一個字一個字打出來 */
+.pc-tr { position: absolute; left: 8px; top: 8px; bottom: 8px; right: 116px; display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; border-radius: 8px; background: rgba(22,24,64,.9); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.7), 0 0 14px rgba(127,240,220,.45); color: #e4fbf6; animation: pc-tr-in .3s ease-out; }
+.pc-tr[hidden] { display: none; }
+.pc-tr-h { font-size: 10px; font-weight: 900; letter-spacing: 1px; color: var(--glow); }
+.pc-tr-t { font-size: 12px; line-height: 1.55; font-weight: 700; text-shadow: 0 0 6px rgba(127,240,220,.45); }
+.pc-tr-t p { margin: 0; }
+.pc-tr-t .pc-sign { margin-top: 2px; text-align: right; }
+.pc-tr-nm { color: var(--glow); }   /* 名字不翻：外星字，亮一點 */
+@keyframes pc-tr-in { from { opacity: 0; transform: scaleY(.6); } }
+.pc-view { position: absolute; inset: 0; z-index: 76; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: rgba(14,13,40,.78); backdrop-filter: blur(2px); }
+.pc-view[hidden] { display: none; }
+.pc-card { width: 343px; height: 229px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 1000px; }
+.pc-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3, .8, .3, 1); }
+.pc-flip.instant { transition: none; }
+.pc-card.flipped .pc-flip { transform: rotateY(180deg); }
+.pc-flip > .pc-face { position: absolute; inset: 0; backface-visibility: hidden; }
+.pc-flip > .pc-back { transform: rotateY(180deg); }
+.pc-acts { width: 343px; }
 .sb-acts .fx-btn.ghost { background: rgba(127,240,220,.06); color: var(--glow); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6); }
 .sb-pk em { display: block; font-style: normal; color: var(--glow); font-size: 10px; }   /* 第二行＝在哪裡 */
 /* 12-14：牆上螢幕在介紹船員之前是黑的（還沒決定養鳥，AI 沒有這些功能）；12-16 黑的也能點：冒一句「黑黑的」（原本點不到，GPT 試玩點了沒反應） */

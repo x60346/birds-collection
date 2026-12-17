@@ -1247,3 +1247,78 @@ export function sendAway(s, birdUid, way, now) {
 }
 // 已經寄到的明信片（找新家的鳥，一天後）
 export const postcards = (s, now) => s.departed.filter(d => d.way === 'home' && d.postcardAt <= now);
+// 12-17 明信片畫面：還沒看過的；打開看過記 read（使用者：不顯示幾張在路上，什麼時候來信是驚喜）
+export const newPostcards = (s, now) => postcards(s, now).filter(d => !d.read);
+export function readPostcard(s, uid) {
+  const d = s.departed.find(x => x.way === 'home' && x.uid === uid);
+  if (!d) return { ok: false, reason: '找不到這張明信片' };
+  d.read = true;
+  return { ok: true };
+}
+// 明信片的內容照鳥的 uid 固定（每次打開都一樣）：postcardRand(d, k)＝第 k 個 0～1 的亂數
+export function postcardRand(d, k) {
+  let x = Math.imul((d.uid | 0) + 1, 374761393) + Math.imul(k + 1, 668265263) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+// 寄件的太空站：每個站有自己的配色和文字（不存在的語言，AI 翻譯）
+export const PC_STATIONS = [
+  { id: 'mallow', name: '棉花糖站', en: 'MARSHMALLOW STATION', script: 'bubble', scriptName: '泡泡文' },
+  { id: 'mint', name: '薄荷灣站', en: 'MINT BAY STATION', script: 'wave', scriptName: '浪花文' },
+  { id: 'moon', name: '月光站', en: 'MOONLIGHT STATION', script: 'moon', scriptName: '月牙文' },
+  { id: 'lemon', name: '檸檬星站', en: 'LEMON STAR STATION', script: 'star', scriptName: '星芒文' },
+  { id: 'berry', name: '藍莓環站', en: 'BLUEBERRY RING STATION', script: 'ring', scriptName: '環扣文' },
+];
+// 鳥的習性照品種資料（wiki.habit）寫，不寫跟花色有關的（藍化的黃領牡丹沒有黃圍巾）
+const PC_HABIT = {
+  budgie: ['牠每天對著鏡子講悄悄話，一聊就是一整個下午。', '我們吹口哨，牠就嘰嘰喳喳地回答，好像在學我們說話。'],
+  tiel: ['我們吹了一首歌，牠聽幾次就學會了，冠羽還跟著豎起來。', '牠放鬆的時候，冠羽會平平地貼在頭上，看得全家都想睡午覺。'],
+  love: ['牠把便條紙咬成細條，插在背後的羽毛裡帶回窩。', '牠最愛跟我們貼貼，晚上要靠著肩膀才肯睡。'],
+  fischer: ['個子小小，叫聲可不小，每天早上都是牠叫我們起床。', '牠把紙條咬成一段一段，叼回小窩鋪床。'],
+  masked: ['牠到處找細樹枝，一根一根叼回小窩。', '牠的白眼圈好醒目，鄰居都說牠好有型。'],
+  caique: ['開心的時候，牠會把頭貼在地上往前滑，全家都笑翻了。', '牠走路一步一步像在踢正步，好神氣。'],
+  bhcaique: ['玩到忘我的時候，牠會仰躺在地上，抓著玩具亂踢。', '牠跟玩具扭打了一整個下午，還是不肯休息。'],
+  gcc: ['牠最愛倒掛著晃來晃去，玩累了就鑽進手心睡覺。', '牠整天黏著我們，連吃飯都要站在肩膀上。'],
+  sun: ['牠的嗓門好大，一開口整個太空站都聽得到。', '牠最愛洗澡，每次都把水潑得到處都是。'],
+};
+// 照片拍的是什麼（main.js pcScene 畫）。front、sleep、surf、hang、snug 要有那個姿勢的圖（art.js FRONT_ART、SLEEP_ART…，測試會對）
+export const PC_SCENES = {
+  furn: { w: 3, text: '' },   // 在最喜歡的家具上（字照家具寫，PC_FURN_SCENE）
+  peek: { w: 2, text: '湊過來看相機' },
+  fly: { w: 2, text: '在家裡飛來飛去' },
+  view: { w: 2, text: '看窗外的星球' },
+  sleep: { w: 2, text: '睡午覺', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'gcc'] },
+  front: { w: 2, text: '盯著鏡頭看', species: ['budgie', 'tiel', 'sun'] },
+  surf: { w: 3, text: '在地上衝浪', species: ['caique', 'bhcaique'] },
+  hang: { w: 3, text: '倒掛著玩', species: ['gcc'] },
+  snug: { w: 3, text: '跟新朋友貼貼', species: ['love', 'fischer', 'masked'] },
+};
+const PC_FURN_SCENE = { perch: '站在{n}上', swing: '盪{n}', cupcake: '在{n}上玩', teacup: '在{n}邊吃點心', ladder: '爬{n}', bath: '在{n}邊玩水' };
+// 誰寫的、什麼語氣（背面的紙和筆跡也跟著變，main.js .pcb-*）。〔〕＝人的名字（姓、小朋友的名字）：AI 翻譯時不翻，保留外星字（使用者 12-17）
+export const PC_TONES = {
+  gentle: { w: 3, lines: ['船長您好：', '{bird}平安到我們家了。', '{habit}', '附上一張牠{scene}的照片。', '{end}'], sign: '{fam}家' },
+  kid: { w: 2, lines: ['船長你好！', '我是{kid}，{bird}現在是我的好朋友！', '{habit}', '這張是牠{scene}，我拍的！', '我會好好照顧牠！'], sign: '{kid}' },
+  elder: { w: 2, lines: ['船長啊，你好。', '{bird}來到我們家，家裡熱鬧多了。', '{habit}', '附張照片，是牠{scene}的樣子。', '有空來站上坐坐，請你喝茶。'], sign: '{fam}{elder}' },
+  terse: { w: 1, lines: ['船長：', '{short}到了。', '很好。', '照片：{scene}。', '謝。'], sign: '老{fam}' },
+  report: { w: 1, lines: ['【新家生活回報】', '對象：{bird}', '狀態：良好', '觀察：{habit}', '附件：牠{scene}的影像一張。'], sign: '住戶管理處' },
+  excited: { w: 2, lines: ['船長！！！', '{bird}到我們家了！！', '{habit!}', '你看你看，牠{scene}！', '謝謝謝謝謝謝！！'], sign: '{fam}家全家' },
+};
+export const PC_STYLES = ['classic', 'full', 'air', 'snap'];   // 正面樣式：白邊＋下方標題、滿版大字、航空郵件斜紋邊、快照日期
+const PC_FAMILY = ['林', '陳', '張', '黃', '吳', '許', '蔡', '楊', '鄭', '謝'];
+const PC_KID = ['小葵', '阿豆', '米米', '小樹', '圓圓'];
+const PC_END = ['請放心，牠過得很好！', '牠每天都很開心，請不用擔心。', '謝謝你把牠送來我們家。'];
+// 信裡的鳥名＝花色＋簡稱，不重複：紅太陽＋金太陽 → 紅太陽、淡色黑頭＋黑頭凱克 → 淡色黑頭凱克
+const pcName = (cn, short) => { if (cn === '原色') return short; if (cn.includes(short.slice(-2))) return cn; for (let k = short.length - 1; k > 0; k--) if (cn.endsWith(short.slice(0, k))) return cn + short.slice(k); return cn + short; };
+const pcWeighted = (obj, r) => { const ks = Object.keys(obj), sum = ks.reduce((a, k) => a + obj[k].w, 0); let x = r * sum; for (const k of ks) { x -= obj[k].w; if (x < 0) return k; } return ks[ks.length - 1]; };
+export function postcardOf(d) {
+  const r = k => postcardRand(d, k), pick = (arr, k) => arr[Math.floor(r(k) * arr.length)];
+  const sp = SPECIES[d.species], cn = colorName(d.species, d.colors), fav = sp.favFurniture;
+  const station = pick(PC_STATIONS, 1), fam = pick(PC_FAMILY, 2), habit = pick(PC_HABIT[d.species] || PC_HABIT.tiel, 3);
+  const scenes = Object.fromEntries(Object.entries(PC_SCENES).filter(([, v]) => !v.species || v.species.includes(d.species)));
+  const scene = pcWeighted(scenes, r(4)), tone = pcWeighted(PC_TONES, r(5)), style = pick(PC_STYLES, 6);
+  const T = PC_TONES[tone], v = {
+    bird: pcName(cn, sp.short), short: sp.short, habit, 'habit!': habit.replace(/。$/, '！'), fam: '〔' + fam + '〕', kid: '〔' + pick(PC_KID, 7) + '〕', elder: pick(['阿公', '阿嬤'], 8),
+    scene: scene === 'furn' ? PC_FURN_SCENE[fav].replace('{n}', FURNITURE[fav].name) : PC_SCENES[scene].text, end: pick(PC_END, 9) };
+  const fill = x => x.replace(/\{([^}]+)\}/g, (_, k) => v[k]);
+  return { station, tone, style, scene, fav, lines: T.lines.map(fill), sign: station.name + '　' + fill(T.sign) };
+}
