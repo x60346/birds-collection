@@ -24,10 +24,45 @@ export const RULES = {   // 來訪、停留的數字現在只給星球戶外用�
 // 食物有一個標籤是牠喜歡的，牠就喜歡這個食物。之後食物變多，只要給標籤。沒放＝滋養丸（沒有標籤，誰都不特別喜歡）
 export const FOODS = {
   seed:   { name: '滋養丸', lasts: 6 * HOUR, price: 0, tags: [] },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
-  millet: { name: '小米穗', lasts: 12 * HOUR, price: 15, tags: ['穀物'] },   // 價錢先抓大概（數值規劃.md），試玩再調；種植做好後改成種出來
+  millet: { name: '小米穗', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['穀物'] },   // 12-17 使用者：不能買，只能種（教學送 3 根）；放一根用一根
   jungle: { name: '叢林果', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['甜的'] },   // 星球特產（果實＝食物的一種）：放一顆用掉一顆
 };
 export const ROOM_FOODS = ['seed', 'millet', 'jungle'];
+// ---------- 12-17 種植（使用者）：實驗室「種植」模式。種子另外拿（戶外的鳥、太空站的鳥偶爾帶回），種一顆少一顆；收成只給作物 ----------
+// 之後種子會有很多種：每種寫「長出什麼、幾個、多久」就好。作物存在 s.goods（跟叢林果一樣，放一個用一個）
+export const SEEDS = {
+  millet: { name: '小米種子', crop: 'millet', n: 3, time: 6 * HOUR },   // 12-17 使用者：一顆收 3 根、6 小時
+};
+export const PLOTS_START = 1;            // 12-17 使用者：一開始 1 格，之後擴充
+export const SEED_FROM = { out: 1 / 5, station: 1 / 10 };   // 戶外每帶回 5 個果實多 1 顆種子；太空站每掉 10 根羽毛撿到 1 顆（數字先抓，試玩再調）
+export const TUTORIAL_MILLET = 3;        // 12-17 使用者：小米穗不能買，開放食物時送 3 根
+const seedOf = planet => (PLANETS[planet] && PLANETS[planet].seed) || 'millet';
+const addSeeds = (s, id, n) => { if (n > 0) s.seeds[id] = (s.seeds[id] || 0) + n; };
+export const seedCount = s => Object.values(s.seeds || {}).reduce((a, n) => a + n, 0);
+// 開放食物時送小米穗（只送一次；舊存檔食物已經開了的，讀檔時補送）
+export function giftMillet(s) { if (s.story.milletGift) return 0; s.story.milletGift = 1; s.goods.millet = (s.goods.millet || 0) + TUTORIAL_MILLET; return TUTORIAL_MILLET; }
+const gardenOf = s => (s.garden = s.garden || { plots: Array(PLOTS_START).fill(null) });
+export const gardenState = s => gardenOf(s);
+// 一格的狀態：empty 空的／grow 長大中（p 0～1、left 還要多久）／ready 可以收
+export function plotState(s, i, now) {
+  const p = gardenOf(s).plots[i]; if (!p) return { st: 'empty' };
+  const S = SEEDS[p.id], left = p.at + S.time - now;
+  return left > 0 ? { st: 'grow', id: p.id, p: 1 - left / S.time, left } : { st: 'ready', id: p.id, p: 1, left: 0 };
+}
+export function plantSeed(s, i, id, now) {
+  const g = gardenOf(s);
+  if (i < 0 || i >= g.plots.length) return { ok: false, reason: '沒有這一格' };
+  if (g.plots[i]) return { ok: false, reason: '這一格已經種了' };
+  if (!SEEDS[id] || !(s.seeds[id] > 0)) return { ok: false, reason: '沒有' + (SEEDS[id] ? SEEDS[id].name : '種子') + '了' };
+  s.seeds[id]--; g.plots[i] = { id, at: now };
+  return { ok: true };
+}
+export function harvest(s, i, now) {
+  const st = plotState(s, i, now);
+  if (st.st !== 'ready') return { ok: false, reason: st.st === 'empty' ? '這一格還沒種' : '還沒長好' };
+  const S = SEEDS[st.id]; s.goods[S.crop] = (s.goods[S.crop] || 0) + S.n; gardenOf(s).plots[i] = null;
+  return { ok: true, crop: S.crop, n: S.n };
+}
 export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.some(x => SPECIES[species].foodTags.includes(x));
 
 // 家具：place＝掛牆上或放地上；spots＝可以同時停幾隻；outdoor＝可以放星球戶外；outSpots＝戶外只用前幾個位子（窩裡、浴盆裡在外面看起來怪，先不用）
@@ -155,10 +190,81 @@ export const COLOR_GENES = {
   },
 };
 export const DEFAULT_COLORS = { body: 'normal', face: 'normal', pied: false, pearl: false, seed: 7 };
+// 其他 7 種鳥（12-17 使用者「照建議做」，style-mockups/花色候選-7種.md）：真實有的花色不多，用固定名單。
+// base＝底色（存 colors.kind，沒有＝原色）；mods＝疊在底色上的（派特、閃，存 colors.mods），on＝能疊在哪些底色（null＝原色）。
+// 12-17 使用者「也加組合花色（要符合事實）」：只疊真的有、看得出來的組合。黃化、白子類疊派特看不出來，不疊；凱克的花色是亞種，不能組合。
+// 小太陽的藍化黃邊、藍化肉桂、月亮，黃領的派特，金太陽的紅太陽派特都是 12-17 加的（候選清單裡有寫）。
+// parts＝名字裡的詞（圖鑑收集這些詞，見 colorFeatures）；r＝稀有度。顏色在 art.js KIND_RGB、KIND_MOD
+// 孵出的機會：底色照稀有度（原色 30、常見 10、少見 5、稀有 2、很稀有 1），疊加的各自抽（MOD_P）
+const K = (id, name, r, parts) => ({ id, name, r, parts: parts || [name] }), M = (id, name, r, on) => ({ id, name, r, on });
+const LOVE_ON = [null, 'aqua', 'whiteface', 'orangeface', 'violet'], GCC_ON = [null, 'ysided', 'cinnamon', 'pineapple', 'turq', 'turqys', 'turqcin', 'turqpine'];
+export const COLOR_KINDS = {
+  love: { base: [K('lutino', '黃桃', '常見'), K('aqua', '綠金頂', '常見'), K('whiteface', '藍銀頂', '少見'), K('orangeface', '綠金面', '少見'), K('violet', '紫羅蘭', '稀有'),
+    K('creamino', '白紅目', '稀有'), K('goldface', '黃金面', '稀有')],                       // 紫羅蘭＝藍銀頂＋紫；白紅目＝綠金頂或藍銀頂＋黃化；黃金面＝黃桃＋綠金面
+    mods: [M('opaline', '閃', '少見', LOVE_ON), M('pied', '派特', '常見', LOVE_ON)] },
+  fischer: { base: [K('blue', '藍', '常見'), K('violet', '紫', '少見'), K('lutino', '黃', '少見'), K('albino', '白', '稀有')],
+    mods: [M('pied', '派特', '少見', [null, 'blue', 'violet'])] },
+  masked: { base: [K('blue', '藍黑頭', '常見'), K('violet', '紫藍黑頭', '少見'), K('dilute', '黃色黑頭', '少見'), K('dblue', '白色黑頭', '稀有'), K('lutino', '黃化黑頭', '稀有'),
+    K('albino', '白子黑頭', '很稀有')], mods: [M('pied', '派特', '少見', [null, 'blue', 'violet', 'dilute', 'dblue'])], pre: true, bare: '黑頭' },   // 派特藍黑頭；原色＋派特＝派特黑頭
+  caique: { base: [K('ytail', '黃尾', '稀有'), K('gthigh', '綠腿', '稀有')], mods: [] },
+  bhcaique: { base: [K('pallid', '淡色黑頭', '稀有'), K('parblue', '半藍', '很稀有')], mods: [] },
+  sun: { base: [K('red', '紅太陽', '少見')], mods: [M('pied', '派特', '稀有', [null, 'red'])] },
+  gcc: { base: [K('ysided', '黃邊', '常見'), K('cinnamon', '肉桂', '常見'), K('pineapple', '鳳梨', '常見'), K('turq', '藍化', '少見'), K('turqys', '藍化黃邊', '少見', ['藍化', '黃邊']),
+    K('turqcin', '藍化肉桂', '稀有', ['藍化', '肉桂']), K('turqpine', '藍化鳳梨', '稀有', ['藍化', '鳳梨']), K('suncheek', '香吉士', '稀有'), K('mooncheek', '月亮', '很稀有'),
+    K('lutino', '黃化', '很稀有')], mods: [M('pied', '派特', '少見', GCC_ON)] },
+};
+const KIND_W = { 常見: 10, 少見: 5, 稀有: 2, 很稀有: 1 }, NORMAL_W = 30, MOD_P = { 常見: .25, 少見: .12, 稀有: .05, 很稀有: .02 };
+// 這隻鳥的底色和疊加（7 種鳥用；art.js 也用）。不認得的當原色；舊的 kind: 'pied'／'opaline'（12-17 先做的小樣）當疊加
+export function colorKind(species, c) {
+  const L = COLOR_KINDS[species]; if (!L || !c) return { base: null, mods: [] };
+  const base = L.base.find(x => x.id === c.kind) || null, ids = [...(c.mods || []), ...(base ? [] : [c.kind])];
+  return { base, mods: L.mods.filter(m => ids.includes(m.id) && m.on.includes(base && base.id)) };
+}
+const kindName = (species, { base, mods }) => {
+  const L = COLOR_KINDS[species], b = base ? base.name : mods.length && L.bare || '', m = mods.map(x => x.name).join('');
+  return (L.pre ? m + b : b + m) || '原色';
+};
+// 7 種鳥所有的花色組合（對照頁、算數量用）
+export function colorKindList(species) {
+  const L = COLOR_KINDS[species]; if (!L) return [];
+  const out = [];
+  for (const base of [null, ...L.base]) {
+    const ok = L.mods.filter(m => m.on.includes(base && base.id));
+    for (let k = 0; k < 1 << ok.length; k++) { const mods = ok.filter((_, j) => k >> j & 1), c = { ...(base ? { kind: base.id } : {}), ...(mods.length ? { mods: mods.map(m => m.id) } : {}) };
+      out.push({ colors: c, name: kindName(species, { base, mods }), r: colorRarity(species, c) }); }
+  }
+  return out;
+}
 // 虎皮的原色（綠、淺、一般）。舊存檔的虎皮沒有這些欄位，照這個補
 export const BUDGIE_DEFAULT = { base: 'green', shade: 'light', tone: 'normal', wing: 'normal', spangle: 0, opaline: false, cinnamon: false, yface: false, ino: false, pied: false };
 export const budgieGenes = c => ({ ...BUDGIE_DEFAULT, ...Object.fromEntries(Object.entries(c || {}).filter(([k]) => k in BUDGIE_DEFAULT || k === 'seed')) });
 
+// 圖鑑收集的是「花色特徵」：名字裡的每個詞（12-17 使用者：虎皮 870 個名字收不完 → 改收集特徵）。
+// 例如「黃臉鈷藍淡翅派特」＝黃臉、鈷藍、淡翅、派特；淺綠（虎皮的原色底）不算。存檔照舊記完整名字，圖鑑從名字拆出特徵
+const BUDGIE_FEATURES = ['深綠', '橄欖綠', '天藍', '鈷藍', '紫藍', '灰綠', '灰', '紫羅蘭', '灰翅', '淡翅', '稀釋', '歐泊', '亮片', '雙亮片黃', '雙亮片白', '肉桂', '黃臉',
+  '黃化', '白子', '蕾絲翅', '彩虹', '派特'];
+const featCache = {};
+export function colorFeatures(species) {
+  if (featCache[species]) return featCache[species];
+  const L = COLOR_KINDS[species], g = COLOR_GENES[species];
+  let f = [];
+  if (L) f = [...L.base.flatMap(k => k.parts), ...L.mods.map(m => m.name)];
+  else if (species === 'budgie') f = BUDGIE_FEATURES;
+  else if (species === 'tiel') f = [...g.body.slice(1).map(x => x.name), ...g.face.slice(1).map(x => x.name), '珍珠', '派特', '白化'];
+  return (featCache[species] = ['原色', ...new Set(f)]);
+}
+// 從花色名字拆出特徵（長的詞先比對；比不到的字略過，例如虎皮的「淺綠」、黃領的「黑頭」）
+export function nameFeatures(species, name) {
+  const F = [...colorFeatures(species)].sort((a, b) => b.length - a.length), out = [];
+  for (let i = 0; i < name.length;) { const f = F.find(x => name.startsWith(x, i)); if (f) { out.push(f); i += f.length; } else i++; }
+  return out;
+}
+// 圖鑑：這個品種收集到哪些特徵 { 特徵: 第一次孵出的時間 }
+export function seenFeatures(s, species) {
+  const out = {};
+  for (const [n, at] of Object.entries(s.seenColors[species] || {})) for (const f of nameFeatures(species, n)) if (!(f in out) || at < out[f]) out[f] = at;
+  return out;
+}
 // 圖鑑：記下這隻鳥的花色
 export function addSeenColor(s, b, at) {
   const m = (s.seenColors[b.species] = s.seenColors[b.species] || {}), n = colorName(b.species, b.colors);
@@ -169,13 +275,19 @@ const countCache = {};
 export function colorCount(species) {
   if (species in countCache) return countCache[species];
   const g = COLOR_GENES[species]; let n = 1;
-  if (species === 'tiel') n = g.body.length * g.face.length * 4;
+  if (COLOR_KINDS[species]) n = colorKindList(species).length;
+  else if (species === 'tiel') n = g.body.length * g.face.length * 4;
   else if (species === 'budgie') n = budgieTable().prob.size;
   return (countCache[species] = n);
 }
 
 export function rollColors(s, species) {
   const g = COLOR_GENES[species], c = { ...DEFAULT_COLORS, seed: Math.floor(nextRandom(s) * 1e9) };
+  if (COLOR_KINDS[species]) {
+    const L = COLOR_KINDS[species], k = pickWeighted(s, [null, ...L.base], x => x ? KIND_W[x.r] : NORMAL_W), mods = L.mods.filter(m => m.on.includes(k && k.id) && nextRandom(s) < MOD_P[m.r]);
+    if (k) c.kind = k.id; if (mods.length) c.mods = mods.map(m => m.id);
+    return c;
+  }
   if (!g) return c;
   if (species === 'budgie') {
     const pick = list => pickWeighted(s, list, x => x.w).id, yes = p => nextRandom(s) < p;
@@ -193,6 +305,7 @@ export function rollColors(s, species) {
 // 花色名字。玄鳳：黃化＋白面＝白化。虎皮照真實叫法：黃化／白子、蕾絲翅（ino＋肉桂）、彩虹（藍＋黃臉＋歐泊＋淡翅）、雙亮片
 const SHADE_NAME = { green: { light: '淺綠', mid: '深綠', dark: '橄欖綠' }, blue: { light: '天藍', mid: '鈷藍', dark: '紫藍' } };
 export function colorName(species, c) {
+  if (COLOR_KINDS[species]) return kindName(species, colorKind(species, c));
   const g = COLOR_GENES[species]; if (!g) return '原色';
   if (species === 'budgie') {
     const b = budgieGenes(c), blue = b.base === 'blue', pied = b.pied ? '派特' : '';
@@ -231,6 +344,10 @@ const budgieRarity = name => { let r = budgieTable().rank.get(name) || '很稀�
   return r; };
 // 稀有度：各基因機率相乘
 export function colorRarity(species, c) {
+  if (COLOR_KINDS[species]) {   // 組合：最稀有的那個，兩個以上再稀有一級
+    const { base, mods } = colorKind(species, c), all = [...(base ? [base] : []), ...mods];
+    return RARITY_ORDER[Math.min(3, Math.max(0, ...all.map(x => RARITY_ORDER.indexOf(x.r))) + (all.length > 1 ? 1 : 0))];
+  }
   const g = COLOR_GENES[species]; if (!g) return '常見';
   const pr = (list, id) => (list.find(x => x.id === id) || list[0]).w / list.reduce((n, x) => n + x.w, 0), yn = (v, p) => v ? p : 1 - p;
   let p;
@@ -263,7 +380,8 @@ export function newSave(now, seed = Date.now()) {
     lastTick: now,
     nextCheck: now + SEAT.freeMin,
     feathers: 0,
-    goods: {},            // 星球特產 { 星球 id: 數量 }（12-15 素材提案 1）
+    goods: {},            // 星球特產 { 星球 id: 數量 }（12-15 素材提案 1）；12-17 種出來的作物也放這裡（millet）
+    seeds: {},            // 12-17 種子 { 種子 id: 數量 }
     nextUid: 1,
     story: { step: 'cryo' },
     open: {},
@@ -296,7 +414,7 @@ export function newSave(now, seed = Date.now()) {
 // state.docked＝停靠的星球 id；沒有（新玩家、舊存檔）＝在宇宙漂流中，不能外出
 export const PLANETS = {
   // wiped＝航線上本來有記錄、被主角破壞了（名字、介紹顯示亂碼，太空站通電、資料庫恢復後才讀得到）；沒有 wiped＝真的沒來過（圖鑑、星圖用黑影＋UNKNOWN）
-  jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
+  jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果', seed: 'millet' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -353,7 +471,7 @@ export function pickLobby(s, k) {
   if (k === 'feathers') s.feathers += LOBBY_FEATHERS;
   if (k === 'blueprint') s.blueprints.teacup = 1;
   if (k === 'moon') s.genes.moon = (s.genes.moon > 0 ? s.genes.moon : 0) + 1;
-  if (k === 'seed') s.seeds = (s.seeds || 0) + LOBBY_SEEDS;
+  if (k === 'seed') addSeeds(s, seedOf(STATION_HOME), LOBBY_SEEDS);
   const all = LOBBY_ITEMS.every(i => got[i]);
   return { ok: true, all };
 }
@@ -412,7 +530,8 @@ function growOut(s, a, b) {
     it.acc = (it.acc || 0) + rate * (b - a);
     const n = Math.min(Math.floor(it.acc + 1e-9), cap - have);
     it.acc = have + n >= cap ? 0 : it.acc - n;
-    if (n > 0) { const d = r.drops.find(x => x.kind === 'goods' && x.slot === i); if (d) d.n += n; else r.drops.push({ kind: 'goods', slot: i, n }); }
+    if (n > 0) { let d = r.drops.find(x => x.kind === 'goods' && x.slot === i); if (d) d.n += n; else r.drops.push(d = { kind: 'goods', slot: i, n });
+      it.sacc = (it.sacc || 0) + n * SEED_FROM.out; const sd = Math.floor(it.sacc + 1e-9); if (sd > 0) { it.sacc -= sd; d.seeds = (d.seeds || 0) + sd; } }   // 12-17 種子：戶外的鳥偶爾帶回
   });
 }
 // 放到戶外座位上：牠在房間、在外面別的位子都搬過來；這個位子原本的鳥回船上
@@ -457,12 +576,13 @@ export function clearSlot(s, i, now) {
   const r = repairOf(s), o = outOf(s); if (!r.slots[i]) return { ok: false };
   if (r.visit && r.visit.slot === i) return { ok: false, reason: '溫溫正在玩，等牠玩完' };
   const goods = outTrayOf(s, i);
-  if (goods) { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
+  const seeds = r.drops.filter(d => d.kind === 'goods' && d.slot === i).reduce((a, d) => a + (d.seeds || 0), 0);
+  if (goods) { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; addSeeds(s, seedOf(STATION_HOME), seeds); r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
   o.visitors = o.visitors.filter(v => v.slot !== i);
   r.slots[i] = null;
   if (!alienSlots(r).length) r.nextAt = null;
   if (!filled(r).length) o.nextCheck = null;
-  return { ok: true, goods };
+  return { ok: true, goods, seeds };
 }
 // 帶玄鳳到點心盤旁唱歌：第一次溫溫就是被歌聲引來的
 export function bringSinger(s, uid, now) {
@@ -568,8 +688,8 @@ export function collectPlanetDrop(s, k) {
   if (d.kind === 'gene') { const g = PLANETS[STATION_HOME].gene; s.genes[g] = (s.genes[g] > 0 ? s.genes[g] : 0) + 1; }
   if (d.kind === 'battery') r.parts.battery = 1;
   if (d.kind === 'feathers') s.feathers += d.n || 5;
-  if (d.kind === 'goods') s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + d.n;
-  return { ok: true, kind: d.kind, n: d.n || 5 };
+  if (d.kind === 'goods') { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + d.n; addSeeds(s, seedOf(STATION_HOME), d.seeds || 0); }
+  return { ok: true, kind: d.kind, n: d.n || 5, seeds: d.seeds || 0 };
 }
 export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
 export const repairState = s => repairOf(s);
@@ -597,6 +717,8 @@ export function deserialize(text) {
     if (s.incubator) { s.incubator.a = map[s.incubator.a] || 'green'; s.incubator.b = map[s.incubator.b] || 'green'; }
   }
   if (!s.goods) s.goods = {};   // 12-15 星球特產
+  if (!s.seeds || typeof s.seeds !== 'object') s.seeds = { millet: +s.seeds || 0 };   // 12-17 種子改成分種類（舊存檔大廳撿的 3 顆＝小米種子）
+  if (s.open && s.open.food && s.story) giftMillet(s);   // 12-17 小米穗不能買了：食物已經開放的舊存檔補送
   if (!s.study) s.study = { cur: null, known: {}, tried: {} };   // 12-17 研究室
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
@@ -716,15 +838,17 @@ export function simulateStation(s, now) {
   for (const p of s.pods) if (p.trip) { p.trip.birds = p.trip.birds.filter(u => s.birds.some(b => b.uid === u)); if (!p.trip.birds.length) p.trip = null; }
   grow(now);
   const whole = Math.floor(st.acc);
-  if (whole > 0) { st.acc -= whole; if (st.auto) s.feathers += whole; else st.stash = Math.min(STASH_MAX, st.stash + whole); }
+  if (whole > 0) { st.acc -= whole; if (st.auto) s.feathers += whole; else st.stash = Math.min(STASH_MAX, st.stash + whole);
+    st.sacc = (st.sacc || 0) + whole * SEED_FROM.station; const sd = Math.floor(st.sacc + 1e-9);   // 12-17 種子：太空站的鳥偶爾撿到
+    if (sd > 0) { st.sacc -= sd; if (st.auto) addSeeds(s, seedOf(STATION_HOME), sd); else st.seedStash = (st.seedStash || 0) + sd; } }
   st.lastAt = now;
   return arrived;
 }
 export function collectStash(s, now) {
   simulateStation(s, now);
-  const n = s.station.stash; if (!n) return { ok: false, reason: '還沒有撿到羽毛' };
-  s.feathers += n; s.station.stash = 0;
-  return { ok: true, feathers: n };
+  const n = s.station.stash, sd = s.station.seedStash || 0; if (!n && !sd) return { ok: false, reason: '還沒有撿到羽毛' };
+  s.feathers += n; s.station.stash = 0; addSeeds(s, seedOf(STATION_HOME), sd); s.station.seedStash = 0;
+  return { ok: true, feathers: n, seeds: sd };
 }
 
 // ---------- 小工具 ----------
@@ -1031,7 +1155,7 @@ export function collectAll(s, now) {
 export const HATCH_FOODS = ['seed', 'millet', 'jungle'];
 export const HATCH_FX = {
   seed: null,                                                        // 滋養丸：沒有特別效果
-  millet: { kind: 'rare' },                                          // 小米穗（種植類）：種植做好前沒有庫存（12-17 使用者：先變灰）
+  millet: { kind: 'rare' },                                          // 小米穗（種植類）：12-17 種出來的才有（教學送 3 根）
   jungle: { kind: 'color', species: 'tiel', set: { body: 'lutino' }, p: .5 },   // 叢林果（撿拾類）：12-17 使用者定 玄鳳黃化、一半機會
 };
 export const RARE_ROLLS = 3;   // 稀有花色類：抽 3 次留最稀有的

@@ -1,4 +1,5 @@
-import { budgieGenes } from './core.js?v=20261217g';
+import { budgieGenes, colorKind } from './core.js?v=20261217h';
+import { REGION_ART } from './art-regions.js?v=20261217h';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -79,6 +80,15 @@ export const FLY_ART = {
         back: { x: 330, y: 547, rx: 80, ry: 50 }, piedArea: [60, 440, 437, 667], piedBand: { x: 267, y: 533, rx: 190, ry: 44 }, piedR: 35 } },
       { zones: { beak: [0, 80, 382, 437], headBars: { y1: 422, x0: 146, x1: 380, fy: 280, minN: 120 }, isWing: (x, y) => (y > 427 && x > 140) || y > 497,
         back: { x: 370, y: 457, rx: 60, ry: 45 }, piedArea: [60, 440, 437, 667], piedBand: { x: 267, y: 533, rx: 190, ry: 44 }, piedR: 35 } }] },
+  // 12-17 ChatGPT 畫：小鸚、白腹凱克、金太陽、小太陽；費氏、黃領、黑頭凱克是用色塊圖換色（tools-art/fly-recolor.cjs）。
+  // eyeScale 這幾種用「眼睛、眼睛到頭頂、眼睛到嘴前緣」三個比例的平均（金太陽飛行圖眼睛畫得比較小，只看眼睛會太大隻）。
+  ...Object.fromEntries(['love', 'fischer', 'masked'].map(k => [k, { src: 'art/fly-' + (k === 'love' ? 'lovebird' : k) + '.webp', line: 10,
+    box: [-135, -273, 477, 473], eyes: [[307, 341], [1109, 343]], eyeScale: 1.48, eye: { x: 135, y: 273, r: 20 } }])),
+  ...Object.fromEntries(['caique', 'bhcaique'].map(k => [k, { src: 'art/fly-' + k + '.webp', line: 10,
+    box: [-143, -264, 501, 514], eyes: [[311, 330], [1118, 330]], eyeScale: 1.53, eye: { x: 143, y: 264, r: 18 } }])),
+  sun: { src: 'art/fly-sun.webp', line: 10, box: [-139, -287, 625, 524], eyes: [[276, 336], [1080, 336]], eyeScale: 1.72, eye: { x: 139, y: 287, r: 16 } },
+  // 小太陽站姿的黑眼珠在白眼圈中心右邊 14px（BIRD_ART.eye 是白眼圈中心）；飛行圖黑眼珠在正中間 → 對齊站姿的黑眼珠（at）
+  gcc: { src: 'art/fly-gcc.webp', line: 10, box: [-140, -276, 623, 515], eyes: [[289, 331], [1096, 333]], eyeScale: 1.39, eye: { x: 140, y: 276, r: 20 }, at: { x: 414, y: 224 } },
 };
 // 原圖區域顏色（v5 量過）
 const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], cheek: [248,152,104] };
@@ -96,6 +106,104 @@ const GENE_RGB = {
     face: { normal: {}, pastel: { face: [252,240,200], cheek: [250,190,160] }, ycheek: { cheek: [250,210,90] }, white: { face: [250,246,240], cheek: [250,246,240], wing: [250,250,250] } },
   },
 };
+// ---------- 7 種鳥的花色（12-17 使用者「照建議做」，style-mockups/花色候選-7種.md；名單、稀有度在 core.js COLOR_KINDS） ----------
+// 每張圖有一張色塊圖（tools-art/regions.cjs 做的，art-regions.js 記每個色塊是哪一區、原本什麼顏色）。
+// 一種花色＝各區的目標色；換色＝原本的點＋（目標色－那區原本的顏色），明暗、反鋸齒都保留。沒寫的區不變（線條、嘴、腳…）。
+// eye＝紅眼（黃化、白子）；pied＝派特：這幾區隨機幾塊換成斑塊色（每隻不一樣，用 seed）；ps＝這個底色疊派特時的斑塊色（藍系白斑）
+// 疊加的花色（core.js COLOR_KINDS 的 mods）：派特＝加斑塊；其他照 KIND_MOD 拿底色的表改
+const RED_EYE = [196,66,76];
+const PIED_GREEN = { crown: [250,226,104], body: [252,238,146], wing: [248,216,90], flight: [244,230,160], accent: [214,180,96] };   // 綠底的黃斑
+const PIED_WHITE = { crown: [248,248,246], body: [252,252,250], wing: [244,246,246], flight: [234,238,240], accent: [204,208,214] };  // 藍底的白斑
+const PIED_CREAM = { crown: [248,242,206], body: [252,248,220], wing: [246,238,198], flight: [238,234,212], accent: [204,196,168] };  // 綠金頂（半藍）的奶油色斑
+const PIED_GCC = { green: [250,226,104], greenD: [232,196,82] }, PIED_GCC_TURQ = { green: [246,248,244], greenD: [212,220,216] };
+const INO_GREEN = { body: [252,238,146], wing: [248,216,88], flight: [248,238,200], accent: [214,180,96], rump: [250,248,238], feet: [248,198,188], eye: RED_EYE };
+const ALBINO = { body: [252,250,244], wing: [246,244,236], flight: [238,236,228], accent: [210,204,194], rump: [250,250,248], beak: [250,214,206], beakS: [220,180,174], feet: [248,200,192], eye: RED_EYE };
+const BLUE = { body: [176,214,240], wing: [108,160,214], flight: [88,118,168], accent: [82,92,120], beak: [250,212,204], beakS: [218,178,172] };
+const VIOLET = { body: [194,180,238], wing: [144,118,208], flight: [106,88,166], accent: [90,80,124], rump: [156,112,222], beak: [250,212,204], beakS: [218,178,172] };
+const GCC_CIN = { crown: [178,146,122], ear: [204,184,158], green: [178,206,112], greenD: [134,152,88], blue: [126,158,210], blueD: [118,116,134],
+  beak: [196,182,176], beakS: [150,140,140], feet: [210,194,190], eye: [112,44,52] };   // 小太陽肉桂：頭淡褐、身體萊姆綠、嘴腳淡、酒紅眼
+export const KIND_RGB = {
+  love: {
+    lutino: { crown: [250,224,96], ...INO_GREEN },
+    aqua: { ps: PIED_CREAM, crown: [124,190,172], body: [168,222,206], wing: [106,176,162], flight: [92,132,128], accent: [84,104,100], fore: [250,150,124], face: [252,196,170], rump: [126,200,248] },
+    whiteface: { ps: PIED_WHITE, crown: [126,170,222], body: [176,210,240], wing: [108,158,214], flight: [90,118,168], accent: [82,94,124], fore: [252,232,230], face: [250,242,240], rump: [132,188,250] },
+    orangeface: { fore: [248,116,52], face: [252,170,84] },
+    goldface: { crown: [250,224,96], ...INO_GREEN, fore: [248,116,52], face: [252,170,84] },   // 黃金面＝黃桃＋綠金面：全身黃、橘臉、紅眼
+    violet: { ps: PIED_WHITE, crown: [150,138,214], body: [194,184,240], wing: [132,116,206], flight: [104,90,164], accent: [90,80,124], fore: [252,234,236], face: [250,244,246], rump: [156,130,236] },
+    creamino: { ...ALBINO, crown: [250,244,224], body: [252,250,236], wing: [246,240,218], fore: [252,212,204], face: [252,232,226], beak: undefined, beakS: undefined },
+  },
+  fischer: {
+    blue: { ...BLUE, ps: PIED_WHITE, fore: [248,248,246], face: [248,248,246], crown: [184,188,198], rump: [148,128,230] },
+    violet: { ...VIOLET, ps: PIED_WHITE, fore: [248,246,248], face: [248,246,248], crown: [188,182,200] },
+    lutino: { fore: [252,124,62], face: [252,176,84], crown: [252,206,92], ...INO_GREEN },
+    albino: { ...ALBINO, fore: [252,250,246], face: [252,250,246], crown: [250,248,242] },
+  },
+  masked: {
+    blue: { ...BLUE, ps: PIED_WHITE, mask: [64,62,72], collar: [250,250,246], rump: [140,132,232] },
+    violet: { ...VIOLET, ps: PIED_WHITE, mask: [64,62,72], collar: [250,250,246] },
+    dilute: { mask: [200,174,160], collar: [253,220,100], body: [234,238,156], wing: [216,226,134], flight: [196,204,178], accent: [170,168,130], rump: [226,234,150] },
+    dblue: { ps: PIED_WHITE, mask: [204,202,210], collar: [250,250,246], body: [228,240,248], wing: [198,222,242], flight: [172,196,222], accent: [150,160,178], rump: [190,222,248], beak: [250,212,204], beakS: [218,178,172] },
+    lutino: { mask: [250,168,118], collar: [252,228,104], ...INO_GREEN },
+    albino: { ...ALBINO, mask: [250,248,244], collar: [252,250,246] },
+  },
+  caique: {
+    ytail: { tail: [250,220,104], cap: [252,184,122], face: [254,226,124], wing: [146,186,116], thigh: [254,222,110] },   // 黃尾亞種：尾巴黃、全身淡一點
+    gthigh: { thigh: [140,182,110] },                                                                                   // 綠腿（指名亞種）：大腿綠
+  },
+  bhcaique: {
+    parblue: { wing: [104,182,178], flight: [128,150,206], face: [252,244,216], thigh: [250,240,212], nape: [252,230,196] },   // 半藍：綠變湖水藍、橘黃變奶油白、黑頭不變
+    pallid: { thigh: [252,230,96], face: [252,232,110], nape: [250,186,108], belly: [253,253,252] },                            // 淡色亞種：橘變檸檬黃
+  },
+  sun: {
+    red: { yellow: [253,158,70], orange: [244,96,62] },
+  },
+  gcc: {
+    ysided: { chest: [250,196,96], scallop: [252,222,150], belly: [228,86,76], tail: [190,96,100] },
+    cinnamon: { ...GCC_CIN, chest: [204,184,158], scallop: [242,230,212], belly: [220,100,92], tail: [204,108,110], tailD: [150,92,86] },
+    pineapple: { ...GCC_CIN, chest: [252,190,100], scallop: [252,222,156], belly: [232,98,84], tail: [214,110,108], tailD: [156,92,86] },
+    turq: { ps: PIED_GCC_TURQ, green: [104,178,168], greenD: [66,118,114], chest: [156,154,158], ear: [156,154,158], scallop: [226,226,228], belly: [234,150,120], tail: [148,148,156], tailD: [92,92,102] },
+    // 藍化黃邊：藍化＋胸和腹側淡黃到奶油、腹淡橘紅；藍化肉桂：藍化＋頭淡褐、身體淡藍綠（候選清單的「薄荷」說法之一）
+    turqys: { ps: PIED_GCC_TURQ, green: [104,178,168], greenD: [66,118,114], chest: [248,228,160], scallop: [252,242,212], ear: [170,168,170], belly: [236,152,118], tail: [148,148,156], tailD: [92,92,102] },
+    turqcin: { ...GCC_CIN, ps: PIED_GCC_TURQ, crown: [178,150,132], ear: [206,198,190], chest: [200,196,194], scallop: [238,236,234], green: [148,206,194], greenD: [98,146,138],
+      belly: [238,160,132], tail: [192,190,196], tailD: [132,130,138], blue: [138,168,214] },
+    turqpine: { ...GCC_CIN, ps: PIED_GCC_TURQ, crown: [178,150,132], ear: [206,198,190], chest: [250,232,172], scallop: [252,244,218], green: [148,206,194], greenD: [98,146,138],
+      belly: [240,166,132], tail: [192,190,196], tailD: [132,130,138], blue: [138,168,214] },
+    suncheek: { ...GCC_CIN, crown: [222,202,172], ear: [236,220,190], chest: [252,212,110], scallop: [252,234,172], green: [222,226,148], greenD: [180,180,118],
+      belly: [246,132,92], tail: [236,142,112], tailD: [178,112,92], blue: [198,208,226], blueD: [168,168,180], beak: [206,192,186], feet: [222,206,200] },
+    // 月亮：比香吉士更淡，奶油色到淡薄荷
+    mooncheek: { ...GCC_CIN, crown: [230,220,200], ear: [240,234,220], chest: [252,238,196], scallop: [252,248,230], green: [208,232,214], greenD: [164,190,172],
+      belly: [246,186,160], tail: [232,190,178], tailD: [184,156,150], blue: [210,220,234], blueD: [178,180,192], beak: [210,198,192], feet: [226,210,204] },
+    lutino: { crown: [252,230,128], ear: [252,236,170], chest: [252,236,164], scallop: [252,246,216], green: [252,226,92], greenD: [222,186,72], belly: [236,96,88],
+      tail: [214,96,102], tailD: [160,80,80], blue: [250,248,244], blueD: [214,210,206], beak: [240,202,196], beakS: [200,160,156], feet: [246,202,196], eye: RED_EYE },
+  },
+};
+// 疊加：拿底色的表（B，原色＝{}）改。小鸚的閃：臉色蓋滿頭頂、後頸，腰變身體色（原色的身體偏灰綠）；
+// 金太陽派特（程度強的樣子）：次級、初級飛羽和尾巴變黃到白、腳淡；疊在紅太陽上頭臉身體照紅太陽
+const SUN_PIED_WING = { green: [252,224,100], greenD: [222,190,84], blue: [250,242,206], blueD: [206,196,166], feet: [246,206,196] };
+const SUN_PIED_BODY = { orange: [253,160,86], yellow: [254,214,96] };   // 原色派特的臉、腹偏淡
+const KIND_MOD = {
+  love: { opaline: B => ({ ...B, crown: B.face || [252,156,140], body: B.body || [180,204,140], rump: B.body || [176,206,126] }) },
+  sun: { pied: B => ({ ...SUN_PIED_BODY, ...B, ...SUN_PIED_WING }) },
+};
+const PIED_DEFAULT = { gcc: PIED_GCC };
+// 閉眼時蓋眼睛用哪一區的顏色（小鸚沒有眼圈，用臉；其他用眼圈，眼圈每種花色都不變）
+const COVER = { love: 'face' };
+const kindKey = g => (g.kind || '') + (g.mods && g.mods.length ? '+' + g.mods.join('+') : '');
+const kindMemo = new Map();
+// 這隻鳥的換色表：底色表＋疊加。原色、不是這 7 種＝null（用原圖）
+function kindOf(species, g) {
+  if (!g || !KIND_RGB[species]) return null;
+  const key = species + '#' + kindKey(g);
+  if (!kindMemo.has(key)) {
+    const { base, mods } = colorKind(species, g), mod = KIND_MOD[species] || {};
+    let T = base ? KIND_RGB[species][base.id] : null;
+    for (const m of mods) T = mod[m.id] ? mod[m.id](T || {}) : { ...T, pied: (T && T.ps) || PIED_DEFAULT[species] || PIED_GREEN };
+    kindMemo.set(key, T || null);
+  }
+  return kindMemo.get(key);
+}
+const coverOf = (species, g) => { const K = kindOf(species, g), r = COVER[species]; return K && r && K[r]; };
+
 const PALE = [252,244,214];   // 派特斑塊、珍珠點點的淡黃白
 function seeded(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9 >>> 0) / 4294967296); }
 
@@ -114,12 +222,56 @@ const imgCache = new Map();
 // 遊戲裡的圖是縮小的 WebP（1024 寬，容量小）；座標都照 GPT 原圖量（鳥 1536×1024、飛行 1774×887），
 // 讀進來先放大回原圖大小，換色、加粗線條、眼睛位置照舊算，最後再縮成畫面大小
 const ART_SIZE = src => /\/fly-/.test(src) ? [1774, 887] : [1536, 1024];
+const rawCache = new Map();
+function loadRaw(src) {
+  if (!rawCache.has(src)) rawCache.set(src, new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
+  return rawCache.get(src);
+}
+function upscale(src, i) {
+  const [W, H] = ART_SIZE(src); if (i.width === W) return i;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, W, H); return c;
+}
 function loadImage(src) {
-  if (!imgCache.has(src)) imgCache.set(src, new Promise((ok, bad) => { const i = new Image();
-    i.onload = () => { const [W, H] = ART_SIZE(src); if (i.width === W) return ok(i);
-      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, W, H); ok(c); };
-    i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
+  if (!imgCache.has(src)) imgCache.set(src, loadRaw(src).then(i => upscale(src, i)));
   return imgCache.get(src);
+}
+// 7 種鳥的花色：用色塊圖換色（在 1024 寬的原檔上換，色塊圖就是照這個量的），再放大回原圖大小。不是這 7 種、原色＝原圖
+export function loadArt(src, species, g) {
+  const K = kindOf(species, g), R = REGION_ART[src];
+  if (!K || !R) return loadImage(src);
+  const key = src + '#' + kindKey(g) + (K.pied ? '#' + g.seed : '');
+  if (!imgCache.has(key)) imgCache.set(key, Promise.all([loadRaw(src), loadRaw(R.lbl)]).then(([img, lbl]) => upscale(src, regionRecolor(img, lbl, R.keys, K, g.seed, /\/fly-/.test(src)))));
+  return imgCache.get(key);
+}
+function regionRecolor(img, lbl, keys, K, seed, twoFrames) {
+  const c = toCanvas(img), W = c.width, H = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  const L = toCanvas(lbl).getContext('2d').getImageData(0, 0, W, H).data;
+  const delta = T => keys.map(([r, S]) => T && T[r] ? [T[r][0] - S[0], T[r][1] - S[1], T[r][2] - S[2]] : null);
+  const D = [null, ...delta(K)], P = K.pied && [null, ...delta(K.pied)], spot = P && piedSpots(L, W, H, seed, twoFrames);
+  for (let i = 0, n = W * H; i < n; i++) {
+    const p = i * 4, a = L[p], b = L[p + 1]; if (!a || !d[p + 3]) continue;
+    const t = L[p + 2] / 255, sp = spot && spot[i], A = (sp && P[a]) || D[a], B = (sp && P[b]) || D[b];
+    if (!A && !B) continue;
+    for (let j = 0; j < 3; j++) d[p + j] = Math.max(0, Math.min(255, d[p + j] + (A ? A[j] : 0) * (1 - t) + (B ? B[j] : 0) * t));
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+// 派特的斑塊：鳥身上隨機 4～6 塊邊緣波浪的圓（飛行圖左右兩格各算一次，同一隻鳥兩格差不多）
+function piedSpots(L, W, H, seed, twoFrames) {
+  const m = new Uint8Array(W * H);
+  for (const [x0, x1] of twoFrames ? [[0, W >> 1], [W >> 1, W]] : [[0, W]]) {
+    let bx0 = W, bx1 = 0, by0 = H, by1 = 0;
+    for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) if (L[(y * W + x) * 4]) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    const R = seeded(seed || 7), bw = bx1 - bx0, bh = by1 - by0, n = 4 + Math.floor(R() * 3);
+    for (let s = 0; s < n; s++) {
+      const cx = bx0 + bw * (.2 + R() * .6), cy = by0 + bh * (.15 + R() * .7), r = Math.min(bw, bh) * (.1 + R() * .09), ry = r * (.7 + R() * .5), ph = R() * 7, amp = .08 + R() * .12;
+      for (let y = Math.max(0, Math.floor(cy - ry * 1.3)); y < Math.min(H, cy + ry * 1.3); y++) for (let x = Math.max(x0, Math.floor(cx - r * 1.3)); x < Math.min(x1, cx + r * 1.3); x++) {
+        const dx = (x - cx) / r, dy = (y - cy) / ry, a = Math.atan2(dy, dx);
+        if (dx * dx + dy * dy < (1 + amp * Math.sin(3 * a + ph) + amp * .6 * Math.sin(5 * a - ph)) ** 2) m[y * W + x] = 1;
+      }
+    }
+  }
+  return m;
 }
 
 function rgb2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
@@ -370,14 +522,14 @@ export async function birdFrames(species, w, g) {
   const job = (async () => {
     const art = BIRD_ART[species] || BIRD_ART.tiel;
     const colors = colorsOf(species, g);
-    const c = toCanvas(await loadImage(art.src));
+    const c = toCanvas(await loadArt(art.src, species, g));
     if (species === 'budgie') { if (g) recolorBudgie(c, g, art); } else recolor(c, colors, g, art);
     const need = SCREEN_LINE * c.width / w;                 // 原圖要多粗，縮小後才是標準線寬
     if (art.tail) outlineTail(c, art.tail, need * .6);
     thicken(c, art.outer ? need - art.line : (need - art.line) / 2, art.eye, art.outer);
     const dpr = Math.min(3, window.devicePixelRatio || 1);   // 手機多半是 3 倍，上限 2 會比較糊
     const open = shrink(c, w, dpr);
-    const face = species === 'budgie' && g ? budgieFace(g) : colors[art.faceRegion] || art.face || BASE[art.faceRegion];
+    const face = species === 'budgie' && g ? budgieFace(g) : coverOf(species, g) || colors[art.faceRegion] || art.face || BASE[art.faceRegion];
     let smile = null;   // 愛情鳥貼貼時的笑眼（往上彎）
     if (SNUG_ART[species]) { const sm = toCanvas(c); smileEye(sm, art.eye, face, need * .8); smile = shrink(sm, w, dpr); }
     closeEye(c, art.eye, face, need * .8);
@@ -394,9 +546,9 @@ export async function flyFrames(species, w, g) {
   const key = 'fly@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    if (!FLY_ART[species] && BIRD_ART[species]) throw new Error('沒有飛行圖');   // 有自己的圖、還沒畫飛行圖（凱克）：不借玄鳳的飛行圖
+    if (!FLY_ART[species] && BIRD_ART[species]) throw new Error('沒有飛行圖');   // 有自己的圖、還沒畫飛行圖：不借玄鳳的飛行圖
     const F = FLY_ART[species] || FLY_ART.tiel, A = BIRD_ART[species] || BIRD_ART.tiel, colors = colorsOf(species, g);
-    const [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
+    const [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
     const [bx0, by0, bx1, by1] = F.box, k0 = w / st.width, s = k0 * F.eyeScale;   // s＝飛行圖 1 像素在畫面上多大
     const need = SCREEN_LINE / s, dpr = Math.min(3, window.devicePixelRatio || 1), sw = (bx1 - bx0) * s;
     const frames = F.eyes.map(([ex, ey], i) => {
@@ -406,19 +558,20 @@ export async function flyFrames(species, w, g) {
       thicken(c, F.outer ? need - F.line : (need - F.line) / 2, F.eye, F.outer);
       return shrink(c, sw, dpr);
     });
-    return { up: frames[0], down: frames[1], w: sw, h: (by1 - by0) * s, left: A.eye.x * k0 - F.eye.x * s, top: A.eye.y * k0 - F.eye.y * s };
+    const at = F.at || A.eye;   // 站姿圖要跟飛行圖眼睛對齊的點
+    return { up: frames[0], down: frames[1], w: sw, h: (by1 - by0) * s, left: at.x * k0 - F.eye.x * s, top: at.y * k0 - F.eye.y * s };
   })();
   cache.set(key, job);
   return job;
 }
 
 // 特殊姿勢（凱克滑行）：{ open, happy, left, top, w }。w＝站姿圖的畫面寬；left、top＝放在站姿圖的哪裡，腳才會對齊
-export async function surfFrames(species, w) {
+export async function surfFrames(species, w, g) {
   const S = SURF_ART[species]; if (!S) return null;
-  const key = 'surf@' + species + '@' + w;
+  const key = 'surf@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadImage(S.open), loadImage(S.happy), loadImage(A.src)]);
+    const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadArt(S.open, species, g), loadArt(S.happy, species, g), loadImage(A.src)]);
     const k = w / st.width, dpr = Math.min(3, window.devicePixelRatio || 1), need = SCREEN_LINE / k;
     const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
     return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
@@ -444,7 +597,7 @@ export async function sleepFrames(species, w, g) {
   const key = 'sleep@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(S.src), loadImage(A.src)]);
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
     const c = toCanvas(img), k = w / st.width, need = SCREEN_LINE / k;
     if (S.tailLine) lineToBrown(c, S.tail, S.tailLine);   // 睡覺圖尾巴的框是深灰藍（不是咖啡色），先改成線條色，換色時才不會跟著變淺、變成一點一點的
     if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
@@ -498,7 +651,7 @@ export async function frontFrames(species, w, g) {
   const key = 'front@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(F.src), loadImage(A.src)]);
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
     const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
     const colors = colorsOf(species, g);
     if (species === 'budgie') { if (g) recolorBudgie(c, g, F); } else recolor(c, colors, g, F);
@@ -522,12 +675,12 @@ export const HANG_ART = {
     eyes: [{ x: 664, y: 818, r: 17, rx: 20, s: [664, 793] }, { x: 555, y: 876, r: 16, rx: 12, s: [548, 895] }] },
 };
 // 倒掛：{ open, closed, left, top, w, origin }。origin＝grip 在圖上的位置（%），以腳為中心輕輕擺。放法跟睡覺圖一樣（grip 對齊站姿圖的腳）
-export async function hangFrames(species, w) {
+export async function hangFrames(species, w, colors) {
   const H = HANG_ART[species]; if (!H) return null;
-  const key = 'hang@' + species + '@' + w;
+  const key = 'hang@' + species + '@' + w + (colors ? '@' + JSON.stringify(colors) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(H.src), loadImage(A.src)]);
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(H.src, species, colors), loadImage(A.src)]);
     const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
     const shut = toCanvas(c), g = c.getContext('2d');
     for (const e of H.eyes) { const p = g.getImageData(e.s[0], e.s[1], 1, 1).data; closeEye(shut, e, [p[0], p[1], p[2]], need * .8); }
@@ -560,9 +713,9 @@ function eraseDark(c, [x0, x1, y0, y1]) {
   ctx.putImageData(im, x0, y0);
 }
 // 畫眼睛：open＝豆豆眼（只畫在鳥身上），smile＝往上彎的笑眼，sleep＝往下彎的閉眼
-function drawEye(c, e, kind, lineW) {
+function drawEye(c, e, kind, lineW, eyeColor = [93,68,63]) {
   const x = c.getContext('2d'); x.save(); x.translate(e.c[0], e.c[1]); x.rotate(e.a);
-  if (kind === 'open') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgb(93,68,63)'; x.beginPath(); x.ellipse(0, 0, e.open[0], e.open[1], 0, 0, 7); x.fill(); }
+  if (kind === 'open') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgb(${eyeColor})`; x.beginPath(); x.ellipse(0, 0, e.open[0], e.open[1], 0, 0, 7); x.fill(); }
   else { x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round'; const k = kind === 'smile' ? -1 : 1;
     x.beginPath(); x.moveTo(-e.hw, 0); x.quadraticCurveTo(0, k * e.hw * .95, e.hw, 0); x.stroke(); }
   x.restore();
@@ -576,17 +729,17 @@ function smileEye(c, eye, faceColor, lineW) {
 }
 // 貼貼：{ eyes: { smile, open, sleep }（貼貼圖三種眼睛）, w, left, top, reach }。站姿圖的笑眼在 birdFrames 的 smile。
 // reach＝腳到最左邊臉頰的畫面距離（兩隻靠在一起要隔多遠用）
-export async function snuggleFrames(species, w) {
+export async function snuggleFrames(species, w, g) {
   const S = SNUG_ART[species]; if (!S) return null;
-  const key = 'snug@' + species + '@' + w;
+  const key = 'snug@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const A = BIRD_ART[species], [img, st] = await Promise.all([loadImage(S.src), loadImage(A.src)]);
-    const k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
+    const k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1), K = kindOf(species, g);
     const thick = c => { thicken(c, (need - S.line) / 2, null, false); return c; };
     const bare = toCanvas(img); for (const e of SNUG_EYES) eraseDark(bare, e.box); thick(bare);   // 先擦掉眼睛、加粗線條，再畫眼睛（眼睛才不會跟著變粗）
     const eyes = { smile: shrink(thick(toCanvas(img)), w, dpr) };
-    for (const kind of ['open', 'sleep']) { const c = toCanvas(bare); for (const e of SNUG_EYES) drawEye(c, e, kind, need * .8 * (e.hw > 20 ? 1 : .8)); eyes[kind] = shrink(c, w, dpr); }
+    for (const kind of ['open', 'sleep']) { const c = toCanvas(bare); for (const e of SNUG_EYES) drawEye(c, e, kind, need * .8 * (e.hw > 20 ? 1 : .8), K && K.eye); eyes[kind] = shrink(c, w, dpr); }
     return { eyes, w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k, reach: (S.foot.x - S.cheek) * k };
   })();
   cache.set(key, job);

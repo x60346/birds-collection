@@ -434,16 +434,16 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .armed .lab-fx .flow { animation-duration: 1.8s; }
 /* 培養缸：蓋子＋玻璃圓柱＋培養液＋底座 */
 .pod { position: absolute; left: 50%; top: 104px; width: 170px; transform: translateX(-50%); }
-.pod .cap { position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
-.pod .cap i { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--glow); box-shadow: 0 0 8px 1px var(--glow); }
+.pod .cap, .pl-hood { display: block; position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
+.pod .cap i, .pl-hood i { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--lamp, var(--glow)); box-shadow: 0 0 8px 1px var(--lamp, var(--glow)); }   /* 種植的生長燈＝粉紅（.plot 給 --lamp） */
 /* 12-16 高濃度培養液：培育機頂端的黃燈，亮幾格＝還能快孵幾顆 */
 .pod .cap .boost { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; gap: 4px; }
 .pod .cap .boost b { width: 12px; height: 7px; border-radius: 3px; background: rgba(58,57,104,.25); }
 .pod .cap .boost b.on { background: var(--butter); box-shadow: 0 0 6px 1px rgba(255,229,154,.9); }
-.pod .glass { position: relative; height: 226px; border-radius: 30px; overflow: hidden;
+.pod .glass, .pl-glass { display: block; position: relative; height: var(--gh, 226px); border-radius: 30px; overflow: hidden;
   background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 35%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.14));
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(127,240,220,.5), 0 0 30px 4px rgba(127,240,220,.25); }
-.pod .glass::after { content: ''; position: absolute; left: 18px; top: 22px; width: 9px; height: 150px; border-radius: 5px; background: rgba(255,255,255,.35); }
+.pod .glass::after, .pl-glass::after { content: ''; position: absolute; left: 18px; top: 22px; width: 9px; height: calc(var(--gh, 226px) - 76px); border-radius: 5px; background: rgba(255,255,255,.35); }
 .fluid { position: absolute; left: 0; right: 0; bottom: 0; height: 80%; overflow: hidden;
   background: linear-gradient(rgba(127,240,220,.42), rgba(95,193,173,.5) 60%, rgba(127,240,220,.6));
   box-shadow: inset 0 3px 0 rgba(200,255,245,.8); animation: slosh 5s ease-in-out infinite; }
@@ -459,7 +459,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes helix { to { transform: translateY(-50%); } }
 .armed .helix { animation-duration: 1.6s; opacity: 1; }
 .has-egg .helix { display: none; }
-.pod .base { position: relative; height: 40px; margin: -14px -16px 0; border-radius: 14px 14px 20px 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+.pod .base, .pl-base { position: relative; height: 40px; margin: -14px -16px 0; border-radius: 14px 14px 20px 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
   background: linear-gradient(#4a4885, #34336a); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.45), 0 4px 0 #1b1a3c; color: var(--glow); font: 800 13px/1 ui-monospace, monospace; }
 .meter { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
 .meter b { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--mint), var(--glow)); box-shadow: 0 0 8px var(--glow); transition: width .5s; }
@@ -1047,6 +1047,25 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .tgt-box { height: 70%; }   /* 固定大小（12-17 使用者：同一個跳窗不要忽大忽小）；家具多了在裡面往下捲 */
 .tgt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 18px; }   /* 底部多留一點：捲到底時最後一排的字不會被淡出蓋到 */
 .tgt-list .ggrid { grid-template-columns: repeat(4, 1fr); }
+/* 12-17 種植：生長艙（一格時大大的在中間；之後格子變多就兩欄排） */
+.lab.plant-on .m-hatch { display: none; }
+.lab:not(.plant-on) .m-plant { display: none; }
+.garden { position: absolute; left: 88px; right: 88px; top: 112px; height: 410px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; }
+.plot { --gh: 216px; --lamp: #f7a8d8; width: 186px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }   /* 長得跟培育機同一套（蓋子、玻璃、底座），燈換成粉紅的生長燈 */
+.plot:not(:only-child) { --gh: 150px; width: calc(50% - 5px); }
+.pl-light { position: absolute; inset: 0; background: linear-gradient(rgba(247,168,216,.32), rgba(247,168,216,0) 62%); animation: blink 3.2s infinite; }
+.plot:not(.grow) .pl-light { animation: none; }
+.pl-soil { position: absolute; left: 4px; right: 4px; bottom: 12px; height: 24px; border-radius: 6px; background: radial-gradient(circle, #6b4a3f 1.4px, transparent 2px) 3px 5px / 16px 11px, linear-gradient(#a8744e, #7d5238); box-shadow: inset 0 3px 0 rgba(255,255,255,.2); }
+.pl-pod { position: absolute; left: 0; bottom: 31px; width: 100%; overflow: visible; }
+.pl-plus { fill: none; stroke: rgba(127,240,220,.55); stroke-width: 4; stroke-linecap: round; }
+.pl-plant { transform-box: view-box; transform-origin: 80px 170px; animation: plSway 4.4s ease-in-out infinite; }
+@keyframes plSway { 50% { transform: rotate(2.5deg); } }
+.plot.ready .pl-plant { filter: drop-shadow(0 0 8px rgba(255,229,154,.85)); }
+.pl-left { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.pl-empty { margin: 0 auto; font: 800 13px/18px inherit; color: rgba(228,251,246,.6); }
+.pl-ready { margin: 0 auto; padding: 4px 18px; border-radius: 10px; background: var(--butter); color: var(--ink); font: 900 14px/18px inherit; box-shadow: 0 0 10px rgba(255,229,154,.7); animation: plReady 1.6s ease-in-out infinite; }
+@keyframes plReady { 50% { box-shadow: 0 0 20px 4px rgba(255,229,154,.95); } }   /* 字不閃（閃了會看不清楚），只有光一呼一吸 */
+.bank-none { margin: 30px 0 0; text-align: center; font-size: 13px; line-height: 18px; color: rgba(228,251,246,.55); }
 /* 跳窗上面的勾選（貨艙「僅顯示已持有」） */
 .own-chk { position: relative; display: flex; align-items: center; gap: 8px; align-self: flex-start; margin: 10px 2px 2px; font-size: 13px; font-weight: 800; color: #e4fbf6; cursor: pointer; }
 .own-chk input { position: absolute; opacity: 0; pointer-events: none; }

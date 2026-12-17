@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261217g">
+<link rel="stylesheet" href="css/game.css?v=20261217h">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -503,7 +503,7 @@
     <div class="bank"><div class="bank-t"><i></i><span id="bankT">CRYO GENE BANK</span><i></i></div><div class="genes" id="genes"></div></div>
     <!-- 12-17 研究（使用者：研究跟培育用一樣的材料，放進實驗室）：左上切換 培育／研究；研究＝用基因、食物研究家具設計圖（doc/系統/道具類別與研究室.md）
          資料修復機：名牌（點了換目標）＋光柱裡的損毀設計圖＋底座螢幕；四個注入格；材料從下面的材料庫點（跟培育一樣） -->
-    <div class="sb-dir lab-mode" id="labMode" hidden><button data-m="hatch" class="on">培育</button><button data-m="study">研究</button></div>
+    <div class="sb-dir lab-mode" id="labMode" hidden><button data-m="hatch" class="on">培育</button><button data-m="study">研究</button><button data-m="plant">種植</button></div>
     <svg class="rs-fx m-study" viewBox="0 0 390 420" aria-hidden="true"><defs>
       <linearGradient id="rsFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="rsColMask" maskUnits="userSpaceOnUse" x="0" y="210" width="390" height="170"><rect x="0" y="210" width="390" height="170" fill="url(#rsFade)"/></mask>
@@ -531,6 +531,8 @@
     <small class="rm-hint m-study" id="rmHint" hidden></small>
     <div class="mix rmix m-study" id="rmix"></div>
     <button class="btn lab-go m-study" id="studyGo">研究</button>
+    <!-- 12-17 種植（使用者）：生長艙一格一個（一開始 1 格，之後擴充）；點下面種子庫的種子就種進空的那格，長好點一下收成 -->
+    <div class="garden m-plant" id="garden"></div>
   </section>
 
   <div class="top">
@@ -696,6 +698,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261217g"></script>
+<script type="module" src="js/main.js?v=20261217h"></script>
 </body>
 </html>
