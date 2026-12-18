@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261218a';
-import { makeStory } from './story.js?v=20261218a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261218a';
+import * as G from './core.js?v=20261218b';
+import { makeStory } from './story.js?v=20261218b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261218b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1912,7 +1912,7 @@ function typeIn(box) {
 }
 function renderDex() {
   for (const b of document.querySelectorAll('.dtabs button')) b.classList.toggle('on', b.dataset.tab === dexTab);
-  const sp = Object.keys(G.SPECIES), fu = Object.keys(G.FURNITURE);
+  const sp = G.dexSpecies(state), fu = Object.keys(G.FURNITURE);
   $('dnBird').textContent = sp.filter(id => id in state.seen).length + '/' + sp.length;
   $('dnFurn').textContent = fu.filter(id => id in state.seenFurniture).length + '/' + fu.length;
   const grid = $('dgrid'); grid.innerHTML = ''; grid.lastRegion = null;

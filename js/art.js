@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218a';
-import { REGION_ART } from './art-regions.js?v=20261218a';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218b';
+import { REGION_ART } from './art-regions.js?v=20261218b';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -47,6 +47,17 @@ export const BIRD_ART = {
   gcc:     { src: 'art/16-gcc.webp', line: 15, eye: { x: 400, y: 229, r: 30 }, foot: { x: 525 / 1536, y: 756 / 1024 }, headTop: 51, scale: 1.5, faceRegion: 'face', face: [236,224,210] },
   // 黑頭凱克：白腹凱克的圖換色做的（style-mockups/tools-art/bhcaique.cjs），位置都一樣；閉眼用灰色眼圈蓋
   bhcaique: { src: 'art/10-bhcaique.webp', line: 15, eye: { x: 615, y: 234, r: 26 }, foot: { x: 687 / 1536, y: 966 / 1024 }, headTop: 64, scale: 1.15, faceRegion: 'face', face: [178,172,186] },
+  // 12-18 新鳥 4 種（新開的 ChatGPT 對話、附遊戲原圖畫，出圖單-新鳥6種.md；原圖 ai-art/30、33、34、35）。線寬、眼睛用 tools-art/art-measure.cjs 量，
+  // 頭頂、腳（兩腳中間、腳底往上 8）照舊鳥的量法；scale 照比較圖（比較/名字.json：真實全長 × 每公分 2.72 px），房間裡跟比較圖一樣大。
+  // 太平洋在原圖裡畫得小（只佔中間），scale 大一點就好。圖鑑格子裡看起來小一圈，使用者 12-18：照原本的就好（放大後太大）。
+  // face＝閉眼時蓋眼睛的顏色。還沒有睡覺、飛行圖和花色
+  parrotlet: { src: 'art/30-parrotlet.webp', line: 14, eye: { x: 643, y: 381, r: 29 }, foot: { x: 711 / 1536, y: 858 / 1024 }, headTop: 230, scale: 1.34, faceRegion: 'face', face: [211,230,111] },
+  bourke:    { src: 'art/33-bourke.webp',    line: 13, eye: { x: 397, y: 257, r: 26 }, foot: { x: 516 / 1536, y: 795 / 1024 }, headTop: 60,  scale: 1.21, faceRegion: 'face', face: [247,238,236] },
+  monk:      { src: 'art/34-monk.webp',      line: 15, eye: { x: 455, y: 249, r: 29 }, foot: { x: 569 / 1536, y: 810 / 1024 }, headTop: 56,  scale: 1.32, faceRegion: 'face', face: [227,220,221] },
+  // 彩虹吸蜜的橘紅圈是虹膜：r 量到圈的外緣，閉眼時連圈一起用臉的藍紫蓋
+  lorikeet:  { src: 'art/35-lorikeet.webp',  line: 15, eye: { x: 379, y: 266, r: 30 }, foot: { x: 539 / 1536, y: 818 / 1024 }, headTop: 54,  scale: 1.21, faceRegion: 'face', face: [126,121,206] },
+  // 塞內加爾（12-18 定稿 ai-art/36-senegal-gpt.png）：黃眼睛是虹膜圈。r＝瞳孔（張開照這個不加粗），cover＝黃圈外緣，閉眼時整圈用頭上的深灰蓋掉、閉眼線跟別隻一樣長
+  senegal:   { src: 'art/36-senegal.webp',   line: 16, eye: { x: 606, y: 257, r: 27, cover: 41 }, foot: { x: 685 / 1536, y: 948 / 1024 }, headTop: 58,  scale: 1.12, faceRegion: 'face', face: [92,83,84] },
 };
 // 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
 // foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
@@ -125,6 +136,9 @@ const PIED_GREEN = { crown: [250,226,104], body: [252,238,146], wing: [248,216,9
 const PIED_WHITE = { crown: [248,248,246], body: [252,252,250], wing: [244,246,246], flight: [234,238,240], accent: [204,208,214] };  // 藍底的白斑
 const PIED_CREAM = { crown: [248,242,206], body: [252,248,220], wing: [246,238,198], flight: [238,234,212], accent: [204,196,168] };  // 綠金頂（半藍）的奶油色斑
 const PIED_GCC = { green: [250,226,104], greenD: [232,196,82] }, PIED_GCC_TURQ = { green: [246,248,244], greenD: [212,220,216] };
+const PIED_PL = { fore: [250,236,110], face: [250,236,110], nape: [250,238,150], body: [252,238,146], wing: [248,226,110] };   // 太平洋綠底的黃斑（藍塊、腰不變）
+const PIED_WHITE_PL = { fore: [248,248,246], face: [248,248,246], nape: [246,246,246], body: [252,252,250], wing: [244,246,246] }, PIED_CREAM_PL = { fore: [248,242,206], face: [248,242,206], nape: [246,244,226], body: [252,248,220], wing: [246,238,198] };
+const PIED_LORI = { green: [250,230,100], flight: [248,236,150], stripe: [244,220,96], flank: [252,238,140], belly: [250,130,100] };   // 彩虹吸蜜：黃斑，肚子上是紅斑
 const INO_GREEN = { body: [252,238,146], wing: [248,216,88], flight: [248,238,200], accent: [214,180,96], rump: [250,248,238], feet: [248,198,188], eye: RED_EYE };
 const ALBINO = { body: [252,250,244], wing: [246,244,236], flight: [238,236,228], accent: [210,204,194], rump: [250,250,248], beak: [250,214,206], beakS: [220,180,174], feet: [248,200,192], eye: RED_EYE };
 const BLUE = { body: [176,214,240], wing: [108,160,214], flight: [88,118,168], accent: [82,92,120], beak: [250,212,204], beakS: [218,178,172] };
@@ -185,6 +199,57 @@ export const KIND_RGB = {
     lutino: { crown: [252,230,128], ear: [252,236,170], chest: [252,236,164], scallop: [252,246,216], green: [252,226,92], greenD: [222,186,72], belly: [236,96,88],
       tail: [214,96,102], tailD: [160,80,80], blue: [250,248,244], blueD: [214,210,206], beak: [240,202,196], beakS: [200,160,156], feet: [246,202,196], eye: RED_EYE },
   },
+  // ---- 12-18 新鳥 4 種（花色候選-新鳥4種.md 的「建議總覽」；區的名字在 tools-art/regions-config.cjs） ----
+  // 太平洋：公鳥的翅膀藍塊、腰（blue）、眼後藍線（streak）大部分花色都留藍；黃化變米白、白化變白、莫夫變炭灰。fore＝額頭（松石留綠）
+  parrotlet: {
+    blue: { ps: PIED_WHITE_PL, fore: [168,214,246], face: [168,214,246], body: [142,178,218], wing: [124,158,204] },
+    turq: { ps: PIED_CREAM_PL, fore: [182,220,128], face: [146,212,200], nape: [150,172,192], body: [118,186,186], wing: [100,166,170] },
+    mauve: { fore: [154,158,172], face: [154,158,172], nape: [128,132,146], body: [118,122,136], wing: [104,108,122], blue: [92,96,114], streak: [112,116,134] },
+    amyellow: { fore: [244,236,118], face: [244,236,118], nape: [228,228,132], body: [216,224,128], wing: [202,212,120], blue: [104,128,214] },   // 藍塊說法不一：取比原色淡一階
+    amwhite: { fore: [212,232,246], face: [212,232,246], nape: [238,242,246], body: [222,236,244], wing: [206,224,238], blue: [110,134,218] },
+    lutino: { fore: [252,226,80], face: [252,226,80], nape: [250,234,120], body: [250,238,130], wing: [244,226,110], blue: [248,244,226], streak: [248,244,226], feet: [246,206,200], eye: RED_EYE },
+    albino: { fore: [252,250,246], face: [252,250,246], nape: [248,248,246], body: [250,250,248], wing: [244,244,240], blue: [246,246,248], streak: [248,248,248], feet: [248,204,198], eye: RED_EYE },
+  },
+  // 秋草：粉紅（opaline）＝額帶白、背和翅膀的褐退成粉紅、翼角改白（代替飛羽上的白三角）、飛羽仍暗；華勒類紅眼、腳肉色、嘴角質色；黃化類飛羽、尾白
+  bourke: {
+    rosy: { fore: [250,246,246], crown: [246,170,180], cheek: [244,232,232], chest: [250,178,186], chestP: [252,198,204], belly: [252,150,160], wing: [244,170,178], scallop: [252,206,210],
+      shoulder: [250,246,246], flight: [112,96,104], flank: [236,214,224], tail: [150,120,124], tailB: [170,150,156] },
+    lutino: { fore: [250,250,248], crown: [250,236,236], ring: [252,252,252], cheek: [250,246,246], chest: [250,214,218], chestP: [252,222,224], belly: [250,190,196], wing: [252,232,130],
+      scallop: [252,242,190], shoulder: [244,244,246], flight: [248,246,240], flank: [250,250,248], tail: [250,248,242], tailB: [246,246,246], tailW: [252,252,252], beak: [240,214,204], feet: [248,206,200], eye: RED_EYE },
+    rubino: { fore: [250,250,248], crown: [252,150,160], ring: [252,252,252], cheek: [252,218,220], chest: [252,150,160], chestP: [252,180,186], belly: [252,140,150], wing: [250,170,180],
+      scallop: [252,226,150], shoulder: [250,248,248], flight: [248,246,240], flank: [252,236,236], tail: [250,248,242], tailB: [248,246,246], tailW: [252,252,252], beak: [240,214,204], feet: [248,206,200], eye: RED_EYE },   // 翅膀上的黃帶：鱗紋改黃
+    rosyfallow: { fore: [250,246,246], crown: [250,176,184], cheek: [246,226,226], chest: [250,176,184], chestP: [252,190,196], belly: [252,160,168], wing: [250,178,186], scallop: [252,192,198],
+      shoulder: [250,246,246], flight: [128,110,116], flank: [244,218,226], tail: [226,170,176], tailB: [200,180,190], beak: [226,206,196], feet: [246,202,192], eye: RED_EYE },
+    fallow: { fore: [176,192,232], crown: [226,180,168], cheek: [232,220,214], chest: [226,182,170], chestP: [252,196,190], belly: [252,128,134], wing: [206,176,140], scallop: [250,230,200],
+      shoulder: [130,150,226], flank: [214,232,240], tail: [214,180,146], tailB: [176,190,230], beak: [226,206,196], feet: [246,202,192], eye: RED_EYE },
+    palefallow: { fore: [188,202,236], crown: [244,196,196], cheek: [240,228,224], chest: [236,200,186], chestP: [250,206,204], belly: [250,184,188], wing: [216,190,140], scallop: [252,236,160],
+      shoulder: [188,202,236], flight: [196,180,170], flank: [226,236,244], tail: [214,190,160], tailB: [188,202,236], beak: [226,206,196], feet: [246,202,192], eye: [214,60,70] },
+    blueback: { fore: [124,150,226], crown: [176,172,184], cheek: [214,210,214], chest: [200,160,170], chestP: [226,190,196], belly: [236,168,176], wing: [118,104,110], scallop: [206,222,246],
+      shoulder: [110,140,222], flight: [100,96,150], flank: [150,180,226], tail: [140,176,228], tailB: [140,176,228], beak: [150,130,124] },   // 頭灰、覆羽暗色帶藍白邊、腰尾天藍
+  },
+  // 和尚：灰圍兜（bib，一層層的灰毛整區一起換、層次保留）藍系照樣灰，只有黃化、白化、萊姆變淡；黃帶（band）、下腹是黃色素
+  monk: {
+    blue: { green: [104,168,222], band: [226,238,248], belly: [190,220,240], flight: [70,100,196], feet: [226,190,184] },
+    pallid: { green: [196,226,110], bib: [242,240,226], band: [252,244,170], belly: [230,240,160], flight: [150,170,210], feet: [226,190,184] },
+    turq: { green: [96,186,170], band: [246,240,206], belly: [176,224,206], flight: [76,122,200], feet: [214,184,180] },
+    grey: { green: [150,156,162], bib: [214,214,218], band: [228,232,236], belly: [200,206,212], flight: [104,110,126], feet: [214,184,180] },
+    cinnamon: { green: [170,184,104], bib: [226,214,208], band: [252,232,150], belly: [222,226,146], flight: [140,128,150], beak: [252,214,190], feet: [210,190,184] },   // 偏褐，跟萊姆（偏黃）分開
+    lutino: { green: [250,228,96], bib: [252,246,220], band: [252,240,140], belly: [252,236,120], flight: [250,244,200], feet: [240,200,190], eye: RED_EYE },
+    albino: { green: [250,250,248], bib: [252,252,252], band: [250,250,250], belly: [248,248,246], flight: [244,244,244], beak: [250,220,206], feet: [240,200,190], eye: RED_EYE },
+  },
+  // 彩虹吸蜜：頭兩塊（face 淺、crown 深）一起換；肚子（belly）變化最大；頸圈（collar）、兩脇（flank）的黃綠跟翅膀分開換
+  lorikeet: {
+    lutino: { green: [252,226,80], flight: [250,248,240], stripe: [240,212,80], face: [252,222,226], crown: [248,206,214], belly: [252,240,200], collar: [252,236,120], flank: [252,236,120],
+      yellow: [253,170,80], orange: [252,110,80], feet: [246,206,200], eye: RED_EYE },   // 頭上的白條紋不畫，整塊淡粉白
+    dilute: { green: [196,226,130], flight: [150,190,130], stripe: [176,210,120], face: [196,186,232], crown: [176,168,226], belly: [176,168,226], collar: [236,240,150], flank: [236,240,150], feet: [220,206,204] },
+    greygreen: { green: [134,152,104], flight: [92,108,84], stripe: [112,130,94], face: [168,168,176], crown: [140,140,150], belly: [140,140,150], collar: [246,230,96], flank: [246,230,96],
+      yellow: [253,206,80], orange: [253,170,80] },
+    olive: { green: [120,140,72], flight: [80,100,60], stripe: [100,120,66], face: [110,102,196], crown: [80,78,160], belly: [80,78,160], yellow: [252,196,60], orange: [246,104,70] },
+    mustard: { green: [190,190,110], flight: [150,150,100], stripe: [170,170,104], face: [200,194,214], crown: [184,176,206], belly: [184,176,206], collar: [240,236,130], flank: [240,236,130],
+      orange: [253,170,90] },   // 芥末：查無部位描述，照灰綠＋淡化推
+    blue: { green: [104,150,222], flight: [70,100,180], stripe: [90,130,200], face: [118,120,214], crown: [90,92,180], belly: [70,72,170], collar: [190,214,240], flank: [190,214,240],
+      yellow: [250,250,250], orange: [244,242,246] },   // 胸白、腹靛藍；背和翅膀的藍是推論
+  },
 };
 // 疊加：拿底色的表（B，原色＝{}）改。小鸚的閃：臉色蓋滿頭頂、後頸，腰變身體色（原色的身體偏灰綠）；
 // 金太陽派特（程度強的樣子）：次級、初級飛羽和尾巴變黃到白、腳淡；疊在紅太陽上頭臉身體照紅太陽
@@ -194,11 +259,11 @@ const KIND_MOD = {
   love: { opaline: B => ({ ...B, crown: B.face || [252,156,140], body: B.body || [180,204,140], rump: B.body || [176,206,126] }) },
   sun: { pied: B => ({ ...SUN_PIED_BODY, ...B, ...SUN_PIED_WING }) },
 };
-const PIED_DEFAULT = { gcc: PIED_GCC };
+const PIED_DEFAULT = { gcc: PIED_GCC, parrotlet: PIED_PL, lorikeet: PIED_LORI };
 // 原色也要換的地方（null＝這個花色照原圖）。12-17 使用者：白腹凱克寵物常見的黃腿型腳是暗灰；原圖的粉紅腳是綠腿、黃尾亞種才有
 const BASE_RGB = { caique: { feet: [118,112,120] } };
 // 閉眼時蓋眼睛用哪一區的顏色（小鸚沒有眼圈，用臉；其他用眼圈，眼圈每種花色都不變）
-const COVER = { love: 'face' };
+const COVER = { love: 'face', parrotlet: 'face', bourke: 'ring', monk: 'bib', lorikeet: 'face' };   // 12-18 新鳥：眼睛在臉、眼周白、灰圍兜上
 const kindKey = g => (g.kind || '') + (g.mods && g.mods.length ? '+' + g.mods.join('+') : '');
 const kindMemo = new Map();
 // 這隻鳥的換色表：底色表＋疊加。原色、不是這 7 種＝null（用原圖）
@@ -553,8 +618,8 @@ function budgieFace(raw) { const b = budgieGenes(raw); return b.ino ? (b.base ==
 
 // 閉眼：用臉色蓋住眼睛，畫一條往下彎的眼皮線。rx＝眼睛的半寬（45 度圖遠的那隻是扁的，蓋成橢圓才不會蓋到嘴；不給＝圓的）
 function closeEye(c, eye, faceColor, lineW) {
-  const x = c.getContext('2d'), rx = eye.rx || eye.r;
-  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.ellipse(eye.x, eye.y, rx + 4, eye.r + 4, 0, 0, 7); x.fill();
+  const x = c.getContext('2d'), rx = eye.rx || eye.r, cv = eye.cover || 0;   // cover：眼睛外圈（虹膜）比瞳孔大時，蓋到外圈
+  x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.ellipse(eye.x, eye.y, Math.max(rx, cv) + 4, Math.max(eye.r, cv) + 4, 0, 0, 7); x.fill();
   x.strokeStyle = `rgb(${LINE_PAINT})`; x.lineWidth = lineW; x.lineCap = 'round';
   x.beginPath(); x.moveTo(eye.x - rx - 2, eye.y - 2); x.quadraticCurveTo(eye.x, eye.y + eye.r * .9, eye.x + rx + 2, eye.y - 2); x.stroke();
 }

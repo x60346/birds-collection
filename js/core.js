@@ -135,13 +135,24 @@ export const SPECIES = {
   // 白腹凱克（12-11）：暖芽＋翠羽（需求 C2a）。size 照體重立方根（155 g）；圖比玄鳳矮壯，畫面寬度在 art.js 的 scale 調
   // 12-11 使用者：原本的「牡丹」其實是小鸚（桃面愛情鸚鵡）；另外加兩種有白眼圈的牡丹，配方用地球基因（★）
   fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['穀物', '堅硬'], hatch: 15 * MIN },
-  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['甜的', '冷'], hatch: 15 * MIN },
+  // 12-18 使用者選新名單：黃領換成太平洋、黑頭凱克換成彩虹吸蜜。這兩種的圖和資料留著（later），之後新星球再用；
+  // 現在孵不出來、圖鑑不列（已經有的存檔照常顯示）。stars 照原本的配方寫死
+  masked:  { later: true, stars: 1, name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['甜的', '冷'], hatch: 15 * MIN },
   caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '熱熱的'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
-  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '冷'], likes: '喜歡溫暖', hatch: 30 * MIN },
+  bhcaique: { later: true, stars: 2, name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '冷'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
   gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', foodTags: ['穀物', '甜的'], likes: '喜歡溫暖', hatch: 30 * MIN },
   sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', foodTags: ['甜的', '堅硬'], hatch: 2 * HOUR },
+  // 12-18 新鳥 4 種（使用者選的名單，出圖單-新鳥6種.md）。資料：style-mockups/夜間出圖-資料A.md＋維基百科、世界鸚鵡基金會（WPT）百科。
+  // size 照體重立方根（玄鳳 85 g＝1）；喜歡的家具選還沒人喜歡的梯子、點心盤，和尚愛蓋窩給蛋糕屋、彩虹吸蜜愛洗澡給浴盆
+  parrotlet: { name: '太平洋鸚鵡', region: '南美', short: '太平洋', intro: '小小一顆，膽子卻比誰都大。翅膀藏著一塊亮藍色，眼睛後面還有一條藍眼線。', wiki: { sci: 'Forpus coelestis', family: '鸚鵡科', home: '南美洲西部（厄瓜多西部、秘魯西北部）的乾燥灌木林和森林', life: '野外平均約 10 年（寵物可以更久）', food: '草籽、漿果、仙人掌的果實', habit: '是很小的鸚鵡，身長只有 12～13 公分。公鳥翅膀和腰是藍色，眼睛後面有一條藍線；母鳥翅膀沒有藍色。野外常幾十隻成群，一邊飛一邊吱吱喳喳。個性大膽、很會保護地盤，養的時候不要跟別種鳥關在一起。' }, len: '12.5 cm', g: '25–33 g', size: .71, sizeClass: '小型', weight: 8, favFurniture: 'ladder', foodTags: ['穀物', '甜的'], hatch: 15 * MIN },
+  bourke: { name: '秋草鸚鵡', region: '澳洲', short: '秋草', intro: '粉紅色的肚子配上咖啡色的翅膀，安安靜靜的。最愛在天快亮、天快黑的時候出來活動。', wiki: { sci: 'Neopsephotus bourkii', family: '鸚鵡科', home: '澳洲內陸的乾燥灌木林和疏林', life: '10～15 年', food: '草籽、嫩芽、相思樹的種子', habit: '最常在清晨和黃昏活動，英文也叫「日落鸚鵡」。會四處遊蕩，在一個地方住幾年又搬走；乾旱時上千隻會聚在水邊。不太會爬，要到高處就用跳的或飛的。個性安靜溫和，很少學說話。公鳥額頭有一條藍色，母鳥幾乎沒有。' }, len: '19 cm', g: '40–50 g', size: .81, sizeClass: '小型', weight: 7, favFurniture: 'teacup', foodTags: ['穀物', '蔬菜'], hatch: HOUR },
+  monk: { name: '和尚鸚鵡', region: '南美', short: '和尚', intro: '灰色的臉配綠色的身體，像圍著小圍兜。會叼樹枝蓋大房子，跟鄰居住在同一棟「公寓」裡。', wiki: { sci: 'Myiopsitta monachus', family: '鸚鵡科', home: '南美洲南部（阿根廷、烏拉圭、巴拉圭、玻利維亞、巴西西南部）的疏林和草原', life: '25～30 年（寵物）', food: '種子、果實、嫩芽、花', habit: '是少數會自己蓋巢的鸚鵡：用樹枝在樹上蓋一大團巢，好幾對一起住，每家有自己的門和房間。也是少數不怕冷的鸚鵡，世界上很多城市都有野生的族群。每隻鳥的叫聲都不一樣，靠聲音認出彼此。公母長得一樣。' }, len: '29 cm', g: '95–140 g', size: 1.1, sizeClass: '中小型', weight: 4, favFurniture: 'cupcake', foodTags: ['穀物', '堅硬'], hatch: HOUR },
+  lorikeet: { name: '彩虹吸蜜鸚鵡', region: '澳洲', short: '彩虹吸蜜', intro: '藍色的頭、黃色的領子、橘色的胸口，身上好多顏色。舌頭像小刷子，最愛舔花蜜。', wiki: { sci: 'Trichoglossus moluccanus', family: '鸚鵡科（吸蜜鸚鵡）', home: '澳洲東部沿海的雨林、樹林和城市', life: '15～25 年（寵物）', food: '花蜜、花粉、果實', habit: '舌尖有一叢細細的突起，像小刷子，可以刷花粉、舔花蜜，特別愛尤加利樹的花。傍晚會成百上千隻聚在一起過夜，非常熱鬧。吃東西的時候嘰嘰喳喳叫個不停。大多一夫一妻，常常一輩子在一起。公母長得一樣。' }, len: '25–30 cm', g: '100–157 g', size: 1.15, sizeClass: '中小型', weight: 3, favFurniture: 'bath', foodTags: ['甜的'], hatch: 30 * MIN },
+  // 12-18 塞內加爾（出圖單-新鳥6種.md 第 2 次定稿 ai-art/36-senegal-gpt.png；資料 style-mockups/夜間出圖-資料A.md 第 6 段＝WPT、維基百科、ADW）。
+  // 月塵＋暖芽，三星；野外會去農田吃小米，喜歡的家具給點心盤（中小型也能玩）
+  senegal: { name: '塞內加爾鸚鵡', region: '非洲', short: '塞內加爾', intro: '戴著深灰色的小帽子，配一雙亮黃色的眼睛。綠背心底下露出黃肚子，安安靜靜，很會自己玩。', wiki: { sci: 'Poicephalus senegalus', family: '鸚鵡科', home: '非洲西部（塞內加爾、甘比亞往東到奈及利亞、喀麥隆、查德）的疏林和莽原', life: '25～30 年（寵物）', food: '種子、果實、穀物、花', habit: '常常幾隻到十幾隻一起活動，在樹洞裡做窩。會飛到農田偷吃小米和玉米，讓農夫很頭痛。當寵物時比較安靜、不太大叫，一隻也能自己玩得很開心。公母長得幾乎一樣，母鳥胸口綠色的 V 字通常比較長。' }, len: '23 cm', g: '120–170 g', size: 1.2, sizeClass: '中小型', weight: 4, favFurniture: 'teacup', foodTags: ['穀物', '甜的'], hatch: 2 * HOUR },
 };
 
 // ---------- 實驗室（需求 H1～H5） ----------
@@ -159,14 +170,18 @@ export const GENES = {
 // 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
-export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'masked', 'green+warm': 'caique', 'peach+warm': 'bhcaique', 'warm+warm': 'sun', 'crest+warm': 'gcc' };
-// 月塵的配方（需求 C5）：配誰都不會失敗。4 種鳥還沒畫，所以先不併進 RECIPES；畫好再搬進去
-export const MOON_RECIPES = { 'green+moon': '和尚鸚鵡', 'moon+peach': '秋草鸚鵡', 'crest+moon': '戈芬氏鳳頭鸚鵡', 'moon+warm': '塞內加爾鸚鵡' };
+// 12-18 使用者選的新組合：冠羽＋翠羽 → 太平洋（原本黃領）、蜜桃＋暖芽 → 彩虹吸蜜（原本黑頭凱克）；月塵＋翠羽 → 和尚、月塵＋蜜桃 → 秋草；月塵＋暖芽 → 塞內加爾（12-18 畫好搬進來）
+export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'parrotlet', 'green+warm': 'caique', 'peach+warm': 'lorikeet', 'warm+warm': 'sun', 'crest+warm': 'gcc',
+  'green+moon': 'monk', 'moon+peach': 'bourke', 'moon+warm': 'senegal' };
+// 月塵的配方（需求 C5；12-18 戈芬換成麥耶氏：戈芬約 300 g 是中型）：配誰都不會失敗。還沒畫好的鳥先放這裡（孵不出來、基因不扣），畫好再搬進 RECIPES
+export const MOON_RECIPES = { 'crest+moon': '麥耶氏鸚鵡' };
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
 // ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、羽毛 ×2（12-17：分配制後不用喜歡的家具＋食物也會來）（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美'];
 for (const [k, sp] of Object.entries(RECIPES)) SPECIES[sp].stars = 1 + new Set(k.split('+').map(g => GENES[g].from).filter(Boolean)).size;
 export const recipeKey = (a, b) => [a, b].sort().join('+');
+// 圖鑑列哪些鳥：later 的（之後新星球再用）只有已經孵過、看過的才列
+export const dexSpecies = s => Object.keys(SPECIES).filter(id => !SPECIES[id].later || id in (s.seen || {}));
 export const CABIN_START = 12;     // 宇宙艙一開始住得下幾隻（使用者 12-10 選「艙房有名額」；之後商店可擴建）
 export const FAIL_FEATHERS = 3;     // 第一次試出失敗組合給的羽毛（同一組再試不給，避免刷羽毛）
 
@@ -212,6 +227,15 @@ export const COLOR_KINDS = {
   gcc: { base: [K('ysided', '黃邊', '常見'), K('cinnamon', '肉桂', '常見'), K('pineapple', '鳳梨', '常見'), K('turq', '藍化', '少見'), K('turqys', '藍化黃邊', '少見', ['藍化', '黃邊']),
     K('turqcin', '藍化肉桂', '稀有', ['藍化', '肉桂']), K('turqpine', '藍化鳳梨', '稀有', ['藍化', '鳳梨']), K('suncheek', '香吉士', '稀有'), K('mooncheek', '月亮', '很稀有'),
     K('lutino', '黃化', '很稀有')], mods: [M('pied', '派特', '少見', GCC_ON)] },
+  // 12-18 新鳥 4 種（使用者「照建議做」，style-mockups/花色候選-新鳥4種.md）。名字照台灣叫法；查不到中文名的是暫譯（萊姆、藍綠、灰、彩虹吸蜜全部）
+  parrotlet: { base: [K('blue', '藍', '常見'), K('turq', '松石', '少見'), K('mauve', '莫夫', '少見'), K('amyellow', '美國黃', '少見'), K('amwhite', '美國白', '少見'),
+    K('lutino', '黃化', '少見'), K('albino', '白化', '稀有')], mods: [M('pied', '派特', '少見', [null, 'blue', 'turq'])] },   // 派特只疊有來源的：綠、藍、松石
+  bourke: { base: [K('rosy', '粉紅', '常見'), K('lutino', '黃化', '少見'), K('rubino', '紅寶石', '少見'), K('rosyfallow', '紅眼粉紅', '少見'), K('fallow', '華勒', '少見'),
+    K('palefallow', '清淡華勒', '少見'), K('blueback', '藍背', '稀有')], mods: [] },   // 紅寶石＝粉紅＋黃化、紅眼粉紅＝粉紅＋華勒（真的有的組合，當底色）；藍背：選育型
+  monk: { base: [K('blue', '藍', '常見'), K('pallid', '萊姆', '常見'), K('turq', '藍綠', '少見'), K('grey', '灰', '少見'), K('cinnamon', '肉桂', '少見'), K('lutino', '黃化', '少見'),
+    K('albino', '白化', '稀有')], mods: [] },
+  lorikeet: { base: [K('lutino', '黃化', '常見'), K('dilute', '淡化', '常見'), K('greygreen', '灰綠', '少見'), K('olive', '橄欖', '少見'), K('mustard', '芥末', '稀有'),
+    K('blue', '藍', '很稀有')], mods: [M('pied', '派特', '少見', [null])] },   // 芥末＝灰綠＋淡化；藍：還沒上市（傳說級）；派特＝隱性派特
 };
 const KIND_W = { 常見: 10, 少見: 5, 稀有: 2, 很稀有: 1 }, NORMAL_W = 30, MOD_P = { 常見: .25, 少見: .12, 稀有: .05, 很稀有: .02 };
 // 這隻鳥的底色和疊加（7 種鳥用；art.js 也用）。不認得的當原色；舊的 kind: 'pied'／'opaline'（12-17 先做的小樣）當疊加
@@ -1187,7 +1211,7 @@ export function startIncubation(s, a, b, now, food = null) {
   for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因' };
   if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
   const key = recipeKey(a, b), species = RECIPES[key];
-  if (MOON_RECIPES[key]) return { ok: false, reason: '月塵的鳥還在準備中，先收好' };   // 4 種新鳥畫好前先不能用（不會扣掉）
+  if (MOON_RECIPES[key]) return { ok: false, reason: '月塵的鳥還在準備中，先收好' };   // 還沒畫好的月塵鳥先不能用（不會扣掉）
   if (food && !hatchFoodCheck(s, a, b, food).ok) return { ok: false, reason: '這個食物放不進去' };
   if (!species) {
     const first = s.recipes[key] !== 'fail';
@@ -1280,12 +1304,17 @@ const PC_HABIT = {
   bhcaique: ['玩到忘我的時候，牠會仰躺在地上，抓著玩具亂踢。', '牠跟玩具扭打了一整個下午，還是不肯休息。'],
   gcc: ['牠最愛倒掛著晃來晃去，玩累了就鑽進手心睡覺。', '牠整天黏著我們，連吃飯都要站在肩膀上。'],
   sun: ['牠的嗓門好大，一開口整個太空站都聽得到。', '牠最愛洗澡，每次都把水潑得到處都是。'],
+  parrotlet: ['牠只有一點點大，卻敢跟比牠大好幾倍的鳥吵架。', '牠每天早上都要巡邏一圈，好像在檢查自己的地盤。'],
+  bourke: ['天快黑的時候牠最有精神，在家裡走來走去。', '牠好安靜，常常乖乖地陪我們看書。'],
+  monk: ['牠把我們給的紙條一根一根叼走，在角落蓋了一個小窩。', '牠很會說話，每天早上都在喊我們的名字。'],
+  lorikeet: ['牠吃東西的時候嘰嘰喳喳講個不停，好像在說好好吃。', '我們給牠一朵花，牠用舌頭把花蜜舔得乾乾淨淨。'],
+  senegal: ['牠一隻也玩得很開心，抓著小玩具翻來翻去。', '我們剝了一根小米穗，牠馬上跑過來，一顆一顆啄乾淨。'],
 };
 // 照片拍的是什麼（main.js pcScene 畫）。front、sleep、surf、hang、snug 要有那個姿勢的圖（art.js FRONT_ART、SLEEP_ART…，測試會對）
 export const PC_SCENES = {
   furn: { w: 3, text: '' },   // 在最喜歡的家具上（字照家具寫，PC_FURN_SCENE）
   peek: { w: 2, text: '湊過來看相機' },
-  fly: { w: 2, text: '在家裡飛來飛去' },
+  fly: { w: 2, text: '在家裡飛來飛去', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'sun', 'gcc'] },   // 12-18 新鳥還沒有飛行圖
   view: { w: 2, text: '看窗外的星球' },
   sleep: { w: 2, text: '睡午覺', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'gcc'] },
   front: { w: 2, text: '盯著鏡頭看', species: ['budgie', 'tiel', 'sun'] },
