@@ -1,11 +1,20 @@
-import { budgieGenes, colorKind } from './core.js?v=20261217j';
-import { REGION_ART } from './art-regions.js?v=20261217j';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218a';
+import { REGION_ART } from './art-regions.js?v=20261218a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
 
-export const LINE = [123, 85, 71];          // 鳥的線條色 #7b5547
-export const SCREEN_LINE = 1.75;            // 畫面上的線寬標準（量過：家具 1.74px）
+export const LINE = [123, 85, 71];          // 原圖的線條色 #7b5547（用這個顏色認線條）
+// 12-18 使用者：線很深、存在感太重 → 畫出來的線淡 15%（#8f6f63）。原圖的線也一起換成這個顏色
+export const LINE_PAINT = LINE.map(v => Math.round(v + (255 - v) * .15));
+export const SCREEN_LINE = 1.75;            // 畫面上最粗的線（玄鳳；量過：家具 1.74px）
+// 12-18 使用者：小鳥的線吃掉太多面積（太平洋 47%、小鸚 33%）→ 線的粗細跟著體型：玄鳳 1.75px，越小越細，× √(身高 ÷ 玄鳳身高)，最粗 1.75、最細 1。
+// 身高＝頭頂到腳在畫面上多高（照遊戲平常的大小：寬 62 × scale × size）。比較圖：style-mockups/線條比較.html
+const bodyH = a => (a.foot.y * 1024 - a.headTop) * 62 * a.scale * (a.size || 1) / 1536;
+export function lineOf(species) {
+  const a = BIRD_ART[species] || BIRD_ART.tiel, t = BIRD_ART.tiel;
+  return Math.max(1, SCREEN_LINE * Math.min(1, Math.sqrt(bodyH({ ...a, size: a.size || SPECIES[species]?.size }) / bodyH({ ...t, size: SPECIES.tiel.size }))));   // 最細 1px
+}
 
 // 每張鳥圖的資料（量過）。eye：眼睛位置，眨眼和「眼睛不加粗」用。
 // foot：兩腳中間的位置（佔圖寬、圖高的比例），鳥用這點站在家具上。
@@ -458,28 +467,63 @@ function headBars(c, art) {
 
 // 線往外加粗 r 像素（距離轉換），眼睛附近不動
 // outer＝只往外（透明處）加粗：虎皮紋路很密，裡面的線加粗會把黃色細邊吃掉、整隻糊成一團（12-10 量過）
-function thicken(c, r, eye, outer) {
-  if (r <= 0) return;
-  const W = c.width, H = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
-  const INF = 1e9, dist = new Float32Array(W * H), er = eye ? (eye.r + 11) ** 2 : 0;
-  for (let i = 0; i < W * H; i++) {
-    const p = i * 4, px = i % W, py = (i / W) | 0;
-    // 線條是暖咖啡色（紅明顯多於綠）；虎皮的深灰紋路顏色很接近，靠這點分開
-    const line = d[p + 3] > 128 && Math.abs(d[p] - LINE[0]) < 45 && Math.abs(d[p + 1] - LINE[1]) < 45 && Math.abs(d[p + 2] - LINE[2]) < 45 && d[p] - d[p + 1] >= 18
-      && !(eye && (px - eye.x) ** 2 + (py - eye.y) ** 2 < er);
-    dist[i] = line ? 0 : INF;
-  }
+// 12-18：線改畫 LINE_PAINT（淡 15%）。顏色接近線色的「大塊」（小太陽咖啡色的頭頂、暗紅色的尾巴）是顏色不是線：
+// 不換色、不往外長；只有大塊外圍 BAND 寬那一圈（外框）照線處理。大塊＝用寬一點的顏色範圍（LOOSE）找，放得進半徑 E 的圓
+// （線最粗約 16、兩條線交叉處也放不進）。只算鳥周圍的範圍；大塊用 1/Q 大小的圖找，比較快
+const LOOSE = 60, E = 18, BAND = 14, Q = 2;
+// 兩趟距離轉換（只算 x0..x1、y0..y1）
+function chamfer(dist, W, x0, y0, x1, y1) {
   const b = Math.SQRT2;
-  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const i = y * W + X; let v = dist[i];
-    if (X > 0) v = Math.min(v, dist[i - 1] + 1); if (y > 0) { v = Math.min(v, dist[i - W] + 1); if (X > 0) v = Math.min(v, dist[i - W - 1] + b); if (X < W - 1) v = Math.min(v, dist[i - W + 1] + b); } dist[i] = v; }
-  for (let y = H - 1; y >= 0; y--) for (let X = W - 1; X >= 0; X--) { const i = y * W + X; let v = dist[i];
-    if (X < W - 1) v = Math.min(v, dist[i + 1] + 1); if (y < H - 1) { v = Math.min(v, dist[i + W] + 1); if (X < W - 1) v = Math.min(v, dist[i + W + 1] + b); if (X > 0) v = Math.min(v, dist[i + W - 1] + b); } dist[i] = v; }
-  for (let i = 0; i < W * H; i++) {
+  for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const i = y * W + X; let v = dist[i];
+    if (X > x0) v = Math.min(v, dist[i - 1] + 1);
+    if (y > y0) { v = Math.min(v, dist[i - W] + 1); if (X > x0) v = Math.min(v, dist[i - W - 1] + b); if (X < x1) v = Math.min(v, dist[i - W + 1] + b); }
+    dist[i] = v; }
+  for (let y = y1; y >= y0; y--) for (let X = x1; X >= x0; X--) { const i = y * W + X; let v = dist[i];
+    if (X < x1) v = Math.min(v, dist[i + 1] + 1);
+    if (y < y1) { v = Math.min(v, dist[i + W] + 1); if (X < x1) v = Math.min(v, dist[i + W + 1] + b); if (X > x0) v = Math.min(v, dist[i + W - 1] + b); }
+    dist[i] = v; }
+}
+const near = (d, p, t) => d[p + 3] > 128 && Math.abs(d[p] - LINE[0]) < t && Math.abs(d[p + 1] - LINE[1]) < t && Math.abs(d[p + 2] - LINE[2]) < t && d[p] - d[p + 1] >= 18;
+function thicken(c, r, eye, outer) {
+  r = Math.max(0, r);   // 不用加粗也要把線換成 LINE_PAINT
+  const W = c.width, H = c.height, N = W * H, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
+  const INF = 1e9, er = eye ? (eye.r + 11) ** 2 : 0, isLine = new Uint8Array(N);
+  let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
+  for (let i = 0; i < N; i++) {
+    const p = i * 4; if (!d[p + 3]) continue;
+    const px = i % W, py = (i / W) | 0;
+    if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py;
+    // 線條是暖咖啡色（紅明顯多於綠）；虎皮的深灰紋路顏色很接近，靠這點分開
+    isLine[i] = near(d, p, 45) && !(eye && (px - eye.x) ** 2 + (py - eye.y) ** 2 < er) ? 1 : 0;
+  }
+  if (bx1 < 0) return;
+  const m = Math.ceil(r) + 2, x0 = Math.max(0, bx0 - m), y0 = Math.max(0, by0 - m), x1 = Math.min(W - 1, bx1 + m), y1 = Math.min(H - 1, by1 + m);
+  // 大塊（1/Q 大小的格子）：格子 3/4 以上接近線色才算；離邊超過 E 的是核心，核心往外長到離邊 BAND 為止
+  const qw = Math.ceil(W / Q), qh = Math.ceil(H / Q), qx0 = (x0 / Q) | 0, qy0 = (y0 / Q) | 0, qx1 = (x1 / Q) | 0, qy1 = (y1 / Q) | 0;
+  const cnt = new Uint8Array(qw * qh), t = new Float32Array(qw * qh);
+  for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) if (near(d, (y * W + X) * 4, LOOSE)) cnt[((y / Q) | 0) * qw + ((X / Q) | 0)]++;
+  const inR = i => cnt[i] >= Q * Q * .75;
+  for (let i = 0; i < qw * qh; i++) t[i] = inR(i) ? INF : 0;
+  chamfer(t, qw, qx0, qy0, qx1, qy1);
+  let any = false;
+  for (let i = 0; i < qw * qh; i++) { const core = inR(i) && t[i] > E / Q; t[i] = core ? 0 : INF; any = any || core; }
+  const blob = new Uint8Array(N);
+  if (any) {
+    chamfer(t, qw, qx0, qy0, qx1, qy1);
+    for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const i = y * W + X, q = ((y / Q) | 0) * qw + ((X / Q) | 0); if (isLine[i] && inR(q) && t[q] <= (E - BAND) / Q) blob[i] = 1; }
+  }
+  // 到線的距離（大塊不算線）
+  const dist = new Float32Array(N).fill(INF);
+  for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const i = y * W + X; if (isLine[i] && !blob[i]) dist[i] = 0; }
+  chamfer(dist, W, x0, y0, x1, y1);
+  for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) {
+    const i = y * W + X, p = i * 4;
+    if (dist[i] === 0) { for (let j = 0; j < 3; j++) d[p + j] = LINE_PAINT[j]; continue; }   // 原圖的線：換顏色
     const k = Math.max(0, Math.min(1, r + .5 - dist[i]));
-    if (k <= 0 || dist[i] === 0) continue;
-    if (outer && d[i * 4 + 3] > 128) continue;
-    const p = i * 4, al = d[p + 3] / 255, na = k + al * (1 - k);
-    for (let j = 0; j < 3; j++) d[p + j] = (LINE[j] * k + d[p + j] * al * (1 - k)) / na;
+    if (k <= 0) continue;
+    if (outer && d[p + 3] > 128) continue;
+    const al = d[p + 3] / 255, na = k + al * (1 - k);
+    for (let j = 0; j < 3; j++) d[p + j] = (LINE_PAINT[j] * k + d[p + j] * al * (1 - k)) / na;
     d[p + 3] = na * 255;
   }
   x.putImageData(im, 0, 0);
@@ -500,7 +544,7 @@ function outlineTail(c, t, r) {
     const k = Math.max(0, Math.min(1, r + .5 - v)); if (k <= 0) continue;
     const p = ((Y + Y0) * W + X + X0) * 4; if (d[p + 3] > 200) continue;   // 只塗在透明的地方
     const al = d[p + 3] / 255, na = k + al * (1 - k);
-    for (let j = 0; j < 3; j++) d[p + j] = (LINE[j] * k + d[p + j] * al * (1 - k)) / na; d[p + 3] = na * 255; }
+    for (let j = 0; j < 3; j++) d[p + j] = (LINE_PAINT[j] * k + d[p + j] * al * (1 - k)) / na; d[p + 3] = na * 255; }
   x.putImageData(im, 0, 0);
 }
 
@@ -511,7 +555,7 @@ function budgieFace(raw) { const b = budgieGenes(raw); return b.ino ? (b.base ==
 function closeEye(c, eye, faceColor, lineW) {
   const x = c.getContext('2d'), rx = eye.rx || eye.r;
   x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.ellipse(eye.x, eye.y, rx + 4, eye.r + 4, 0, 0, 7); x.fill();
-  x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round';
+  x.strokeStyle = `rgb(${LINE_PAINT})`; x.lineWidth = lineW; x.lineCap = 'round';
   x.beginPath(); x.moveTo(eye.x - rx - 2, eye.y - 2); x.quadraticCurveTo(eye.x, eye.y + eye.r * .9, eye.x + rx + 2, eye.y - 2); x.stroke();
 }
 
@@ -529,7 +573,7 @@ export async function birdFrames(species, w, g) {
     const colors = colorsOf(species, g);
     const c = toCanvas(await loadArt(art.src, species, g));
     if (species === 'budgie') { if (g) recolorBudgie(c, g, art); } else recolor(c, colors, g, art);
-    const need = SCREEN_LINE * c.width / w;                 // 原圖要多粗，縮小後才是標準線寬
+    const need = lineOf(species) * c.width / w;             // 原圖要多粗，縮小後才是這隻鳥的線寬
     if (art.tail) outlineTail(c, art.tail, need * .6);
     thicken(c, art.outer ? need - art.line : (need - art.line) / 2, art.eye, art.outer);
     const dpr = Math.min(3, window.devicePixelRatio || 1);   // 手機多半是 3 倍，上限 2 會比較糊
@@ -555,7 +599,7 @@ export async function flyFrames(species, w, g) {
     const F = FLY_ART[species] || FLY_ART.tiel, A = BIRD_ART[species] || BIRD_ART.tiel, colors = colorsOf(species, g);
     const [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
     const [bx0, by0, bx1, by1] = F.box, k0 = w / st.width, s = k0 * F.eyeScale;   // s＝飛行圖 1 像素在畫面上多大
-    const need = SCREEN_LINE / s, dpr = Math.min(3, window.devicePixelRatio || 1), sw = (bx1 - bx0) * s;
+    const need = lineOf(species) / s, dpr = Math.min(3, window.devicePixelRatio || 1), sw = (bx1 - bx0) * s;
     const frames = F.eyes.map(([ex, ey], i) => {
       const c = document.createElement('canvas'); c.width = bx1 - bx0; c.height = by1 - by0;
       c.getContext('2d').drawImage(img, -(ex + bx0), -(ey + by0));
@@ -577,7 +621,7 @@ export async function surfFrames(species, w, g) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadArt(S.open, species, g), loadArt(S.happy, species, g), loadImage(A.src)]);
-    const k = w / st.width, dpr = Math.min(3, window.devicePixelRatio || 1), need = SCREEN_LINE / k;
+    const k = w / st.width, dpr = Math.min(3, window.devicePixelRatio || 1), need = lineOf(species) / k;
     const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
     return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
       head: (S.foot.x - S.cheek) * k, originX: S.foot.x / o.width * 100, originY: S.foot.y / o.height * 100 };   // head＝腳到臉頰的畫面距離；origin＝以腳為中心轉
@@ -603,7 +647,7 @@ export async function sleepFrames(species, w, g) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
-    const c = toCanvas(img), k = w / st.width, need = SCREEN_LINE / k;
+    const c = toCanvas(img), k = w / st.width, need = lineOf(species) / k;
     if (S.tailLine) lineToBrown(c, S.tail, S.tailLine);   // 睡覺圖尾巴的框是深灰藍（不是咖啡色），先改成線條色，換色時才不會跟著變淺、變成一點一點的
     if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
     thicken(c, S.outer ? need - S.line : (need - S.line) / 2, null, S.outer);
@@ -657,7 +701,7 @@ export async function frontFrames(species, w, g) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
-    const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1);
     const colors = colorsOf(species, g);
     if (species === 'budgie') { if (g) recolorBudgie(c, g, F); } else recolor(c, colors, g, F);
     const shut = toCanvas(c), face = species === 'budgie' ? (g ? budgieFace(g) : A.face) : null;
@@ -686,7 +730,7 @@ export async function hangFrames(species, w, colors) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(H.src, species, colors), loadImage(A.src)]);
-    const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1);
     const shut = toCanvas(c), g = c.getContext('2d');
     for (const e of H.eyes) { const p = g.getImageData(e.s[0], e.s[1], 1, 1).data; closeEye(shut, e, [p[0], p[1], p[2]], need * .8); }
     const done = src => { const x = toCanvas(src); thicken(x, (need - H.line) / 2, null, false); return shrink(x, fw, dpr); };
@@ -721,7 +765,7 @@ function eraseDark(c, [x0, x1, y0, y1]) {
 function drawEye(c, e, kind, lineW, eyeColor = [93,68,63]) {
   const x = c.getContext('2d'); x.save(); x.translate(e.c[0], e.c[1]); x.rotate(e.a);
   if (kind === 'open') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgb(${eyeColor})`; x.beginPath(); x.ellipse(0, 0, e.open[0], e.open[1], 0, 0, 7); x.fill(); }
-  else { x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round'; const k = kind === 'smile' ? -1 : 1;
+  else { x.strokeStyle = `rgb(${LINE_PAINT})`; x.lineWidth = lineW; x.lineCap = 'round'; const k = kind === 'smile' ? -1 : 1;
     x.beginPath(); x.moveTo(-e.hw, 0); x.quadraticCurveTo(0, k * e.hw * .95, e.hw, 0); x.stroke(); }
   x.restore();
 }
@@ -729,7 +773,7 @@ function drawEye(c, e, kind, lineW, eyeColor = [93,68,63]) {
 function smileEye(c, eye, faceColor, lineW) {
   const x = c.getContext('2d');
   x.fillStyle = `rgb(${faceColor})`; x.beginPath(); x.arc(eye.x, eye.y, eye.r + 4, 0, 7); x.fill();
-  x.strokeStyle = `rgb(${LINE})`; x.lineWidth = lineW; x.lineCap = 'round';
+  x.strokeStyle = `rgb(${LINE_PAINT})`; x.lineWidth = lineW; x.lineCap = 'round';
   x.beginPath(); x.moveTo(eye.x - eye.r - 2, eye.y + 6); x.quadraticCurveTo(eye.x, eye.y - eye.r * 1.1, eye.x + eye.r + 2, eye.y + 6); x.stroke();
 }
 // 貼貼：{ eyes: { smile, open, sleep }（貼貼圖三種眼睛）, w, left, top, reach }。站姿圖的笑眼在 birdFrames 的 smile。
@@ -740,7 +784,7 @@ export async function snuggleFrames(species, w, g) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
-    const k = w / st.width, need = SCREEN_LINE / k, dpr = Math.min(3, window.devicePixelRatio || 1), K = kindOf(species, g);
+    const k = w / st.width, need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1), K = kindOf(species, g);
     const thick = c => { thicken(c, (need - S.line) / 2, null, false); return c; };
     const bare = toCanvas(img); for (const e of SNUG_EYES) eraseDark(bare, e.box); thick(bare);   // 先擦掉眼睛、加粗線條，再畫眼睛（眼睛才不會跟著變粗）
     const eyes = { smile: shrink(thick(toCanvas(img)), w, dpr) };
