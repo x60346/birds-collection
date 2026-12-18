@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218b';
-import { REGION_ART } from './art-regions.js?v=20261218b';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218c';
+import { REGION_ART } from './art-regions.js?v=20261218c';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -250,6 +250,14 @@ export const KIND_RGB = {
     blue: { green: [104,150,222], flight: [70,100,180], stripe: [90,130,200], face: [118,120,214], crown: [90,92,180], belly: [70,72,170], collar: [190,214,240], flank: [190,214,240],
       yellow: [250,250,250], orange: [244,242,246] },   // 胸白、腹靛藍；背和翅膀的藍是推論
   },
+  // 塞內加爾：灰帽子（cap）、臉頰（cheek）、嘴、腳是黑色素；綠和肚子的黃是黃色素。虹膜（iris）每種都留黃色、不換
+  senegal: {
+    versteri: { green: [138,172,90], belly: [250,128,62] },                                                               // 亞種：肚子橘紅、背的綠深一點
+    blue: { green: [108,164,214], flight: [70,104,168], belly: [246,246,240] },                                         // 綠全變藍、肚子白，灰頭不變（只查到一隻，藍色深淺是推論）
+    dilute: { cap: [164,156,156], cheek: [224,218,216], beak: [176,168,166], green: [196,214,122], flight: [198,198,202], belly: [252,216,112], feet: [184,176,176] },   // 頭淺灰、飛羽銀灰
+    cinnamon: { cap: [132,118,110], cheek: [210,194,186], beak: [166,148,140], green: [166,178,110], flight: [150,136,104], feet: [176,158,152] },   // 頭帶暖褐、飛羽褐，肚子不變。
+      // 帽子的紅不能比綠多 18 以上：不然跟線條色太像，加粗線條時眼睛、帽子邊緣會被塗成線條色（一圈光暈）
+  },
 };
 // 疊加：拿底色的表（B，原色＝{}）改。小鸚的閃：臉色蓋滿頭頂、後頸，腰變身體色（原色的身體偏灰綠）；
 // 金太陽派特（程度強的樣子）：次級、初級飛羽和尾巴變黃到白、腳淡；疊在紅太陽上頭臉身體照紅太陽
@@ -263,7 +271,7 @@ const PIED_DEFAULT = { gcc: PIED_GCC, parrotlet: PIED_PL, lorikeet: PIED_LORI };
 // 原色也要換的地方（null＝這個花色照原圖）。12-17 使用者：白腹凱克寵物常見的黃腿型腳是暗灰；原圖的粉紅腳是綠腿、黃尾亞種才有
 const BASE_RGB = { caique: { feet: [118,112,120] } };
 // 閉眼時蓋眼睛用哪一區的顏色（小鸚沒有眼圈，用臉；其他用眼圈，眼圈每種花色都不變）
-const COVER = { love: 'face', parrotlet: 'face', bourke: 'ring', monk: 'bib', lorikeet: 'face' };   // 12-18 新鳥：眼睛在臉、眼周白、灰圍兜上
+const COVER = { love: 'face', parrotlet: 'face', bourke: 'ring', monk: 'bib', lorikeet: 'face', senegal: 'cap' };   // 12-18 新鳥：眼睛在臉、眼周白、灰圍兜、灰帽子上
 const kindKey = g => (g.kind || '') + (g.mods && g.mods.length ? '+' + g.mods.join('+') : '');
 const kindMemo = new Map();
 // 這隻鳥的換色表：底色表＋疊加。原色、不是這 7 種＝null（用原圖）

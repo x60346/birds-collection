@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261218b';
-import { makeStory } from './story.js?v=20261218b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261218b';
+import * as G from './core.js?v=20261218c';
+import { makeStory } from './story.js?v=20261218c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261218c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
