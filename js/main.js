@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261219e';
-import { makeStory } from './story.js?v=20261219e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219e';
+import * as G from './core.js?v=20261219f';
+import { makeStory } from './story.js?v=20261219f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -3180,13 +3180,16 @@ $('pinfo').addEventListener('click', e => {
   if (put) { const id = put.dataset.id || 'teacup', r = G.placeOnSlot(state, +put.dataset.put, id, now()); if (!r.ok) return toast(r.reason); save(); renderPlanet(); hideCard(); toast(G.alienCaught(state) ? '放好了！' : '放好了，點心的香味飄出去了⋯'); }
   if (take) { const r = G.clearSlot(state, +take.dataset.take, now()); if (!r.ok) return r.reason && toast(r.reason); save(); renderPlanet(); hideCard(); }
 });
+// 進過破大廳了沒（舊存檔：撿過東西、掃描過也算）
+const stEntered = () => !!(state.story.stIn || G.lobbyDone(state) || (state.lobby && Object.keys(state.lobby).length));
 $('station').onclick = async e => {
   e.stopPropagation();
-  const first = !G.lobbyDone(state) && !spotsSeen().station;
-  if (first && !(await spotTalk('station'))) return;   // 12-16 第一次點：先聊幾句再進去
-  // 12-17 使用者：第二次起點太空站，AI 先問要不要進去，讓玩家選（劇情帶著進去時不問）
-  if (!first && !storyBusy && !document.querySelector('.st-talk')) {
-    storyBusy = true; const go = await ST.ask('船長，要進去了嗎？', ['進去', '先不要']).finally(() => storyBusy = false);
+  // 12-19 使用者：第一次進去之前（自由探索），每次點都先問要不要進去（進去劇情就往前了）；進去過就不問
+  if (!stEntered()) {
+    lastSpotAt = Date.now();
+    if (storyBusy || document.querySelector('.st-talk')) return;   // 正在說話：不搶，也不跳過確認
+    if (!spotsSeen().station && !(await spotTalk('station'))) return;   // 12-16 第一次點：先聊幾句
+    storyBusy = true; const go = await ST.ask('船長，要進去了嗎？', ['進去', '先不要']).finally(() => { storyBusy = false; lastSpotAt = Date.now(); });
     if (go !== 0) return;
   }
   if (!G.lobbyDone(state)) { hideCard(); openLobby(); return; }   // 第 8 段：先進破大廳撿東西，撿完才掃描出修理清單
@@ -3216,6 +3219,7 @@ const lbHome = () => { $('lbScroll').scrollLeft = 155; lbEdges(); };   // 大廳
 async function openLobby() {
   $('lobby').classList.remove('zoom');   // 上次看窗戶看到一半就離開
   $('lobby').hidden = false; lbHome(); renderLobby();
+  if (!state.story.stIn) { state.story.stIn = 1; save(); }   // 進去過了：之後點太空站不再問
   if (state.lobby && Object.keys(state.lobby).length) return;
   lobbyTalking = true;
   await ST.talk([['me', '好暗……'], ['ai', '看地上這層灰……應該很久沒人來過了。'], ['ai', '有東西在發光，小心碎片喔。']]);
