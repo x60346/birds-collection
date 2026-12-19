@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261219c';
-import { makeStory } from './story.js?v=20261219c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219c';
+import * as G from './core.js?v=20261219d';
+import { makeStory } from './story.js?v=20261219d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1000,7 +1000,7 @@ function renderArrange() {
   for (const x of world.querySelectorAll('.arr-box, .arr-sel')) x.remove();
   $('arrTools').classList.remove('show');
   if (!arranging) return;
-  for (const p of ['wall', 'floor']) { const n = G.placedCount(state, p), el = $(p === 'wall' ? 'capW' : 'capF'); el.textContent = (p === 'wall' ? '牆上 ' : '地上 ') + n + '/' + G.ROOM_CAP[p]; el.classList.toggle('full', n >= G.ROOM_CAP[p]); }
+  { const n = G.placedCount(state), el = $('capN'); el.textContent = '家具 ' + n + '/' + G.ROOM_CAP; el.classList.toggle('full', n >= G.ROOM_CAP); }   // 12-19：牆上加地上共 10 件
   for (const d of $('furniture').children) d.onpointerdown = e => startMove(e, Number(d.dataset.uid));
   renderTray();
   const f = state.room.furniture.find(x => x.uid === selected); if (!f) return;
@@ -1015,10 +1015,10 @@ function renderTray() {
   const box = $('trayGrid'); box.innerHTML = '';
   const ids = Object.keys(ART).filter(id => G.spareFurniture(state, id) > 0);
   for (const id of ids) {
-    const place = G.FURNITURE[id].place, full = G.placedCount(state, place) >= G.ROOM_CAP[place];
+    const place = G.FURNITURE[id].place, full = G.placedCount(state) >= G.ROOM_CAP;
     const c = document.createElement('div'); c.className = 'tcard' + (full ? ' off' : '');
     c.innerHTML = `<span class="where w-${place}">${place === 'wall' ? '牆上' : '地上'}</span><span class="n">${G.spareFurniture(state, id)}</span><div class="pic">${thumbOf(id, 78, 58)}</div><b>${G.FURNITURE[id].name}</b>`;
-    c.onpointerdown = e => full ? toast((place === 'wall' ? '牆上' : '地上') + '已經放滿了') : startNew(e, id);
+    c.onpointerdown = e => full ? toast('放不下更多家具了') : startNew(e, id);
     box.append(c);
   }
   if (!ids.length) {
@@ -1079,7 +1079,7 @@ function dragEnd() {
     if (d.fresh) { const r = G.placeFurniture(state, d.f.id, now(), { x: d.f.x, y: d.f.y }); if (r.ok) selected = r.uid; else toast(r.reason); }
     else { G.moveFurniture(state, d.uid, { x: d.f.x, y: d.f.y, flip: d.f.flip }); rebuildBirds(); }
     save();
-  }                                                                                    // 紅色放手：不說原因，退回去
+  } else if (d.moved && d.bad) toast('這裡放不下');                                       // 紅色放手：退回去（12-19 使用者：提示「這裡放不下」）
   hideBirdsOn(null); renderFurniture();
 }
 addEventListener('pointermove', e => { if (adrag) dragMove(e); });
