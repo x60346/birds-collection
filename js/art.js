@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261218c';
-import { REGION_ART } from './art-regions.js?v=20261218c';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261219a';
+import { REGION_ART } from './art-regions.js?v=20261219a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -58,6 +58,9 @@ export const BIRD_ART = {
   lorikeet:  { src: 'art/35-lorikeet.webp',  line: 15, eye: { x: 379, y: 266, r: 30 }, foot: { x: 539 / 1536, y: 818 / 1024 }, headTop: 54,  scale: 1.21, faceRegion: 'face', face: [126,121,206] },
   // 塞內加爾（12-18 定稿 ai-art/36-senegal-gpt.png）：黃眼睛是虹膜圈。r＝瞳孔（張開照這個不加粗），cover＝黃圈外緣，閉眼時整圈用頭上的深灰蓋掉、閉眼線跟別隻一樣長
   senegal:   { src: 'art/36-senegal.webp',   line: 16, eye: { x: 606, y: 257, r: 27, cover: 41 }, foot: { x: 685 / 1536, y: 948 / 1024 }, headTop: 58,  scale: 1.12, faceRegion: 'face', face: [92,83,84] },
+  // 麥耶氏（12-19 GPT 一次定稿 ai-art/37-meyers-gpt.png，附白腹凱克畫）：眼睛跟塞內加爾一樣是虹膜圈（橘紅細圈）。r＝瞳孔，cover＝橘紅圈外緣，閉眼時整圈用頭上的灰蓋掉。
+  // 腳＝兩腳中間、腳底往上 8；scale：真實 21 cm、跟塞內加爾（23 cm）同一屬 → 頭到腳畫面上是塞內加爾的 0.93 倍。還沒有花色、睡覺、飛行圖
+  meyers:    { src: 'art/37-meyers.webp',    line: 18, eye: { x: 635, y: 276, r: 25, cover: 36 }, foot: { x: 710 / 1536, y: 922 / 1024 }, headTop: 98,  scale: 1.21, faceRegion: 'face', face: [147,128,125] },
 };
 // 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
 // foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
@@ -83,6 +86,12 @@ export const SLEEP_ART = {
   caique:   { src: 'art/21-caique-sleep.webp',   foot: { x: 551, y: 889 }, line: 15 },
   bhcaique: { src: 'art/21-bhcaique-sleep.webp', foot: { x: 551, y: 889 }, line: 15 },
   gcc:      { src: 'art/23-gcc-sleep.webp',      foot: { x: 433, y: 807 }, line: 15 },
+  // 12-19 新鳥 5 種（GPT 附站姿＋玄鳳睡覺圖畫，ai-art/3x-*-sleep-gpt.png）：foot＝看得到那隻腳的腳底往上 4（量過）
+  parrotlet: { src: 'art/30-parrotlet-sleep.webp', foot: { x: 555, y: 815 }, line: 16 },
+  bourke:    { src: 'art/33-bourke-sleep.webp',    foot: { x: 497, y: 807 }, line: 15 },
+  monk:      { src: 'art/34-monk-sleep.webp',      foot: { x: 460, y: 795 }, line: 16 },
+  lorikeet:  { src: 'art/35-lorikeet-sleep.webp',  foot: { x: 459, y: 802 }, line: 16 },
+  senegal:   { src: 'art/36-senegal-sleep.webp',   foot: { x: 568, y: 944 }, line: 18 },
 };
 // 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
 // box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
@@ -109,6 +118,12 @@ export const FLY_ART = {
   sun: { src: 'art/fly-sun.webp', line: 10, box: [-139, -287, 625, 524], eyes: [[276, 336], [1080, 336]], eyeScale: 1.72, eye: { x: 139, y: 287, r: 16 } },
   // 小太陽站姿的黑眼珠在白眼圈中心右邊 14px（BIRD_ART.eye 是白眼圈中心）；飛行圖黑眼珠在正中間 → 對齊站姿的黑眼珠（at）
   gcc: { src: 'art/fly-gcc.webp', line: 10, box: [-140, -276, 623, 515], eyes: [[289, 331], [1096, 333]], eyeScale: 1.39, eye: { x: 140, y: 276, r: 20 }, at: { x: 414, y: 224 } },
+  // 12-19 新鳥 5 種（GPT 附站姿畫，ai-art/fly-*-gpt.png）。box＝兩格不透明範圍（以眼睛為原點）外加 12；eyeScale 量法同上（吸蜜的站姿眼睛量到橘紅圈，只用另外兩個比例）
+  parrotlet: { src: 'art/fly-parrotlet.webp', line: 13, box: [-152, -242, 460, 439], eyes: [[341, 365], [1144, 365]], eyeScale: 1.23, eye: { x: 152, y: 242, r: 23 } },
+  bourke:    { src: 'art/fly-bourke.webp',    line: 13, box: [-128, -301, 586, 441], eyes: [[284, 373], [1060, 373]], eyeScale: 1.52, eye: { x: 128, y: 301, r: 17 } },
+  monk:      { src: 'art/fly-monk.webp',      line: 12, box: [-145, -293, 574, 454], eyes: [[283, 372], [1078, 372]], eyeScale: 1.6, eye: { x: 145, y: 293, r: 18 } },
+  lorikeet:  { src: 'art/fly-lorikeet.webp',  line: 12, box: [-141, -313, 582, 462], eyes: [[262, 376], [1075, 375]], eyeScale: 1.59, eye: { x: 141, y: 313, r: 13 } },
+  senegal:   { src: 'art/fly-senegal.webp',   line: 13, box: [-148, -301, 501, 486], eyes: [[278, 358], [1072, 358]], eyeScale: 1.69, eye: { x: 148, y: 301, r: 16 } },
 };
 // 原圖區域顏色（v5 量過）
 const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], cheek: [248,152,104] };
@@ -307,7 +322,7 @@ const cache = new Map();
 const imgCache = new Map();
 // 遊戲裡的圖是縮小的 WebP（1024 寬，容量小）；座標都照 GPT 原圖量（鳥 1536×1024、飛行 1774×887），
 // 讀進來先放大回原圖大小，換色、加粗線條、眼睛位置照舊算，最後再縮成畫面大小
-const ART_SIZE = src => /\/fly-/.test(src) ? [1774, 887] : [1536, 1024];
+const ART_SIZE = src => /\/fly-/.test(src) ? [1774, 887] : /-hang-b\./.test(src) ? [1024, 1536] : [1536, 1024];   // 倒掛新圖是直的
 const rawCache = new Map();
 function loadRaw(src) {
   if (!rawCache.has(src)) rawCache.set(src, new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('圖片讀不到：' + src)); i.src = src; }));
@@ -742,10 +757,9 @@ export const FRONT_ART = {
   // 換色共用 recolor；派特、珍珠範圍照這張重量（胸口灰在左下、翅膀在中間偏右）
   tiel: { src: 'art/24-tiel-45-v4c.webp', foot: { x: 543, y: 900 }, line: 16, scale: .85, eyes: [{ x: 337, y: 411, r: 12, rx: 10 }, { x: 484, y: 380, r: 26 }],
     pied: { x0: .17, x1: .37, y0: .51, y1: .8, r0: .035, r1: .07, wing: { x: .47, y: .61, rx: .15, ry: .1 } }, pearl: { x0: .4, x1: .68, y0: .5, y1: .75, step: .035 } },
-  // 金太陽 45 度（12-13 ChatGPT 第 1 張，ai-art/27，頭不歪）。量過跟站姿圖一樣大（眼睛 56 寬、冠到腳 818 對 813），不用縮。
-  // 眼睛＝白眼圈裡的黑眼珠；遠的那隻是扁的（rx）。歪頭照虎皮由程式轉（tilt）
-  sun: { src: 'art/27-sun-45.webp', foot: { x: 566, y: 861 }, line: 13, eyes: [{ x: 332, y: 270, r: 23, rx: 12 }, { x: 534, y: 251, r: 29 }],
-    tilt: { deg: 14, cx: 530, cy: 560, y0: 400, y1: 560 } },
+  // 金太陽 45 度歪頭（12-19 GPT 畫，ai-art/15-sun-45-gpt.png；舊的頭不歪、程式轉的 27-sun-45 不用了）。頭已經歪了，只有一個樣子。
+  // 量過跟站姿圖一樣大（黑眼珠半徑 27.5 對 28），不用縮。眼睛＝白眼圈裡的黑眼珠（遠的那隻在嘴左邊，整顆露出來）；腳＝兩腳中間、腳底往上 4
+  sun: { src: 'art/27-sun-45b.webp', foot: { x: 688, y: 941 }, line: 16, eyes: [{ x: 482, y: 347, r: 24 }, { x: 665, y: 240, r: 28 }] },
 };
 // 頭往旁邊歪：y0 以上整個轉 deg 度（以身體中心 cx、cy 轉），y0～y1 慢慢變 0
 function twistHead(src, t) {
@@ -792,9 +806,10 @@ export async function frontFrames(species, w, g) {
 // 倒掛圖（12-13：ChatGPT 畫小太陽倒掛，肚子朝前、腳在上抓桿、頭在下抬起看人，ai-art/29）。沒有倒掛圖的鳥照舊把站姿圖上下翻。
 // grip＝兩腳中間、看不見的橫桿下緣（原圖像素，量過）：對到站姿圖腳的位置，鞦韆把那點放在橫桿下緣。
 // 量過這張鳥畫得比站姿圖小（眼圈 68 對 87、身體 655 對 703）→ scale 放大。eyes＝近、遠兩隻（遠的扁），s＝蓋眼睛時取白眼圈顏色的點
+// 12-19 換成 GPT 新畫的側面倒掛（ai-art/16-gcc-hang-gpt.png，直的 1024×1536；舊的肚子朝前那張 29-gcc-hang 不用了）：一樣大（黑眼珠半徑 28 對 28），scale 1；只看得到一隻眼睛
 export const HANG_ART = {
-  gcc: { src: 'art/29-gcc-hang.webp', grip: { x: 778, y: 405 }, line: 11, scale: 1.25,
-    eyes: [{ x: 664, y: 818, r: 17, rx: 20, s: [664, 793] }, { x: 555, y: 876, r: 16, rx: 12, s: [548, 895] }] },
+  gcc: { src: 'art/29-gcc-hang-b.webp', grip: { x: 552, y: 600 }, line: 17, scale: 1,
+    eyes: [{ x: 393, y: 1250, r: 28, s: [393, 1214] }] },
 };
 // 倒掛：{ open, closed, left, top, w, origin }。origin＝grip 在圖上的位置（%），以腳為中心輕輕擺。放法跟睡覺圖一樣（grip 對齊站姿圖的腳）
 export async function hangFrames(species, w, colors) {

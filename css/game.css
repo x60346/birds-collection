@@ -623,6 +623,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   background: rgba(127,240,220,.14); box-shadow: inset 0 0 0 1px rgba(127,240,220,.6); color: #fff; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-shadow: inherit; }
 .id-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
 .id-chip.back { padding-left: 10px; }
+.id-chip[hidden] { display: none; }
 .id-chip.back img { display: none; }
 /* 目前任務：照主線進度自動算（curTask），做完的打勾變淡；「？」＝還不知道在哪 */
 .task { padding: 10px 12px 8px; border-radius: 8px; background: rgba(255,229,154,.1); box-shadow: inset 0 0 0 1.5px var(--butter); }
@@ -665,6 +666,73 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 損毀的資料（證件、航行紀錄）：跟字一樣高的馬賽克小方塊，--n＝幾個字寬；顏色跟著文字 */
 .mos { display: inline-block; width: calc(var(--n) * .6em); height: .75em; vertical-align: -.05em; opacity: .6;
   background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / .3em .3em, linear-gradient(90deg, currentColor 0 30%, transparent 30% 45%, currentColor 45% 80%, transparent 80%) 0 0 / 1.4em 100%; }
+/* 12-18 記憶（需求 C10）：夢 → 夢的照片（拍立得，還沒找到線索時模糊）→ 到太空船各處找閃光 → 照片變清楚、證件修好一格 */
+.id-chip.mem-chip { padding-left: 10px; }
+.id-chip.mem-chip.new::after { content: ''; width: 7px; height: 7px; margin-left: 2px; border-radius: 50%; background: var(--pink-d); box-shadow: 0 0 0 1.5px #fff; }
+.idcard dd.fixed { color: #fff; text-shadow: 0 0 8px var(--glow); }
+.fixing { animation: idFix 1.6s steps(1) 1, idGlow 1.6s ease-out 1.6s 1; }
+@keyframes idFix { 0%, 20%, 40%, 60% { opacity: .2; translate: 2px 0; } 10%, 30%, 50%, 70% { opacity: 1; translate: -2px 0; } 80%, 100% { opacity: 1; translate: 0; } }
+@keyframes idGlow { from { filter: drop-shadow(0 0 10px var(--glow)) brightness(1.4); } to { filter: none; } }
+.polaroid { --w: 120px; display: inline-flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .05); width: var(--w); padding: calc(var(--w) * .06) calc(var(--w) * .06) calc(var(--w) * .07);
+  background: #fbfaf6; border-radius: 3px; box-shadow: 0 2px 0 rgba(107,74,95,.18), 0 4px 10px rgba(47,46,87,.25); color: var(--sub); }
+.polaroid .pp { display: block; width: 100%; overflow: hidden; border-radius: 2px; background: #ddd3f7; }
+.polaroid .pp svg { display: block; width: 100%; height: auto; transition: filter 1.2s ease; }
+.polaroid.fog .pp svg { filter: blur(calc(var(--w) * .028)) saturate(.6) brightness(1.05); }
+.polaroid b { font: 800 calc(var(--w) * .075)/1 ui-monospace, monospace; letter-spacing: 1px; }
+.mem-card { padding: 12px; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); }
+.mem-card + .mem-card { margin-top: 10px; }
+.mem-card.done { box-shadow: inset 0 0 0 1px var(--glow), 0 0 12px rgba(127,240,220,.25); }
+.mem-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.mem-top b { font-size: 14px; }
+.mem-top small { font-size: 10px; font-weight: 800; color: var(--glow); letter-spacing: 1px; }
+.mem-photos { display: flex; justify-content: space-between; gap: 6px; }
+.mthumb { position: relative; flex: none; width: 82px; height: 74px; display: grid; place-items: center; border: 0; padding: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mthumb.none { border: 1.5px dashed rgba(127,240,220,.45); color: rgba(127,240,220,.6); font-size: 18px; font-weight: 800; cursor: default; }
+.mthumb.dream { align-content: center; gap: 4px; background: rgba(47,46,87,.55); box-shadow: inset 0 0 0 1px rgba(207,195,242,.5); }
+.mthumb.dream small { font-size: 10px; font-weight: 800; color: var(--lav); }
+.mthumb .ok { position: absolute; right: -2px; top: -4px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 800; background: var(--mint-d); color: #fff; box-shadow: 0 0 0 2px #fff; text-shadow: none; }
+.mem-lines { margin-top: 10px; display: grid; gap: 6px; }
+.mem-lines p { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.55; }
+.mem-lines p.gap { height: 12px; display: flex; align-items: center; }
+.mem-lines p.gap i { height: 8px; border-radius: 4px; background: repeating-linear-gradient(90deg, rgba(127,240,220,.35) 0 8px, rgba(127,240,220,.12) 8px 11px); }
+.mem-fix { margin-top: 10px; font-size: 12px; font-weight: 800; color: var(--glow); }
+/* 點一張照片放大看 */
+.mem-view { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: rgba(30,29,60,.72); animation: fade .25s; }
+.mv-card { width: 100%; max-width: 330px; max-height: 100%; overflow-y: auto; padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 18px; background: var(--plate); box-shadow: var(--candy); color: var(--ink); }
+.mv-moon { width: 120px; height: 90px; display: grid; place-items: center; border-radius: 6px; background: var(--space); }
+.mv-moon svg { width: 44px; height: 44px; }
+.mv-dream { align-self: stretch; padding: 10px 12px; border-radius: 10px; background: var(--lav-l); }
+.mv-dream p { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--sub); }
+.mv-line { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; }
+.mv-hint { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; color: var(--sub); }
+.mv-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.hush { font-style: normal; filter: blur(2.5px); opacity: .8; }
+/* 夢：暗暗的、有光暈慢慢飄，一句一句浮出來；醒來時整個變白淡掉 */
+.dream-veil { position: absolute; inset: 0; z-index: 70; overflow: hidden; border-radius: inherit; background: radial-gradient(circle at 50% 40%, #4a4580, #1e1d3c 75%); opacity: 0; transition: opacity 1.2s; cursor: pointer; }
+.dream-veil.in { opacity: 1; }
+.dream-veil.wake { background: #fff; transition: background 1s, opacity 1s .2s; opacity: 0; }
+.dv-glow { position: absolute; width: 220px; height: 220px; border-radius: 50%; filter: blur(40px); opacity: .45; animation: dvDrift 9s ease-in-out infinite alternate; }
+.dv-glow.g1 { left: -40px; top: 120px; background: var(--pink); }
+.dv-glow.g2 { right: -60px; top: 300px; background: var(--lav-d); animation-delay: -3s; }
+.dv-glow.g3 { left: 80px; bottom: 60px; background: var(--mint); animation-delay: -6s; }
+@keyframes dvDrift { to { translate: 40px -30px; scale: 1.2; } }
+.dv-when { position: absolute; left: 0; right: 0; top: 44%; margin: 0; text-align: center; font-size: 15px; font-weight: 800; letter-spacing: 3px; color: var(--lav); transition: opacity .8s; }
+.dv-when.out { opacity: 0; }
+.dv-lines { position: absolute; left: 34px; right: 34px; top: 30%; display: grid; gap: 18px; }
+.dv-lines p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.7; color: #fff; text-align: center; text-shadow: 0 0 12px rgba(207,195,242,.9); opacity: 0; filter: blur(6px); transition: opacity 1.4s, filter 1.4s; }
+.dv-lines p.in { opacity: 1; filter: none; }
+.dv-tap { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: rgba(207,195,242,.6); animation: blink 1.6s ease-in-out infinite; }
+/* 太空船上的線索：印好照片的地方冒一個小閃光（點的範圍比看到的大） */
+.mem-spot { position: absolute; z-index: 6; width: 40px; height: 40px; translate: -50% -50%; border: 0; padding: 0; background: none; cursor: pointer; }
+.mem-spot::before { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; text-shadow: 0 0 6px var(--pink-d), 0 0 14px var(--pink); animation: memSpot 1.8s ease-in-out infinite; }
+@keyframes memSpot { 0%, 100% { scale: .7; opacity: .55; } 50% { scale: 1.15; opacity: 1; } }
+/* 找到線索：放大看那個痕跡，之後換成照片變清楚 */
+.mem-find { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; padding-bottom: 170px; background: rgba(30,29,60,.6); opacity: 0; transition: opacity .3s; }
+.mem-find.in { opacity: 1; }
+.mf-card { width: 270px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--plate); box-shadow: var(--candy); color: var(--ink); }
+.mf-trace { display: block; border-radius: 10px; overflow: hidden; }
+.mf-trace svg { display: block; }
+.mf-line { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; }
 /* 12-16 航行紀錄：船上攝影機的錄影。12-17 改成按手錶側鍵打開：投影閃一下雜訊再換畫面 */
 .book-win.opening { animation: tabOpen .6s steps(6); }
 @keyframes tabOpen { 0%, 34%, 68% { translate: 3px 0; opacity: .3; } 17%, 51%, 85% { translate: -2px 1px; opacity: 1; } }
@@ -1255,6 +1323,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   box-shadow: inset -10px -8px 0 rgba(0,0,0,.12), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(127,240,220,.55); }
 .pl.jungle::after { content: ''; position: absolute; left: 56%; top: 30%; width: 14%; height: 9%; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,0) 70%); animation: steam 3s ease-in-out infinite; }
 @keyframes steam { 50% { transform: translateY(-20%) scale(1.25); opacity: .6; } }
+/* 12-19 潮汐星：藍色的海、粉紅沙灘；雪晶星：白雪、淡紫、一點冰藍 */
+.pl.tide { background:
+    radial-gradient(20% 12% at 32% 36%, #ffc9d4 60%, transparent 62%), radial-gradient(16% 10% at 64% 66%, #ffc9d4 60%, transparent 62%),
+    radial-gradient(circle at 35% 30%, #d4f1ff, #72c3ec 55%, #3f8fc6);
+  box-shadow: inset -10px -8px 0 rgba(0,0,0,.12), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(127,206,240,.55); }
+.pl.snow { background:
+    radial-gradient(22% 13% at 34% 34%, #ffffff 60%, transparent 62%), radial-gradient(14% 9% at 66% 62%, #bfe6ff 60%, transparent 62%),
+    radial-gradient(circle at 35% 30%, #ffffff, #d9d2f6 55%, #9f94d8);
+  box-shadow: inset -10px -8px 0 rgba(0,0,0,.1), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(200,186,255,.6); }
 .pl.unknown { background: radial-gradient(circle at 35% 30%, #6a6890, #3d3b63 70%); box-shadow: inset -6px -5px 0 rgba(0,0,0,.18), 0 0 0 2px rgba(255,255,255,.15); }
 /* 跳躍：星星拉成光線、畫面閃一下 */
 .vista .warp { position: absolute; inset: -40%; opacity: 0; z-index: 1; pointer-events: none;
@@ -1346,7 +1423,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pslot.off { display: none; }   /* 12-17：還不能放東西的空地不出現 */
 .pslot ellipse { fill: rgba(255,255,255,.45); stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; animation: slotpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
-/* 叢林星前景：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
+/* 12-19 三顆星球共用一個畫面：只顯示停靠的那顆（#planet data-pl）；修理太空站的小膠囊只在叢林星 */
+.pw { display: none; }
+#planet[data-pl="jungle"] .pw[data-w="jungle"], #planet[data-pl="tide"] .pw[data-w="tide"], #planet[data-pl="snow"] .pw[data-w="snow"] { display: inline; }
+#planet:not([data-pl="jungle"]) .pill-col { display: none; }
+/* 星球前景（叢林、潮汐、雪晶共用）：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
 .j-fg { pointer-events: none; }
 .j-fg image { transform-box: fill-box; }
 .fg-tree { transform-origin: 31% 100%; animation: fgSway 6s ease-in-out infinite; }

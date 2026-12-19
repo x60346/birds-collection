@@ -67,7 +67,8 @@ export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.
 
 // 家具：place＝掛牆上或放地上；spots＝可以同時停幾隻；outdoor＝可以放星球戶外；outSpots＝戶外只用前幾個位子（窩裡、浴盆裡在外面看起來怪，先不用）
 // price＝商店價錢（羽毛；數值規劃.md：家具 50～300，一天約賺 80～150）；沒有 price＝還沒有圖，商店顯示「準備中」
-const SMALL = ['小型', '中小型'];   // 這批家具大小以中小型（玄鳳）為準（家具規劃.md）
+const SMALL = ['小型', '中小型'];
+const BIG = ['中型', '大型', '超大型'];   // 12-19 星球家具開始分體型（星球提案-第二第三.md）：大鳥才能玩的位子；現在的鳥都還是小型、中小型，只會站著   // 這批家具大小以中小型（玄鳳）為準（家具規劃.md）
 export const FURNITURE = {
   perch:   { name: '浮空棚架', intro: '飄在牆上的小平台，不知道為什麼就是不會掉下來。', place: 'wall', spots: 2, price: 80 },
   swing:   { name: '甜甜圈鞦韆', intro: '看起來甜甜的，好想咬一口。晃呀晃，晃到頭暈也不想下來。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
@@ -77,6 +78,17 @@ export const FURNITURE = {
   ladder:  { name: '餅乾棒梯子', intro: '一節一節往上爬，爬到最上面就是勝利。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
   bath:    { name: '果凍浴盆', intro: 'Q 彈的果凍浴盆，洗完澡羽毛亮晶晶。', place: 'floor', outdoor: true, outSpots: 1, spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
   rack:    { name: '基因試管架', intro: '一排會發光的試管，投影小鳥最喜歡停在這裡。', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
+  // 12-19 小樣：潮汐星、雪晶星的家具（GPT 畫，出圖單-1218晚上.md 20～37）。from＝設計圖在哪顆星球找到（第一次降落就拿到，core.js arrive）
+  driftwood: { name: '漂流木爬架', intro: '海浪送來的大樹枝，粗的細的都有，爬上爬下玩一整天。', place: 'floor', spots: 3, price: 220, from: 'tide', rules: [null, null, { sizes: SMALL, only: true, play: '站細枝' }] },
+  netbridge: { name: '繩網吊橋', intro: '軟軟晃晃的繩網，踩著木板一格一格走過去。', place: 'wall', spots: 2, price: 180, from: 'tide' },
+  hammock:   { name: '貝殼吊床', intro: '粉紅貝殼裡鋪了軟墊，窩進去就不想出來。', place: 'wall', spots: 2, price: 140, from: 'tide', rules: [null, { sizes: SMALL, only: true, play: '窩進吊床' }] },
+  coconut:   { name: '椰子小屋', intro: '半顆椰子殼做的小屋，屋頂是大大的葉子。', place: 'floor', spots: 2, price: 200, from: 'tide', rules: [null, { sizes: BIG, play: '鑽進大洞口' }] },
+  seaball:   { name: '海草紙捲球', intro: '海草編的球塞滿紙捲，咬一咬、拉一拉，越拆越好玩。', place: 'wall', spots: 1, price: 90, from: 'tide' },
+  pinestand: { name: '雪松大爬架', intro: '頂端的大平台積著雪，每根樹枝都站得住。', place: 'floor', spots: 4, price: 240, from: 'snow' },
+  sled:      { name: '雪橇大鞦韆', intro: '紅色雪橇當座位的大圈鞦韆，還掛著一條暖暖的圍巾。', place: 'wall', spots: 1, price: 180, from: 'snow', rules: [{ sizes: BIG, play: '盪大鞦韆' }] },
+  chime:     { name: '冰條風鈴', intro: '一排透明的冰條，風一吹就叮叮響。', place: 'wall', spots: 2, price: 120, from: 'snow', rules: [{ sizes: SMALL, only: true, play: '站上橫桿' }, { sizes: SMALL, only: true, play: '站上橫桿' }] },
+  cabin:     { name: '暖爐小木屋', intro: '圓門裡看得到小暖爐，外面再冷都不怕。', place: 'floor', spots: 2, price: 220, from: 'snow', rules: [null, { sizes: BIG, play: '進屋取暖' }] },
+  pinebox:   { name: '松果覓食箱', intro: '木箱裡藏著松果和紙團，翻一翻總會找到好吃的。', place: 'floor', spots: 2, price: 150, from: 'snow' },
 };
 // 一開始送的家具（新存檔已經擺好）
 // 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
@@ -153,6 +165,9 @@ export const SPECIES = {
   // 12-18 塞內加爾（出圖單-新鳥6種.md 第 2 次定稿 ai-art/36-senegal-gpt.png；資料 style-mockups/夜間出圖-資料A.md 第 6 段＝WPT、維基百科、ADW）。
   // 月塵＋暖芽，三星；野外會去農田吃小米，喜歡的家具給點心盤（中小型也能玩）
   senegal: { name: '塞內加爾鸚鵡', region: '非洲', short: '塞內加爾', intro: '戴著深灰色的小帽子，配一雙亮黃色的眼睛。綠背心底下露出黃肚子，安安靜靜，很會自己玩。', wiki: { sci: 'Poicephalus senegalus', family: '鸚鵡科', home: '非洲西部（塞內加爾、甘比亞往東到奈及利亞、喀麥隆、查德）的疏林和莽原', life: '25～30 年（寵物）', food: '種子、果實、穀物、花', habit: '常常幾隻到十幾隻一起活動，在樹洞裡做窩。會飛到農田偷吃小米和玉米，讓農夫很頭痛。當寵物時比較安靜、不太大叫，一隻也能自己玩得很開心。公母長得幾乎一樣，母鳥胸口綠色的 V 字通常比較長。' }, len: '23 cm', g: '120–170 g', size: 1.2, sizeClass: '中小型', weight: 4, favFurniture: 'teacup', foodTags: ['穀物', '甜的'], hatch: 2 * HOUR },
+  // 12-19 麥耶氏（出圖單-新鳥6種.md 第 6 節；GPT 一次定稿 ai-art/37-meyers-gpt.png）：月塵＋冠羽，兩星；跟塞內加爾同一屬、小一點。
+  // 頭頂黃斑每隻大小不同；野外常成對或小群、在樹洞做窩；寵物安靜、會自己玩。喜歡的家具給餅乾爬梯（愛爬、愛翻找）
+  meyers: { name: '麥耶氏鸚鵡', region: '非洲', short: '麥耶氏', intro: '灰灰的頭上點了一塊黃，肩膀也有一條黃，肚子是藍綠色。安安靜靜的，很會自己找樂子。', wiki: { sci: 'Poicephalus meyeri', family: '鸚鵡科', home: '非洲中部到東南部（查德、蘇丹南部往南到安哥拉、波札那、辛巴威、莫三比克）的莽原和疏林', life: '20～30 年（寵物）', food: '種子、果實、堅果、花', habit: '常常成對或幾隻一起活動，在樹洞裡做窩。頭頂的黃色斑塊每隻大小都不一樣，有的幾乎沒有；肩膀和大腿也有黃色。當寵物時比較安靜、不太大叫，喜歡把玩具翻來翻去。公母長得一樣。' }, len: '21 cm', g: '100–135 g', size: 1.12, sizeClass: '中小型', weight: 4, favFurniture: 'ladder', foodTags: ['穀物', '堅硬'], hatch: HOUR },
 };
 
 // ---------- 實驗室（需求 H1～H5） ----------
@@ -172,9 +187,9 @@ export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
 // 12-18 使用者選的新組合：冠羽＋翠羽 → 太平洋（原本黃領）、蜜桃＋暖芽 → 彩虹吸蜜（原本黑頭凱克）；月塵＋翠羽 → 和尚、月塵＋蜜桃 → 秋草；月塵＋暖芽 → 塞內加爾（12-18 畫好搬進來）
 export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'parrotlet', 'green+warm': 'caique', 'peach+warm': 'lorikeet', 'warm+warm': 'sun', 'crest+warm': 'gcc',
-  'green+moon': 'monk', 'moon+peach': 'bourke', 'moon+warm': 'senegal' };
+  'green+moon': 'monk', 'moon+peach': 'bourke', 'moon+warm': 'senegal', 'crest+moon': 'meyers' };
 // 月塵的配方（需求 C5；12-18 戈芬換成麥耶氏：戈芬約 300 g 是中型）：配誰都不會失敗。還沒畫好的鳥先放這裡（孵不出來、基因不扣），畫好再搬進 RECIPES
-export const MOON_RECIPES = { 'crest+moon': '麥耶氏鸚鵡' };
+export const MOON_RECIPES = {};   // 12-19 麥耶氏畫好搬進 RECIPES，現在沒有還沒畫好的
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
 // ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、羽毛 ×2（12-17：分配制後不用喜歡的家具＋食物也會來）（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美'];
@@ -434,6 +449,7 @@ export function newSave(now, seed = Date.now()) {
     favFound: {},         // 12-16 使用者：放到喜歡的家具、冒過愛心的品種 { 品種: 1 }（之後選位子卡片有愛心、圖鑑「喜歡」的家具解開）
     study: { cur: null, known: {}, tried: {} },   // 12-17 研究室：cur＝正在研究 { id, until }；known＝每件家具亮起來的材料；tried＝失敗過的組合（羽毛只給一次）
     research: {},         // 圖鑑研究資料：每種鳥孵過幾隻 { 品種: 數量 }（12-14：孵越多，圖鑑的黑塊解開越多，RESEARCH_FULL 隻全開）
+    mem: newMem(),        // 12-18 記憶（夢、夢的照片、找到的線索），見下面 MEMORIES
   };
 }
 
@@ -442,6 +458,9 @@ export function newSave(now, seed = Date.now()) {
 export const PLANETS = {
   // wiped＝航線上本來有記錄、被主角破壞了（名字、介紹顯示亂碼，太空站通電、資料庫恢復後才讀得到）；沒有 wiped＝真的沒來過（圖鑑、星圖用黑影＋UNKNOWN）
   jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果', seed: 'millet' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
+  // 12-19 小樣：第二、第三顆（星球提案-第二第三.md）。after＝太空站通電後才有座標（不打斷叢林星的劇情）；hint＝名字還是亂碼時讀得到的一點點資料
+  tide: { wiped: true, after: 'station', name: '潮汐星', intro: '天上掛著兩個月亮的海邊星球，退潮時露出粉紅色的沙灘。', hint: '資料毀損。讀得到的只有：海、兩個月亮。', fly: 2 * 60 * 1000, earthLike: true },
+  snow: { wiped: true, after: 'station', name: '雪晶星', intro: '軟綿綿的雪地上長著藍色冰晶，夜空裡極光慢慢流動。', hint: '資料毀損。讀得到的只有：很冷、會發光的天空。', fly: 3 * 60 * 1000 },
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -450,11 +469,23 @@ export const PLANET_DEX = {
     facts: [['位置', '黃色恆星的第三顆行星'], ['衛星', '1 顆'], ['一天', '24 小時'], ['一年', '365 天'], ['表面', '大約七成是海洋'], ['氣溫', '平均 15°C'], ['空氣', '氮 78%、氧 21%'], ['鸚鵡', '澳洲、非洲、南美洲都有'], ['現況', null]] },
   jungle: { name: '叢林星', intro: PLANETS.jungle.intro,
     facts: [['氣溫', '26°C 左右'], ['環境', '空氣、重力都跟泰拉星差不多'], ['特產', PLANETS.jungle.goods], ['基因', GENES[PLANETS.jungle.gene].name], ['建築', '一座廢棄太空站']] },
+  tide: { name: '潮汐星', intro: PLANETS.tide.intro,
+    facts: [['衛星', '2 顆'], ['氣溫', '22°C 左右'], ['環境', '大片的海，每天退潮兩次'], ['特產', '還沒找到'], ['建築', '海上一座熄了燈的燈塔']] },
+  snow: { name: '雪晶星', intro: PLANETS.snow.intro,
+    facts: [['氣溫', '-8°C 左右'], ['環境', '終年下雪，夜空有極光'], ['特產', '還沒找到'], ['建築', '一間被雪埋了一半的小木屋']] },
 };
-export const PLANET_DEX_UNKNOWN = 2;
+export const PLANET_DEX_UNKNOWN = 1;
 // 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
+export const planetReady = (s, id) => !!PLANETS[id] && (!PLANETS[id].after || isOpen(s, PLANETS[id].after));
+export const planetBlueprints = id => Object.keys(FURNITURE).filter(k => FURNITURE[k].from === id);
+// 降落：記下來過；第一次到潮汐星、雪晶星拿到那顆星球的家具設計圖（回傳這次新拿到的）
+export function arrive(s, id) {
+  (s.story.landed || (s.story.landed = {}))[id] = 1;
+  const got = planetBlueprints(id).filter(k => !s.blueprints[k]); for (const k of got) s.blueprints[k] = 1;
+  return got;
+}
 export function startFlight(s, id, now) {
-  if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };
+  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標' };
   if (s.travel) return { ok: false, reason: '正在航行' };
   callBirdsIn(s, now);
   s.docked = null; s.travel = { to: id, startAt: now, arriveAt: now + PLANETS[id].fly };
@@ -463,11 +494,11 @@ export function startFlight(s, id, now) {
 // 到了就停靠；回傳 true＝這次剛到
 export function landCheck(s, now) {
   if (!s.travel || now < s.travel.arriveAt) return false;
-  s.docked = s.travel.to; s.travel = null; return true;
+  s.docked = s.travel.to; s.travel = null; arrive(s, s.docked); return true;
 }
 export function dockAt(s, id) {
-  if (!PLANETS[id]) return { ok: false, reason: '還沒有這顆星球的座標' };
-  s.docked = id;
+  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標' };
+  s.docked = id; arrive(s, id);
   return { ok: true };
 }
 
@@ -747,6 +778,7 @@ export function deserialize(text) {
   if (!s.seeds || typeof s.seeds !== 'object') s.seeds = { millet: +s.seeds || 0 };   // 12-17 種子改成分種類（舊存檔大廳撿的 3 顆＝小米種子）
   if (s.open && s.open.food && s.story) giftMillet(s);   // 12-17 小米穗不能買了：食物已經開放的舊存檔補送
   if (!s.study) s.study = { cur: null, known: {}, tried: {} };   // 12-17 研究室
+  if (!s.mem) s.mem = newMem();   // 12-18 記憶
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
@@ -1312,14 +1344,15 @@ const PC_HABIT = {
   monk: ['牠把我們給的紙條一根一根叼走，在角落蓋了一個小窩。', '牠很會說話，每天早上都在喊我們的名字。'],
   lorikeet: ['牠吃東西的時候嘰嘰喳喳講個不停，好像在說好好吃。', '我們給牠一朵花，牠用舌頭把花蜜舔得乾乾淨淨。'],
   senegal: ['牠一隻也玩得很開心，抓著小玩具翻來翻去。', '我們剝了一根小米穗，牠馬上跑過來，一顆一顆啄乾淨。'],
+  meyers: ['我們把種子藏在紙盒裡，牠一顆一顆翻出來，玩了一整個下午。', '牠安安靜靜地站在肩膀上，偶爾小小聲地吹一下口哨。'],
 };
 // 照片拍的是什麼（main.js pcScene 畫）。front、sleep、surf、hang、snug 要有那個姿勢的圖（art.js FRONT_ART、SLEEP_ART…，測試會對）
 export const PC_SCENES = {
   furn: { w: 3, text: '' },   // 在最喜歡的家具上（字照家具寫，PC_FURN_SCENE）
   peek: { w: 2, text: '湊過來看相機' },
-  fly: { w: 2, text: '在家裡飛來飛去', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'sun', 'gcc'] },   // 12-18 新鳥還沒有飛行圖
+  fly: { w: 2, text: '在家裡飛來飛去', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'sun', 'gcc', 'parrotlet', 'bourke', 'monk', 'lorikeet', 'senegal'] },   // 12-19 新鳥 5 種有飛行圖了（麥耶氏還沒有）
   view: { w: 2, text: '看窗外的星球' },
-  sleep: { w: 2, text: '睡午覺', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'gcc'] },
+  sleep: { w: 2, text: '睡午覺', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'gcc', 'parrotlet', 'bourke', 'monk', 'lorikeet', 'senegal'] },
   front: { w: 2, text: '盯著鏡頭看', species: ['budgie', 'tiel', 'sun'] },
   surf: { w: 3, text: '在地上衝浪', species: ['caique', 'bhcaique'] },
   hang: { w: 3, text: '倒掛著玩', species: ['gcc'] },
@@ -1354,3 +1387,54 @@ export function postcardOf(d) {
   const fill = x => x.replace(/\{([^}]+)\}/g, (_, k) => v[k]);
   return { station, tone, style, scene, fav, lines: T.lines.map(fill), sign: station.name + '　' + fill(T.sign) };
 }
+
+// ---------- 12-18 記憶（需求 C10「記憶碎片」）----------
+// 使用者 12-18 定：不是實體碎片（主角當年是直接刪掉資料，留下實體萬一被拼回去就沒意義了）。
+// 失憶＝主角自己封閉記憶＋冷凍太久的後遺症；主角想知道自己是誰，會慢慢自己想起來。
+// 流程：做夢 → 夢境列印機（3D 列印機加裝；手錶記睡覺的腦波）印出很模糊的「夢的照片」，看得出是太空船的某個地方
+// → 到那裡找到以前留下的生活痕跡（貼紙、刻痕、手寫字、舊照片；不是研究資料，所以當年沒刪）→ 照片變清楚、回憶補上一句
+// → 一段回憶的照片都找到 → 證件修好一格。數量固定、不能刷。
+// 什麼時候做夢：之後的星球（既視感、歌、味道、主線事件），還沒做；小樣用 ?debug&dream=launch1 測。AI 怎麼想起來：之後再定（使用者）。
+// fix＝證件修好哪一格（ID_FIX）；dreams＝這段回憶的夢，place＝照片裡是太空船的哪裡（room 房間、lab 實驗室、shop 設計室、bridge 控制台）
+export const MEMORIES = [
+  { id: 'launch', title: '出發那天', fix: 'team', dreams: [{ id: 'launch1', place: 'bridge' }, { id: 'launch2', place: 'lab' }, { id: 'launch3', place: 'room' }] },
+  { id: 'smile', title: '看鏡頭', fix: 'face', dreams: [{ id: 'smile1', place: 'shop' }, { id: 'smile2', place: 'room' }, { id: 'smile3', place: 'lab' }] },
+];
+export const ID_FIX = { team: '所屬', face: '證件照', cryo: '冷凍時間' };   // 名字：主角沒有名字（只用「你」），不修
+export const DREAMS = Object.fromEntries(MEMORIES.flatMap(m => m.dreams.map(d => [d.id, { ...d, mem: m.id }])));
+export function newMem() { return { dreams: {}, printed: {}, found: {}, queue: [] }; }   // dreams／printed／found＝{ 夢 id: 時間 }；queue＝還沒播的夢
+const memOf = s => s.mem || (s.mem = newMem());
+export const memById = id => MEMORIES.find(m => m.id === id);
+// 做了一個夢（之後的星球事件呼叫）：同一個夢只會做一次；回到房間時播
+export function addDream(s, id, now) {
+  if (!DREAMS[id]) return { ok: false, reason: '沒有這個夢' };
+  const m = memOf(s);
+  if (m.dreams[id]) return { ok: false, reason: '已經夢過了' };
+  m.dreams[id] = now; m.queue.push(id);
+  return { ok: true };
+}
+export const nextDream = s => (s.mem && s.mem.queue[0]) || null;
+export function dreamPlayed(s, id) { const m = memOf(s); m.queue = m.queue.filter(x => x !== id); }
+export function printDream(s, id, now) {
+  const m = memOf(s);
+  if (!s.open.dreamPrint) return { ok: false, reason: '還沒有夢境列印機' };
+  if (!m.dreams[id]) return { ok: false, reason: '還沒夢到' };
+  if (m.printed[id]) return { ok: false, reason: '已經印過了' };
+  m.printed[id] = now;
+  return { ok: true };
+}
+// 一張夢的照片：none＝還沒夢到、dream＝夢到了還沒印、photo＝印好了（模糊）還沒找到、found＝找到了（清楚）
+export function dreamState(s, id) { const m = memOf(s); return m.found[id] ? 'found' : m.printed[id] ? 'photo' : m.dreams[id] ? 'dream' : 'none'; }
+// 在太空船某個地方找到線索：要先印出照片才找得到；一段回憶全部找到＝done，fix＝證件修好哪一格
+export function findTrace(s, id, now) {
+  const m = memOf(s);
+  if (dreamState(s, id) !== 'photo') return { ok: false, reason: '先把夢印出來' };
+  m.found[id] = now;
+  const mem = memById(DREAMS[id].mem), done = memDone(s, mem.id);
+  return { ok: true, done, fix: done ? mem.fix : null };
+}
+export const memDone = (s, mid) => memById(mid).dreams.every(d => s.mem && s.mem.found[d.id]);
+export const memStarted = s => MEMORIES.filter(m => m.dreams.some(d => s.mem && s.mem.dreams[d.id]));
+export const idFixed = s => new Set(MEMORIES.filter(m => memDone(s, m.id)).map(m => m.fix));
+// 這個地方有沒有等著找的線索（印好了、還沒找到）
+export const tracesAt = (s, place) => Object.values(DREAMS).filter(d => d.place === place && dreamState(s, d.id) === 'photo').map(d => d.id);
