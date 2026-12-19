@@ -8,6 +8,7 @@
     --mint: #8fdccb; --mint-d: #5fc1ad; --mint-dd: #45a693; --mint-l: #dcf6ef; --glow: #7ff0dc;
     --lav: #cfc3f2; --lav-d: #a99ae0; --lav-l: #efeafd;
     --butter: #ffe59a; --butter-d: #f4c562;
+    --warm-l: #ffe6cc; --warm: #f2b27a; --warm-d: #a0582a;   /* 12-19 不怕冷（叢林果） */
     --plate: linear-gradient(#ffffff, #f5f1ff);
     /* 「糖果」層次：外框色 → 白內線 → 下方陰影 */
     --candy: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(169,154,224,.25), 0 3px 0 var(--lav-d), 0 8px 16px rgba(59,58,107,.18);
@@ -215,6 +216,7 @@
   .tags { display: flex; gap: 6px; justify-content: center; margin: 10px 0 16px; flex-wrap: wrap; }
   .tag { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 10px; background: var(--mint-l); color: var(--mint-dd); box-shadow: inset 0 0 0 1px var(--mint); }
   .tag.rare { background: #fff4cf; color: #b07a1c; box-shadow: inset 0 0 0 1px var(--butter-d); }
+  .tag.warm { background: var(--warm-l); color: var(--warm-d); box-shadow: inset 0 0 0 1px var(--warm); }   /* 12-19 叢林果孵的：不怕冷 */
   .btn { border: 0; font-weight: 800; font-size: 17px; letter-spacing: 1px; color: #fff; height: 50px; padding: 0 36px; border-radius: 25px;
     background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(210,117,144,.5), 0 4px 0 var(--pink-dd); text-shadow: 0 1px 0 var(--pink-dd); }
   .btn:active { transform: translateY(2px); }
@@ -732,6 +734,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .mf-card { width: 270px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--plate); box-shadow: var(--candy); color: var(--ink); }
 .mf-trace { display: block; border-radius: 10px; overflow: hidden; }
 .mf-trace svg { display: block; }
+.mf-trace img { display: block; width: 240px; height: 160px; }
+.mf-wipe { position: relative; }   /* 12-19 雪晶星小木屋的窗：上面蓋一層雪，用手指擦掉 */
+.mf-wipe canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }   /* 12-19 燈塔的記號（GPT 畫的照片，3:2） */
 .mf-line { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; }
 /* 12-16 航行紀錄：船上攝影機的錄影。12-17 改成按手錶側鍵打開：投影閃一下雜訊再換畫面 */
 .book-win.opening { animation: tabOpen .6s steps(6); }
@@ -774,15 +779,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes ping { 50% { box-shadow: var(--candy), 0 0 0 6px rgba(127,240,220,.45); } }
 /* ---- 12-16 星球自由探索：透明感應區；沒點過的地方淡淡閃一顆星 ---- */
 .spot { fill: transparent; cursor: pointer; }
-#spotTw { pointer-events: none; }
+.spot-tw { pointer-events: none; }
 .j-ship[hidden] { display: none; }
 .j-ship { transform-box: fill-box; animation: shipBob 5s ease-in-out infinite; }   /* 停在空中，慢慢上下浮 */
 @keyframes shipBob { 50% { transform: translateY(-3px); } }
 /* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
 .holo-bird.p-ai { left: 236px; top: 462px; transform: scale(.6); transform-origin: 50% 100%; }
-#spotTw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
+.spot-tw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
 @keyframes spotTw { 0%, 100% { opacity: .55; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
-#spotTw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
+.spot-tw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
 @keyframes twRing { 0% { opacity: .9; transform: scale(.4); } 70%, 100% { opacity: 0; transform: scale(2.4); } }
 /* 等湯圓芽：草叢沙沙動一下（用 rotate，不搶原本的搖擺） */
 .fg-leaves.rustle { animation: fgSway 4.6s ease-in-out -1s infinite, rustle .16s ease-in-out 6; }
@@ -799,6 +804,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes flick { 0% { filter: brightness(.4); } 50% { filter: none; } 70% { filter: brightness(.7); } }
 .crew-info b { font-size: 17px; letter-spacing: 1px; }
 .crew-info .facts { font-size: 12px; font-weight: 700; color: #e4fbf6; }
+.crew-info .cw-warm { margin-left: 6px; padding: 2px 7px; border-radius: 8px; background: var(--warm-l); color: var(--warm-d); font-style: normal; }   /* 12-19 叢林果孵的：不怕冷（跟孵化卡片的 .tag.warm 同色） */
 .crew-info .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 2px; }
 .crew-info .chips i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--glow); }
 .crew-info .send { margin-top: 6px; border: 0; border-radius: 14px; padding: 7px 22px; font-size: 14px; font-weight: 800; color: var(--navy); background: #fff; box-shadow: 0 3px 0 var(--lav-d); text-shadow: none; }
@@ -1427,6 +1433,20 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pw { display: none; }
 #planet[data-pl="jungle"] .pw[data-w="jungle"], #planet[data-pl="tide"] .pw[data-w="tide"], #planet[data-pl="snow"] .pw[data-w="snow"] { display: inline; }
 #planet:not([data-pl="jungle"]) .pill-col { display: none; }
+/* 12-19 潮汐星的燈塔：點亮後（#planet.t-lit）燈室發光、光束左右掃（橫向縮放看起來像在轉）；郵差平常不出現，降落時由 main.js 播動畫 */
+.t-lamp { display: none; pointer-events: none; }
+#planet.t-lit .t-lamp { display: inline; }
+.t-lamp circle { transform-box: fill-box; transform-origin: center; animation: lampPulse 2.6s ease-in-out infinite; }
+@keyframes lampPulse { 50% { opacity: .75; transform: scale(.9); } }
+.t-beam { transform-box: view-box; transform-origin: 213px 147px; animation: beamSweep 5s linear infinite; }
+@keyframes beamSweep { 0% { transform: scaleX(1); opacity: .9; } 25% { transform: scaleX(.05); opacity: .3; } 50% { transform: scaleX(-1); opacity: .9; } 75% { transform: scaleX(.05); opacity: .3; } 100% { transform: scaleX(1); opacity: .9; } }
+.t-post { visibility: hidden; pointer-events: none; }
+.t-post.fly { visibility: visible; }
+/* 12-19 雪晶星：冰洞的雪球（遇到之後坐在洞口）、哼歌的音符 */
+.s-ball { visibility: hidden; pointer-events: none; transform: translate(186px, 326px); }
+.s-ball.on { visibility: visible; }
+.s-note { font: 700 20px/1 sans-serif; fill: #7d8fd0; pointer-events: none; animation: sNote 1.6s ease-out forwards; }
+@keyframes sNote { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -36px); } }
 /* 星球前景（叢林、潮汐、雪晶共用）：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
 .j-fg { pointer-events: none; }
 .j-fg image { transform-box: fill-box; }
@@ -1536,6 +1556,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-talk { position: absolute; left: 14px; right: 14px; bottom: 122px; min-height: 66px; padding: 14px 40px 14px 16px; border-radius: 20px; display: flex; align-items: center; gap: 12px;
   background: rgba(40,38,86,.92); color: #fff; box-shadow: 0 0 0 2px var(--glow), 0 0 18px rgba(127,240,220,.45); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
 .st-talk.in { opacity: 1; transform: none; }
+.st-talk.muse { transition-duration: 1.2s; }   /* 12-19 AI 若有所思：慢慢浮出來、頭轉開往下看 */
+.st-talk.muse .ava { transform: scaleX(-1) rotate(14deg); opacity: .7; }
+.st-talk.muse p { font-weight: 500; letter-spacing: .3em; opacity: .8; }
 .st-talk p { margin: 0; font-size: 16px; line-height: 1.55; font-weight: 700; }
 .st-talk.me { justify-content: center; text-align: center; background: rgba(255,255,255,.9); color: var(--ink-soft); box-shadow: 0 4px 14px rgba(20,18,50,.25); }   /* 主角的心裡話：淡色 */
 .st-talk.me p { font-weight: 500; font-size: 15px; }

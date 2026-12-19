@@ -26,12 +26,16 @@ export const FOODS = {
   seed:   { name: '滋養丸', lasts: 6 * HOUR, price: 0, tags: [] },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
   millet: { name: '小米穗', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['穀物'] },   // 12-17 使用者：不能買，只能種（教學送 3 根）；放一根用一根
   jungle: { name: '叢林果', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['甜的'] },   // 星球特產（果實＝食物的一種）：放一顆用掉一顆
+  carrot: { name: '胡蘿蔔', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['蔬菜'] },   // 12-19 小樣：雪晶星小木屋的種子罐（第二種作物），只能種
 };
-export const ROOM_FOODS = ['seed', 'millet', 'jungle'];
+export const ROOM_FOODS = ['seed', 'millet', 'jungle', 'carrot'];
+// 選食物的清單只列拿過的（滋養丸用不完；作物有種子也算）：之後食物很多種，沒拿過的不要整排灰掉
+export const foodsHave = (s, list) => list.filter(k => k === 'seed' || k in s.goods || Object.keys(SEEDS).some(id => SEEDS[id].crop === k && id in s.seeds));
 // ---------- 12-17 種植（使用者）：實驗室「種植」模式。種子另外拿（戶外的鳥、太空站的鳥偶爾帶回），種一顆少一顆；收成只給作物 ----------
 // 之後種子會有很多種：每種寫「長出什麼、幾個、多久」就好。作物存在 s.goods（跟叢林果一樣，放一個用一個）
 export const SEEDS = {
   millet: { name: '小米種子', crop: 'millet', n: 3, time: 6 * HOUR },   // 12-17 使用者：一顆收 3 根、6 小時
+  carrot: { name: '胡蘿蔔種子', crop: 'carrot', n: 2, time: 8 * HOUR },   // 12-19 小樣：雪晶星小木屋（數字先抓）
 };
 export const PLOTS_START = 1;            // 12-17 使用者：一開始 1 格，之後擴充
 export const SEED_FROM = { out: 1 / 5, station: 1 / 10 };   // 戶外每帶回 5 個果實多 1 顆種子；太空站每掉 10 根羽毛撿到 1 顆（數字先抓，試玩再調）
@@ -49,6 +53,8 @@ export function plotState(s, i, now) {
   const S = SEEDS[p.id], left = p.at + S.time - now;
   return left > 0 ? { st: 'grow', id: p.id, p: 1 - left / S.time, left } : { st: 'ready', id: p.id, p: 1, left: 0 };
 }
+// 12-19 研究在第一次拿到叢林果後才開（叢林星不要一次開太多）
+export function gotGoods(s) { if (s.story) s.story.gotGoods = 1; }
 export function plantSeed(s, i, id, now) {
   const g = gardenOf(s);
   if (i < 0 || i >= g.plots.length) return { ok: false, reason: '沒有這一格' };
@@ -61,6 +67,7 @@ export function harvest(s, i, now) {
   const st = plotState(s, i, now);
   if (st.st !== 'ready') return { ok: false, reason: st.st === 'empty' ? '這一格還沒種' : '還沒長好' };
   const S = SEEDS[st.id]; s.goods[S.crop] = (s.goods[S.crop] || 0) + S.n; gardenOf(s).plots[i] = null;
+  if (s.story) s.story.harvested = 1;   // 12-19 第一次收成 → 太空站的觀測紀錄劇情
   return { ok: true, crop: S.crop, n: S.n };
 }
 export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.some(x => SPECIES[species].foodTags.includes(x));
@@ -109,7 +116,7 @@ export const START_FURNITURE = { perch: 1, cupcake: 1, rack: 1 };   // 舊存檔
 export const RESEARCH_FULL = 3;
 export const researchOf = (s, id) => Math.min(RESEARCH_FULL, (s.research && s.research[id]) || 0);
 export const STORY_STEPS = ['cryo', 'meet', 'lonely', 'lab', 'egg', 'palms', 'print', 'place', 'seat', 'visit', 'second', 'dex', 'quake', 'free'];   // second＝放好家具後孵第 2 隻（12-14）；dex＝圖鑑、quake＝亂流（12-17 補：原本漏寫，這兩步時選位子、長按帶鳥都沒反應）
-export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor', 'study'];   // study＝實驗室的研究（12-17：叫醒小管家後）   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
+export const OPEN_KEYS = ['lab', 'dex', 'shop', 'bridge', 'feathers', 'edit', 'food', 'light', 'look', 'roster', 'out', 'cabin', 'outdoor', 'study', 'plant', 'obs', 'post', 'obs2', 'obs3'];   // obs3＝雪晶星小木屋的觀測紀錄   // 12-19 plant＝種植（研究完第一張設計圖，小管家送生長艙）、obs＝太空站的觀測紀錄可以研究了、post＝見過宇宙郵差（送走、明信片）、obs2＝燈塔的觀測紀錄可以研究了（第一次收成後）   // study＝實驗室的研究（12-17：叫醒小管家後）   // outdoor＝星球戶外什麼家具都能擺、船上的鳥會出來玩（12-15）   // cabin＝艙房擴建（先不開）
 // 12-16 使用者：教學期間鳥太少 → 培育機裡剩下的「高濃度培養液」：從第二顆蛋開始算 1 小時（離線也照算），這段時間開始孵的蛋 ÷5
 // （泰拉星的鳥 1～3 分、暖芽的鳥 6 分，金太陽 24 分）。畫面上是培育機頂端的 6 格黃燈，10 分鐘暗一格
 export const BOOST_TIME = HOUR, BOOST_DIV = 5, BOOST_LIGHTS = 6;
@@ -119,6 +126,8 @@ export const storyAt = (s, step) => STORY_STEPS.indexOf(s.story.step) >= STORY_S
 export const isOpen = (s, k) => !!s.open[k];
 // 太空站開門（第 10 段）：一定要同時記下開始算的時間，不然 simulateStation 會把經過的時間丟掉
 export function openStation(s, now) { s.open.station = 1; s.station.lastAt = now; }
+// 研究開放（12-19）：種植另外開，先記成「還沒開」，讀檔時才不會被當成舊存檔補開
+export function openStudy(s) { s.open.study = 1; if (!s.open.plant) s.open.plant = 0; }
 export const hasBlueprint = (s, id) => !!s.blueprints[id];
 // 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 400、800、1,200（12-15 分配制）
 export const CABIN_STEP = 4, CABIN_MAX = 24;
@@ -458,9 +467,9 @@ export function newSave(now, seed = Date.now()) {
 export const PLANETS = {
   // wiped＝航線上本來有記錄、被主角破壞了（名字、介紹顯示亂碼，太空站通電、資料庫恢復後才讀得到）；沒有 wiped＝真的沒來過（圖鑑、星圖用黑影＋UNKNOWN）
   jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果', seed: 'millet' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
-  // 12-19 小樣：第二、第三顆（星球提案-第二第三.md）。after＝太空站通電後才有座標（不打斷叢林星的劇情）；hint＝名字還是亂碼時讀得到的一點點資料
-  tide: { wiped: true, after: 'station', name: '潮汐星', intro: '天上掛著兩個月亮的海邊星球，退潮時露出粉紅色的沙灘。', hint: '資料毀損。讀得到的只有：海、兩個月亮。', fly: 2 * 60 * 1000, earthLike: true },
-  snow: { wiped: true, after: 'station', name: '雪晶星', intro: '軟綿綿的雪地上長著藍色冰晶，夜空裡極光慢慢流動。', hint: '資料毀損。讀得到的只有：很冷、會發光的天空。', fly: 3 * 60 * 1000 },
+  // 12-19 小樣：第二、第三顆（星球提案-第二第三.md）。coord＝要先拿到座標（前一顆星球的觀測紀錄，doc/劇本/星球劇情與開放提案.md）；hint＝名字還是亂碼時讀得到的一點點資料
+  tide: { wiped: true, coord: true, name: '潮汐星', intro: '天上掛著兩個月亮的海邊星球，退潮時露出粉紅色的沙灘。', hint: '資料毀損。讀得到的只有：海、兩個月亮。', fly: 2 * 60 * 1000, earthLike: true, goods: '海玻璃' },   // 12-19 海玻璃：先由潮池的發光水母給（戶外還沒做）
+  snow: { wiped: true, coord: true, name: '雪晶星', intro: '軟綿綿的雪地上長著藍色冰晶，夜空裡極光慢慢流動。', hint: '資料毀損。讀得到的只有：很冷、會發光的天空。', fly: 3 * 60 * 1000, goods: '冰晶果' },   // 12-19 冰晶果：先由冰洞的雪球給（戶外還沒做）
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -476,7 +485,10 @@ export const PLANET_DEX = {
 };
 export const PLANET_DEX_UNKNOWN = 1;
 // 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
-export const planetReady = (s, id) => !!PLANETS[id] && (!PLANETS[id].after || isOpen(s, PLANETS[id].after));
+const storyOf = (s, k) => s.story ? (s.story[k] || (s.story[k] = {})) : {};
+export const hasCoord = (s, id) => !!storyOf(s, 'coords')[id] || !!storyOf(s, 'landed')[id];   // 去過的也算（12-19 之前就飛去過的舊存檔）
+export const planetReady = (s, id) => !!PLANETS[id] && (!PLANETS[id].coord || hasCoord(s, id));
+export const recordDone = (s, id) => !!storyOf(s, 'coords')[id];   // 觀測紀錄修好了沒（不算去過）：修好那段劇情只看這個
 export const planetBlueprints = id => Object.keys(FURNITURE).filter(k => FURNITURE[k].from === id);
 // 降落：記下來過；第一次到潮汐星、雪晶星拿到那顆星球的家具設計圖（回傳這次新拿到的）
 export function arrive(s, id) {
@@ -501,6 +513,68 @@ export function dockAt(s, id) {
   s.docked = id; arrive(s, id);
   return { ok: true };
 }
+
+// ---------- 12-19 潮汐星（doc/劇本/星球劇情與開放提案.md 第 13～16 段）----------
+// 燈塔：門上的雨燕記號（emblem，當晚做「出發那天」第一個夢）→ 等大潮（TIDE_WAIT，水漲到最高，燈塔下的潮汐發電機才轉得動）
+// → 主角點亮燈塔（lit，第二個夢）→ 宇宙郵差降落，開放送走和明信片（open.post）→ 再進燈塔找到觀測紀錄（open.obs2 → 研究 obsSnow → 雪晶星座標）
+// 潮池：發光水母 → 外星動物圖鑑（溫溫一起補進去）＋海玻璃。第一張明信片寄到 → 第三個夢
+export const TIDE_T = { wait: 20 * MIN };   // 小樣用 ?fast 縮短
+export const tideOf = s => storyOf(s, 'tide');
+export function seeEmblem(s, now) {
+  const t = tideOf(s); if (t.emblem) return { ok: false };
+  t.emblem = now; t.tideAt = now + TIDE_T.wait; addDream(s, 'launch1', now);
+  return { ok: true };
+}
+export const bigTide = (s, now) => { const t = tideOf(s); return !!t.tideAt && now >= t.tideAt; };
+export function lightUp(s, now) {
+  const t = tideOf(s); if (t.lit || !bigTide(s, now)) return { ok: false };
+  t.lit = now; s.open.post = 1; addDream(s, 'launch2', now);
+  return { ok: true };
+}
+export function lighthouseRecord(s) { if (!tideOf(s).lit || s.open.obs2) return { ok: false }; s.open.obs2 = 1; return { ok: true }; }
+export const SEA_GLASS_GIFT = 3;
+export function meetJelly(s, now) {
+  const t = tideOf(s); if (t.jelly) return { ok: false };
+  t.jelly = now; const a = storyOf(s, 'aliens'); a.wenwen = a.wenwen || now; a.jelly = now;
+  s.goods.tide = (s.goods.tide || 0) + SEA_GLASS_GIFT;
+  return { ok: true, n: SEA_GLASS_GIFT };
+}
+// 燈塔的觀測紀錄要海玻璃：用完了、紀錄還沒修好 → 潮池再撿一顆（不會卡關）
+export function pickSeaGlass(s) { if ((s.goods.tide || 0) > 0 || !s.open.obs2 || recordDone(s, 'snow')) return 0; s.goods.tide = 1; return 1; }
+export function postcardDream(s, now) { if (!tideOf(s).lit || !postcards(s, now).length) return false; return addDream(s, 'launch3', now).ok; }
+// 外星動物圖鑑（12-19）：潮汐星遇到發光水母時開，溫溫一起補進去。看過的記在 story.aliens
+export const ALIENS = {
+  wenwen: { name: '溫溫', planet: 'jungle', intro: '頭上長著嫩芽的小傢伙，最喜歡泡溫泉和唱歌。以前和太空站的人是好朋友。', facts: [['住在', '叢林星的溫泉'], ['喜歡', '泡溫泉、唱歌、點心']] },
+  jelly: { name: '發光水母', planet: 'tide', intro: '住在潮池裡，會一閃一閃地發光。', facts: [['住在', '潮汐星的潮池'], ['喜歡', '還不知道']] },
+  snowball: { name: '雪球', planet: 'snow', intro: '住在冰洞裡，圓滾滾的一團雪。很愛哼歌，可是常常跑調。', facts: [['住在', '雪晶星的冰洞'], ['喜歡', '哼歌、在雪地上滾來滾去']] },
+};
+export const aliensSeen = s => (s.story && s.story.aliens) || {};
+
+// ---------- 12-19 小樣：雪晶星（doc/劇本/星球劇情與開放提案.md 第 17～20 段）----------
+// 抵達：太冷，鳥鳥出不去 → 主角想到叢林果暖暖的 → 實驗室改造培育機（孵蛋加料；叢林果＝溫暖，孵出來的鳥不怕冷 b.warm）
+// 小木屋的窗：擦掉霜，看到兩個杯子（一個印歪）→ 夢「看鏡頭」第一個（smile1）
+// 不怕冷的鳥出去玩 → 冰洞的雪球跑出來、哼跑調的歌（smile3）、留下冰晶果、記進外星動物圖鑑
+// 小木屋後面的溫室（門沒鎖）：一罐冷凍保存的胡蘿蔔種子（第二種作物）
+// 雪球挖出小木屋的鑰匙 → 屋裡：褪色的相框（smile2）、觀測紀錄（open.obs3 → 研究 obsFour → 星圖上第四顆星球的黑影）
+export const snowOf = s => storyOf(s, 'snow');
+export const warmBirds = s => s.birds.filter(b => b.warm);
+export function seeCups(s, now) { const t = snowOf(s); if (t.cups) return { ok: false }; t.cups = now; addDream(s, 'smile1', now); return { ok: true }; }
+export const ICE_FRUIT_GIFT = 3;
+export function meetSnowball(s, birdUid, now) {
+  const t = snowOf(s); if (t.ball || !s.birds.some(b => b.uid === birdUid && b.warm)) return { ok: false };
+  t.ball = now; const a = storyOf(s, 'aliens'); a.wenwen = a.wenwen || now; a.snowball = now;
+  s.goods.snow = (s.goods.snow || 0) + ICE_FRUIT_GIFT; addDream(s, 'smile3', now);
+  return { ok: true, n: ICE_FRUIT_GIFT };
+}
+export const GREENHOUSE_SEEDS = 3;
+export function greenhouseSeeds(s, now) { const t = snowOf(s); if (t.seeds) return { ok: false }; t.seeds = now; addSeeds(s, 'carrot', GREENHOUSE_SEEDS); return { ok: true, n: GREENHOUSE_SEEDS }; }
+export function openCabin(s, now) {
+  const t = snowOf(s); if (t.inside || !t.cups || !t.ball) return { ok: false };
+  t.inside = now; s.open.obs3 = 1; addDream(s, 'smile2', now);
+  return { ok: true };
+}
+// 小木屋的觀測紀錄要冰晶果：用完了、紀錄還沒修好 → 冰洞的雪球再給一顆（不會卡關）
+export function pickIceFruit(s) { if ((s.goods.snow || 0) > 0 || !s.open.obs3 || recordDone(s, 'four')) return 0; s.goods.snow = 1; return 1; }
 
 // ---------- 修理廢棄太空站（需求 C2a，12-11）----------
 // 三項：太陽能板（列印支架）、圓頂（列印玻璃片）、主電池（溫溫混熟後送的）→ 充電 → 通電。
@@ -635,7 +709,7 @@ export function clearSlot(s, i, now) {
   if (r.visit && r.visit.slot === i) return { ok: false, reason: '溫溫正在玩，等牠玩完' };
   const goods = outTrayOf(s, i);
   const seeds = r.drops.filter(d => d.kind === 'goods' && d.slot === i).reduce((a, d) => a + (d.seeds || 0), 0);
-  if (goods) { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; addSeeds(s, seedOf(STATION_HOME), seeds); r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
+  if (goods) { gotGoods(s); s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; addSeeds(s, seedOf(STATION_HOME), seeds); r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
   o.visitors = o.visitors.filter(v => v.slot !== i);
   r.slots[i] = null;
   if (!alienSlots(r).length) r.nextAt = null;
@@ -746,7 +820,7 @@ export function collectPlanetDrop(s, k) {
   if (d.kind === 'gene') { const g = PLANETS[STATION_HOME].gene; s.genes[g] = (s.genes[g] > 0 ? s.genes[g] : 0) + 1; }
   if (d.kind === 'battery') r.parts.battery = 1;
   if (d.kind === 'feathers') s.feathers += d.n || 5;
-  if (d.kind === 'goods') { s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + d.n; addSeeds(s, seedOf(STATION_HOME), d.seeds || 0); }
+  if (d.kind === 'goods') { gotGoods(s); s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + d.n; addSeeds(s, seedOf(STATION_HOME), d.seeds || 0); }
   return { ok: true, kind: d.kind, n: d.n || 5, seeds: d.seeds || 0 };
 }
 export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
@@ -832,6 +906,9 @@ export function deserialize(text) {
   for (const k of Object.keys(s.recipes || {})) if ((RECIPES[k] || 'fail') !== s.recipes[k]) delete s.recipes[k];
   // 12-13：開場劇情。舊存檔當作走完了，系統全開、設計圖全有
   if (s.story && s.story.step === 'food') s.story.step = 'seat';   // 12-15：放飼料教學改成「把鳥放到棚架上」
+  // 12-19 種植改成自己的開關：研究已經開、又沒記過種植（plant 沒有這一項）的舊存檔照舊能種。新的研究開放時會記 plant: 0（openStudy）
+  if (s.open && s.open.study && !('plant' in s.open)) s.open.plant = 1;
+  if (s.open && s.departed && s.departed.length) s.open.post = 1;   // 12-19 送走改成見過郵差才開：已經送過鳥的舊存檔照舊
   if (!s.story) { s.story = { step: 'free', bird: 1 }; s.open = Object.fromEntries(OPEN_KEYS.map(k => [k, 1])); s.blueprints = Object.fromEntries(Object.keys(FURNITURE).map(k => [k, 1])); }
   return { ok: true, state: s };
 }
@@ -1055,7 +1132,15 @@ export const STUDY = {
   ladder:  { need: { green: 2, warm: 1 }, time: 60 * MIN, gate: 'out' },
   cupcake: { need: { crest: 1, warm: 1, seed: 1 }, time: 90 * MIN, gate: 'out' },
   bath:    { need: { warm: 1, jungle: 2 }, time: 2 * HOUR, gate: 'out' },
+  // 12-19 不是家具：太空站的觀測紀錄（記著下一個目的地）。修好＝拿到那顆星球的座標（record）
+  obsTide: { need: { green: 1, warm: 1, jungle: 1 }, time: 20 * MIN, gate: 'obs', record: 'tide', name: '觀測紀錄' },
+  obsSnow: { need: { crest: 1, peach: 1, tide: 1 }, time: 30 * MIN, gate: 'obs2', record: 'snow', name: '燈塔的觀測紀錄' },
+  obsFour: { need: { green: 1, crest: 1, snow: 1 }, time: 40 * MIN, gate: 'obs3', record: 'four', name: '小木屋的觀測紀錄' },   // 12-19 雪晶星小木屋：修好只有第四顆星球的一半座標（還去不了）   // 12-19 潮汐星燈塔裡的
 };
+export const studyName = id => STUDY[id].name || FURNITURE[id].name;
+const studyDone = (s, id) => STUDY[id].record ? recordDone(s, STUDY[id].record) : hasBlueprint(s, id);
+// 研究完過任何一張家具設計圖了沒（12-19 種植的開放條件）
+export const studiedAny = s => Object.keys(STUDY).some(id => !STUDY[id].record && hasBlueprint(s, id) && !!s.study.known[id]);   // known＝真的在研究機研究過（舊存檔送的設計圖不算）
 export const STUDY_SLOTS = 4;
 // 食物類的材料：滋養丸用不完；叢林果＝果實（食物的一種），數量就是收進來的特產。小米穗沒有庫存（放盤子時才買），種植做好後再加
 export const STUDY_FOODS = ['seed', 'jungle'];
@@ -1069,7 +1154,7 @@ export function matCount(s, k) {   // -1＝用不完
 }
 // 狀態：none 沒有資料／open 資料損毀（可以研究）／busy 研究中／done 研究完成
 export function studyStatus(s, id) {
-  if (hasBlueprint(s, id)) return 'done';
+  if (studyDone(s, id)) return 'done';
   if (s.study.cur && s.study.cur.id === id) return 'busy';
   const g = STUDY[id].gate;
   return !g || isOpen(s, g) ? 'open' : 'none';
@@ -1085,7 +1170,8 @@ export function studyHint(id) {
 export function studyUpdate(s, now) {
   const c = s.study.cur;
   if (!c || now < c.until) return null;
-  s.blueprints[c.id] = 1; s.study.cur = null;
+  if (STUDY[c.id].record) storyOf(s, 'coords')[STUDY[c.id].record] = 1; else s.blueprints[c.id] = 1;
+  s.study.cur = null;
   return c.id;
 }
 // mats＝放進去的材料（陣列，每格一份，最多 4 格）。失敗：扣材料，放對的那種在黑影上亮起來；同一組第一次失敗給一點羽毛
@@ -1211,11 +1297,12 @@ export function collectAll(s, now) {
 // ---------- 孵蛋加料（12-17 使用者定案，doc/系統/道具類別與研究室.md）----------
 // 培育機多一格食物，可放可不放。同一組基因孵出過一次（知道是什麼鳥）才能加，所以加了食物的蛋不會失敗；食物只改變花色。
 // 每種食物只帶一種效果，同一種拿法效果同一類：種植→稀有花色（rare）、撿拾→特定鳥的特定花色（color）、特殊方式→突變（之後）
-export const HATCH_FOODS = ['seed', 'millet', 'jungle'];
+export const HATCH_FOODS = ['seed', 'millet', 'jungle', 'carrot'];
 export const HATCH_FX = {
   seed: null,                                                        // 滋養丸：沒有特別效果
   millet: { kind: 'rare' },                                          // 小米穗（種植類）：12-17 種出來的才有（教學送 3 根）
-  jungle: { kind: 'color', species: 'tiel', set: { body: 'lutino' }, p: .5 },   // 叢林果（撿拾類）：12-17 使用者定 玄鳳黃化、一半機會
+  jungle: { kind: 'warm' },                                          // 叢林果：12-19 使用者改成「溫暖」＝孵出來的鳥不怕冷（雪晶星能出去玩）；不分鳥種、一定有
+  carrot: { kind: 'rare' },                                          // 胡蘿蔔（種植類）：跟小米穗同一類
 };
 export const RARE_ROLLS = 3;   // 稀有花色類：抽 3 次留最稀有的
 // 能不能加這種食物：ok，或 why＝unknown（這組還沒孵過）／none（沒效果）／empty（沒有了）／single（只有一種花色）／other（不是這種鳥）
@@ -1224,7 +1311,7 @@ export function hatchFoodCheck(s, a, b, k) {
   if (!sp || sp === 'fail') return { ok: false, why: 'unknown' };
   const fx = HATCH_FX[k];
   if (!fx) return { ok: false, why: 'none', species: sp };
-  if (fx.kind === 'color' && fx.species !== sp) return { ok: false, why: 'other', species: sp };
+  if (fx.kind === 'color' && fx.species !== sp) return { ok: false, why: 'other', species: sp };   // （12-19 之後沒有 color 類了，留著給之後的撿拾類）
   if (fx.kind === 'rare' && colorCount(sp) <= 1) return { ok: false, why: 'single', species: sp };
   if (matCount(s, k) === 0) return { ok: false, why: 'empty', species: sp };
   return { ok: true, species: sp };
@@ -1275,6 +1362,7 @@ export function hatch(s, now) {
   if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好' };
   const { a, b, species } = s.incubator;
   const bird = { uid: uid(s), species, colors: s.incubator.first ? { ...DEFAULT_COLORS } : rollWithFood(s, species, s.incubator.food), bornAt: now };
+  const fx = s.incubator.food && HATCH_FX[s.incubator.food]; if (fx && fx.kind === 'warm') bird.warm = 1;   // 12-19 不怕冷
   s.birds.push(bird);
   addSeenColor(s, bird, now);
   s.recipes[recipeKey(a, b)] = species;
@@ -1418,13 +1506,14 @@ export function dreamPlayed(s, id) { const m = memOf(s); m.queue = m.queue.filte
 export function printDream(s, id, now) {
   const m = memOf(s);
   if (!s.open.dreamPrint) return { ok: false, reason: '還沒有夢境列印機' };
-  if (!m.dreams[id]) return { ok: false, reason: '還沒夢到' };
+  if (!m.dreams[id] || m.queue.includes(id)) return { ok: false, reason: '還沒夢到' };
   if (m.printed[id]) return { ok: false, reason: '已經印過了' };
   m.printed[id] = now;
   return { ok: true };
 }
 // 一張夢的照片：none＝還沒夢到、dream＝夢到了還沒印、photo＝印好了（模糊）還沒找到、found＝找到了（清楚）
-export function dreamState(s, id) { const m = memOf(s); return m.found[id] ? 'found' : m.printed[id] ? 'photo' : m.dreams[id] ? 'dream' : 'none'; }
+// 12-19 排著還沒播的夢不算夢到（潮汐星的事件會先排好，回房間才播）
+export function dreamState(s, id) { const m = memOf(s); return m.found[id] ? 'found' : m.printed[id] ? 'photo' : m.dreams[id] && !m.queue.includes(id) ? 'dream' : 'none'; }
 // 在太空船某個地方找到線索：要先印出照片才找得到；一段回憶全部找到＝done，fix＝證件修好哪一格
 export function findTrace(s, id, now) {
   const m = memOf(s);

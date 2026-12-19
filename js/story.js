@@ -30,13 +30,14 @@ export function makeStory(phone, { avatar }) {
     return l.startsWith('・') ? `<span class="li">${h.slice(1)}</span>` : `<span class="ln">${h}</span>`;
   }).join('');
   // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）、'me'（主角說的話）、'think'（主角心裡話，淡色小字）。對話時整個畫面點哪裡都是下一句
+  // 第三格（可省）＝語氣：'muse'＝AI 若有所思（頭像轉開、字慢慢出來；12-19 燈塔的記號）
   async function talk(lines) {
     let last = null;   // 最後一下點在哪（回傳給呼叫的人：例如 AI 說「在螢幕裡」時玩家直接點螢幕）
     const catcher = document.createElement('div'); catcher.className = 'st-catch';
     const t = document.createElement('div'); t.className = 'st-talk';
     layer.append(catcher, t);
-    for (const [who, text] of lines) {
-      t.className = 'st-talk ' + who;
+    for (const [who, text, mood] of lines) {
+      t.className = 'st-talk ' + who + (mood ? ' ' + mood : '');
       t.innerHTML = (who === 'ai' ? '<svg class="ava"></svg>' : '') + `<p>${fmt(who, text)}</p><i class="more">▼</i>`;
       if (who === 'ai') avatar(t.querySelector('.ava'));
       t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');

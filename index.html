@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261219a">
+<link rel="stylesheet" href="css/game.css?v=20261219b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -174,7 +174,7 @@
       <!-- 12-16 自由探索（使用者）：點了主角和 AI 聊幾句（main.js SPOT_TALK）；第一次看到淡淡閃一下（.tw），點過就不閃。透明的感應區，疊在背景上、其他東西下面 -->
       <!-- 12-16 我們的太空船停在上空（「星球就在下面」）：瀑布上面、小雲旁邊；前景藤蔓擋一點。圖：GPT 第 1 版圓豆子（出圖單-證件照與太空船.md），flood-bg 去背 -->
       <image class="j-ship" id="jShip" href="art/ship.webp" x="272" y="104" width="120" height="69"/>
-      <g id="spots">
+      <g class="spots">
         <rect class="spot" data-spot="sky" x="390" y="0" width="390" height="190"/>
         <rect class="spot" data-spot="falls" x="110" y="120" width="280" height="180"/>
         <ellipse class="spot" data-spot="flower" cx="70" cy="350" rx="75" ry="80"/>
@@ -230,26 +230,56 @@
         <image class="fg-tree" href="art/fg-tree.webp" x="-92" y="150" width="337" height="620"/>
         <image class="fg-leaves" href="art/fg-leaves.webp" x="596" y="594" width="230" height="177"/>
       </g>
-      <g id="spotTw"></g><!-- 沒點過的地方閃一顆星：疊在前景上面（花長在前景的樹上），不擋點擊 -->
+      <g class="spot-tw" data-pl="jungle"></g><!-- 沒點過的地方閃一顆星：疊在前景上面（花長在前景的樹上），不擋點擊 -->
       </g>
-      <!-- 12-19 小樣：潮汐星、雪晶星（GPT 畫，ai-art/60、61、70、71；前景拆成三件）。先只有背景、前景、太空船；空地、生物、特產之後再定（星球提案-第二第三.md） -->
+      <!-- 12-19 小樣：潮汐星、雪晶星（GPT 畫，ai-art/60、61、70、71；前景拆成三件）。燈塔、潮池的水母、兩個月亮都是背景畫好的 -->
       <g class="pw" data-w="tide">
+        <defs>
+          <radialGradient id="tLampGlow"><stop offset="0" stop-color="#fff8d8"/><stop offset=".35" stop-color="#ffe9a0" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="tBeam"><stop offset="0" stop-color="#fff6cf" stop-opacity=".85"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></linearGradient>
+        </defs>
         <image href="art/tide-bg.webp" x="0" y="-20" width="780" height="780"/>
         <image class="j-ship" href="art/ship.webp" x="300" y="100" width="120" height="69"/>
+        <!-- 12-19 燈塔的光（點亮後 #planet.t-lit）：燈室一團光＋左右掃的光束（橫向縮放＝光在轉） -->
+        <g class="t-lamp"><path class="t-beam" d="M213 147L470 124V170Z" fill="url(#tBeam)"/><circle cx="213" cy="147" r="30" fill="url(#tLampGlow)"/></g>
+        <!-- 宇宙郵差（12-19 暫代：遠遠的一團光，降落在燈塔的小島；之後換 GPT 圖） -->
+        <g class="t-post" id="tPost"><circle r="16" fill="url(#tLampGlow)"/><ellipse rx="7" ry="3.4" fill="#fffbe8" stroke="#e8c46a" stroke-width="1.4"/></g>
+        <g class="spots">
+          <rect class="spot" data-spot="tSea" x="0" y="205" width="780" height="88"/>
+          <rect class="spot" data-spot="tMoon" x="380" y="-20" width="300" height="190"/>
+          <ellipse class="spot" data-spot="tLight" cx="213" cy="165" rx="70" ry="48"/>
+          <ellipse class="spot" data-spot="tPool" cx="225" cy="372" rx="150" ry="40"/>
+          <ellipse class="spot" data-spot="tPool" cx="555" cy="378" rx="145" ry="34"/>
+          <ellipse class="spot" data-spot="tWood" cx="700" cy="316" rx="70" ry="28"/>
+          <ellipse class="spot" data-spot="tShip" cx="360" cy="134" rx="64" ry="40"/>
+        </g>
         <g class="j-fg">
           <image class="fg-tree" href="art/tide-fg-palm.webp" x="-64" y="196" width="333" height="560"/>
           <image class="fg-leaves" href="art/tide-fg-seaweed.webp" x="590" y="590" width="210" height="184"/>
           <image href="art/tide-fg-shells.webp" x="214" y="590" width="150" height="82"/>
         </g>
+        <g class="spot-tw" data-pl="tide"></g>
       </g>
       <g class="pw" data-w="snow">
         <image href="art/snow-bg.webp" x="0" y="-20" width="780" height="780"/>
         <image class="j-ship" href="art/ship.webp" x="300" y="104" width="120" height="69"/>
+        <!-- 12-19 小樣：冰洞的雪球（main.js SNOWBALL，之後換 GPT 圖）、不怕冷的鳥在雪地上玩（sPlay） -->
+        <g class="s-ball" id="sBall"></g>
+        <g id="sPlay"></g>
+        <g class="spots">
+          <rect class="spot" data-spot="sAurora" x="120" y="-20" width="380" height="140"/>
+          <ellipse class="spot" data-spot="sRing" cx="594" cy="36" rx="80" ry="46"/>
+          <ellipse class="spot" data-spot="sCabin" cx="612" cy="262" rx="100" ry="90"/>
+          <ellipse class="spot" data-spot="sCave" cx="165" cy="290" rx="82" ry="56"/>
+          <ellipse class="spot" data-spot="sCrystal" cx="292" cy="304" rx="46" ry="34"/>
+          <ellipse class="spot" data-spot="sShip" cx="360" cy="134" rx="64" ry="40"/>
+        </g>
         <g class="j-fg">
           <image class="fg-tree" href="art/snow-fg-pine.webp" x="-78" y="176" width="309" height="580"/>
           <image class="fg-leaves" href="art/snow-fg-ice.webp" x="586" y="600" width="210" height="164"/>
           <image href="art/snow-fg-pile.webp" x="214" y="570" width="146" height="109"/>
         </g>
+        <g class="spot-tw" data-pl="snow"></g>
       </g>
     </svg><button class="holo-bird p-ai" id="pAi" aria-label="AI"><span class="emit"></span><span class="breath"><svg id="pAiSvg"></svg></span></button></div>
     <button class="edge l" id="plEdgeL" aria-label="往左看"></button><button class="edge r" id="plEdgeR" aria-label="往右看"></button>
@@ -669,6 +699,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261219a"></script>
+<script type="module" src="js/main.js?v=20261219b"></script>
 </body>
 </html>
