@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261219b';
-import { makeStory } from './story.js?v=20261219b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219b';
+import * as G from './core.js?v=20261219c';
+import { makeStory } from './story.js?v=20261219c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261219c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -2763,7 +2763,7 @@ if (DEV) {
   reset.onclick = () => { if (confirm('清掉存檔重新開始？')) { resetting = true; localStorage.removeItem(G.SAVE_KEY); localStorage.removeItem(OFFSET_KEY); location.reload(); } };
   const fill = document.createElement('button'); fill.textContent = '站滿';
   fill.onclick = () => {   // 每個空位都放一隻（只給測試排版用）
-    const t = now(), ids = Object.keys(G.SPECIES);
+    const t = now(), ids = Object.keys(G.SPECIES).filter(id => !G.SPECIES[id].later);   // 圖還沒畫的鳥不放
     for (const { f, spot } of G.freeSpots(state).filter(x => ART[x.f.id])) state.visitors.push({ uid: state.nextUid++, species: ids.filter(id => G.canStand(id, f.id, spot))[state.nextUid % ids.filter(id => G.canStand(id, f.id, spot)).length], furnitureUid: f.uid, spot, arrivedAt: t, leaveAt: t + 90 * G.MIN, favFurniture: false, favFood: false });
     tick(false);
   };
@@ -4081,8 +4081,12 @@ async function tPoolTalk() {
     await ST.talk([['me', '潮池裡，有東西在發光。'], ['ai', '是水母！一閃一閃的。'], ['me', '……好像在跟我們打招呼。'], ['ai', '水底還有亮晶晶的石頭耶。'], ['me', '是海玻璃。被海浪磨得圓圓的。']]);
     const r = G.meetJelly(state, now()); save(); toast('撿到海玻璃 ×' + r.n);
     await ST.talk([['ai', '水母我記進圖鑑的「外星動物」囉！'], ['ai', '溫溫也一起補進去了！']]);
+    await ST.wait(300);
+    await ST.talk([['ai', '咦，水母游過的地方，留下一顆亮亮的小泡泡。'], ['me', '拿近一點給你看。'], ['ai', '我掃描一下……裡面有基因耶！\n收進基因庫，就叫它「潮光」。']]);
+    toast('拿到基因「潮光」×' + r.genes);
     return;
   }
+  if (G.regiftGene(state, 'glow', now())) { save(); toast('拿到基因「潮光」×1'); return ST.talk([['ai', '水母又留下一顆小泡泡。'], ['me', '是「潮光」，收下囉。']]); }
   if (G.pickSeaGlass(state)) { save(); toast('撿到海玻璃 ×1'); return ST.talk([['me', '又撿到一顆海玻璃。']]); }
   return ST.talk([['think', '（水母一閃一閃的。）']]);
 }
@@ -4211,6 +4215,7 @@ async function sCaveTalk() {
     return ST.talk([['me', '冰洞裡亮亮的。'], ['ai', '裡面好像有什麼在動……'], ['ai', '可是太冷了，鳥鳥出不來。']]);
   }
   ballHum(3);
+  if (G.regiftGene(state, 'frost', now())) { save(); toast('拿到基因「霜絨」×1'); await ST.talk([['ai', '雪球又掉了一撮絨毛。'], ['me', '是「霜絨」，謝謝你！']]); return; }
   if (G.pickIceFruit(state)) { save(); await ST.talk([['ai', '雪球又滾出一顆冰晶果！'], ['me', '謝謝你！']]); return; }
   return ST.talk([['think', '（雪球在洞口滾來滾去，哼著歌。）']]);
 }
@@ -4230,6 +4235,8 @@ async function stSnowball() {
   const r = G.meetSnowball(state, b.uid, now()); save();
   await ST.talk([['ai', '它留下了亮晶晶的東西。'], ['ai', '是冰晶果！好像是送給鳥鳥的。']]);
   if (r.ok) toast('拿到冰晶果 ×' + r.n + '・外星動物圖鑑多了「雪球」');
+  await ST.talk([['ai', '雪球身上還掉了一撮白白的絨毛。'], ['me', '這個也掃描看看？'], ['ai', '……也有基因！\n收進基因庫，就叫它「霜絨」。']]);
+  if (r.ok) toast('拿到基因「霜絨」×' + r.genes);
   await ballGo(BALL_HOME, 1600); ballHome(); renderSpots();
 }
 // 遇到雪球後再去小木屋：雪球跟過來，在門口挖出鑰匙 → 屋裡：褪色的相框（當晚夢「看鏡頭」第二個）、觀測紀錄
