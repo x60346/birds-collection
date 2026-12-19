@@ -698,6 +698,7 @@ export const OUT_FIRST = 2 * MIN;   // 第一次放家具後，多久檢查一�
 // 12-17 掉落速度清單要整數：一小時 1 個、喜歡的家具 +1（原本 45 分一個，換算不是整數），★★ 以上 ×2
 export const OUT_SEAT = { perHour: 1, favPlus: 1 };
 export const goodsName = (planet = STATION_HOME) => PLANETS[planet].goods;
+export const seedName = (planet = STATION_HOME) => SEEDS[seedOf(planet)].name;   // 12-19 提示寫「小米種子×1」
 export const outSpotCount = id => FURNITURE[id].outSpots ?? FURNITURE[id].spots ?? 1;   // 戶外能坐幾隻
 export const outdoorOk = (s, id) => !!(FURNITURE[id] && FURNITURE[id].outdoor) && (id === 'teacup' || isOpen(s, 'outdoor'));
 const outOf = s => s.outdoor || (s.outdoor = { visitors: [], nextCheck: null });

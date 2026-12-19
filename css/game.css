@@ -348,7 +348,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .fdrop.gone { pointer-events: none; animation: gone .3s forwards; }
 @keyframes gone { to { opacity: 0; transform: translateY(-10px) scale(.8); } }
 
-.toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; white-space: nowrap; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 78; }   /* 蓋在卡片、名單、運輸艙視窗（75）上面才看得到；劇情圈圈（80）在更上面 */
+.toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; width: max-content; max-width: calc(100% - 32px); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 78; }   /* 蓋在卡片、名單、運輸艙視窗（75）上面才看得到；劇情圈圈（80）在更上面 ；12-19 太長就換行（原本一行不換，長句左右被切掉），在「、」「：」後面換，不把「小米種子」拆開 */
 .toast.show { opacity: 1; }
 
 /* 食物選單（從下面滑上來） */
@@ -1565,6 +1565,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .alien.away { display: none; }
 .p-drop { cursor: pointer; animation: dropBob 1.6s ease-in-out infinite; transform-box: fill-box; }
 @keyframes dropBob { 50% { translate: 0 -5px; } }
+.p-drop-more { font-size: 26px; font-weight: 800; fill: #3d9c92; stroke: #fff; stroke-width: 4px; paint-order: stroke; }   /* 12-19 同一塊空地超過 3 個：後面用「⋯」 */
 
 /* ================= 開場劇情（12-13，新手劇情.md）：對話框、指引圈、冷凍艙、掌心 ================= */
 .story { position: absolute; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; border-radius: inherit; }
