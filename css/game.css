@@ -1338,6 +1338,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     radial-gradient(22% 13% at 34% 34%, #ffffff 60%, transparent 62%), radial-gradient(14% 9% at 66% 62%, #bfe6ff 60%, transparent 62%),
     radial-gradient(circle at 35% 30%, #ffffff, #d9d2f6 55%, #9f94d8);
   box-shadow: inset -10px -8px 0 rgba(0,0,0,.1), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(200,186,255,.6); }
+/* 12-19 小樣：月塵星（淡金色的沙丘、一塊塊發光的銀藍細沙） */
+.pl.dune { background:
+    radial-gradient(22% 12% at 34% 38%, #dfeaff 60%, transparent 62%), radial-gradient(15% 9% at 64% 66%, #dfeaff 60%, transparent 62%),
+    radial-gradient(circle at 35% 30%, #fff3cf, #ecc983 55%, #c4934f);
+  box-shadow: inset -10px -8px 0 rgba(0,0,0,.12), 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(214,228,255,.6); }
 .pl.unknown { background: radial-gradient(circle at 35% 30%, #6a6890, #3d3b63 70%); box-shadow: inset -6px -5px 0 rgba(0,0,0,.18), 0 0 0 2px rgba(255,255,255,.15); }
 /* 跳躍：星星拉成光線、畫面閃一下 */
 .vista .warp { position: absolute; inset: -40%; opacity: 0; z-index: 1; pointer-events: none;
@@ -1431,7 +1436,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
 /* 12-19 三顆星球共用一個畫面：只顯示停靠的那顆（#planet data-pl）；修理太空站的小膠囊只在叢林星 */
 .pw { display: none; }
-#planet[data-pl="jungle"] .pw[data-w="jungle"], #planet[data-pl="tide"] .pw[data-w="tide"], #planet[data-pl="snow"] .pw[data-w="snow"] { display: inline; }
+#planet[data-pl="jungle"] .pw[data-w="jungle"], #planet[data-pl="tide"] .pw[data-w="tide"], #planet[data-pl="snow"] .pw[data-w="snow"], #planet[data-pl="dune"] .pw[data-w="dune"] { display: inline; }
 #planet:not([data-pl="jungle"]) .pill-col { display: none; }
 /* 12-19 潮汐星的燈塔：點亮後（#planet.t-lit）燈室發光、光束左右掃（橫向縮放看起來像在轉）；郵差平常不出現，降落時由 main.js 播動畫 */
 .t-lamp { display: none; pointer-events: none; }
@@ -1447,6 +1452,19 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .s-ball.on { visibility: visible; }
 .s-note { font: 700 20px/1 sans-serif; fill: #7d8fd0; pointer-events: none; animation: sNote 1.6s ease-out forwards; }
 @keyframes sNote { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -36px); } }
+/* 12-19 小樣：月塵星。細沙慢慢往上飄（重力小）；沙沙平常躲在沙丘後面（.peek 探出耳朵），遇到之後坐在沙地上 */
+.d-motes { pointer-events: none; }
+.d-motes circle { fill: #eef4ff; transform-box: fill-box; animation: dMote 7s ease-in-out var(--d) infinite; }
+@keyframes dMote { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(14px, -120px); } }
+.d-sasa { visibility: hidden; pointer-events: none; transform: translate(530px, 390px) scale(1.1); }
+.d-sasa.on, .d-sasa.peek { visibility: visible; }
+.d-sasa .ss-ears { transform-box: fill-box; transform-origin: 50% 100%; }
+.d-sasa.perk .ss-ears { animation: ssPerk .5s ease-out 2; }
+@keyframes ssPerk { 50% { transform: scaleY(1.14) translateY(-2px); } }
+.d-sasa .ss-tip { animation: ssTip 2.4s ease-in-out infinite; }
+@keyframes ssTip { 50% { opacity: .55; } }
+.d-grain { fill: #eef4ff; stroke: #9fb6e6; stroke-width: 1; pointer-events: none; animation: dGrain 1.4s ease-out forwards; }
+@keyframes dGrain { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 26px); } }
 /* 星球前景（叢林、潮汐、雪晶共用）：樹和葉叢從根部輕輕搖，垂藤從上面盪；不擋點擊 */
 .j-fg { pointer-events: none; }
 .j-fg image { transform-box: fill-box; }

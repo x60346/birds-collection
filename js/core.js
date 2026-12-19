@@ -96,6 +96,12 @@ export const FURNITURE = {
   chime:     { name: '冰條風鈴', intro: '一排透明的冰條，風一吹就叮叮響。', place: 'wall', spots: 2, price: 120, from: 'snow', rules: [{ sizes: SMALL, only: true, play: '站上橫桿' }, { sizes: SMALL, only: true, play: '站上橫桿' }] },
   cabin:     { name: '暖爐小木屋', intro: '圓門裡看得到小暖爐，外面再冷都不怕。', place: 'floor', spots: 2, price: 220, from: 'snow', rules: [null, { sizes: BIG, play: '進屋取暖' }] },
   pinebox:   { name: '松果覓食箱', intro: '木箱裡藏著松果和紙團，翻一翻總會找到好吃的。', place: 'floor', spots: 2, price: 150, from: 'snow' },
+  // 12-19 小樣：月塵星（doc/劇本/第四顆星球提案.md 第六節）。使用者 12-19「照十件做」時發現地上只放得下 2～4 件 → 3 件掛牆、地上 2 件做瘦小的。圖先用程式畫（art/90～94），之後換 GPT 圖
+  moonswing: { name: '月牙鞦韆', intro: '一彎淡金色的月牙，用星星繩子吊著。坐上去輕輕一晃，像在夜空裡划船。', place: 'wall', spots: 1, price: 180, from: 'dune', rules: [{ sizes: BIG, play: '盪月牙' }] },
+  starladder: { name: '星星繩梯', intro: '深藍色的繩子串著一顆顆星星，一格一格爬上去。', place: 'wall', spots: 1, price: 140, from: 'dune', rules: [{ play: '爬繩梯' }] },
+  puffbasket: { name: '銀絨花吊籃', intro: '倒掛的大銀絨花，裡面軟綿綿的，會發出淡淡的光。', place: 'wall', spots: 2, price: 150, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '窩進花裡' }] },
+  cactus:    { name: '軟刺仙人掌爬架', intro: '圓胖的仙人掌，刺是軟軟的小圓點。瘦瘦高高，不佔地方。', place: 'floor', spots: 3, price: 200, from: 'dune' },
+  glassdome: { name: '玻璃圓頂小窩', intro: '小小的玻璃圓頂，底下鋪著會發光的細沙。', place: 'floor', spots: 2, price: 160, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '鑽進小窩' }] },
 };
 // 一開始送的家具（新存檔已經擺好）
 // 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
@@ -196,8 +202,10 @@ export const GENES = {
   warm:  { name: '暖芽', from: '叢林星', look: { c: '#c9efd9', pattern: 'bubbles', emblem: 'leaf' } },   // 叢林星的溫溫第一次來玩必給（需求 C2a）
   glow:  { name: '潮光', from: '潮汐星', look: { c: '#a9e4f2', pattern: 'bubbles', emblem: 'drop' } },   // 12-19 潮汐星的發光水母給（id 不能跟特產 tide 撞名：matCount 先看 GENES）
   frost: { name: '霜絨', from: '雪晶星', look: { c: '#eef3ff', pattern: 'sparkle', emblem: 'diamond' } },   // 12-19 雪晶星的雪球給
-  moon:  { name: '月塵', from: '廢棄太空站', look: { c: '#cfd8ea', pattern: 'sparkle', emblem: 'moon' } },   // 主線稀有基因（需求 C5）：太空站大廳撿到一管，灰銀淡藍
+  moon:  { name: '月塵', from: '月塵星', look: { c: '#cfd8ea', pattern: 'sparkle', emblem: 'moon' } },   // 主線稀有基因（需求 C5）：太空站大廳撿到一管，灰銀淡藍。12-19 月塵星的沙沙會再給（去月塵星之前，來源顯示「廢棄太空站」：geneFrom）
 };
+// 基因庫分段用的來源：月塵在去月塵星之前，只知道是太空站大廳撿到的（不能先洩漏星球名字）
+export const geneFrom = (s, k) => k === 'moon' && !storyOf(s, 'landed').dune ? '廢棄太空站' : GENES[k].from;
 // 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
@@ -481,7 +489,9 @@ export const PLANETS = {
   jungle: { wiped: true, name: '叢林星', intro: '暖呼呼的綠色星球，森林深處有冒著白煙的溫泉。', fly: 60 * 1000, earthLike: true, gene: 'warm', goods: '叢林果', seed: 'millet' },   // goods＝星球特產（12-15 素材提案 1；名字暫定）   // earthLike＝環境跟地球差不多，地球鳥都能出去玩；gene＝常態基因（溫溫玩完留下）   // fly＝從漂流的地方慢慢飛過去要多久（開場：AI 偵測到附近有星球，1 分鐘到）
   // 12-19 小樣：第二、第三顆（星球提案-第二第三.md）。coord＝要先拿到座標（前一顆星球的觀測紀錄，doc/劇本/星球劇情與開放提案.md）；hint＝名字還是亂碼時讀得到的一點點資料
   tide: { wiped: true, coord: true, name: '潮汐星', intro: '天上掛著兩個月亮的海邊星球，退潮時露出粉紅色的沙灘。', hint: '資料毀損。讀得到的只有：海、兩個月亮。', fly: 2 * 60 * 1000, earthLike: true, goods: '海玻璃' },   // 12-19 海玻璃：先由潮池的發光水母給（戶外還沒做）
-  snow: { wiped: true, coord: true, name: '雪晶星', intro: '軟綿綿的雪地上長著藍色冰晶，夜空裡極光慢慢流動。', hint: '資料毀損。讀得到的只有：很冷、會發光的天空。', fly: 3 * 60 * 1000, goods: '冰晶果' },   // 12-19 冰晶果：先由冰洞的雪球給（戶外還沒做）
+  snow: { wiped: true, coord: true, name: '雪晶星', intro: '軟綿綿的雪地上長著藍色冰晶，夜空裡極光慢慢流動。', hint: '資料毀損。讀得到的只有：很冷、會發光的天空。', fly: 3 * 60 * 1000, goods: '冰晶果' },
+  // 12-19 小樣：第四顆月塵星（doc/劇本/第四顆星球提案.md；id 用 dune，不能跟基因「月塵」moon 撞名：matCount、matName 先看 GENES）。座標＝雪晶星小木屋的半個座標＋雨燕號的航線殘片（研究 obsRoute）。特產月光果先當研究材料
+  dune: { wiped: true, coord: true, name: '月塵星', intro: '深藍夜空下的沙丘星球，地上鋪著一層會發光的銀色細沙。', hint: '資料毀損。讀得到的只有：沙丘、會發光的沙。', fly: 5 * 60 * 1000, goods: '月光果' },   // 12-19 冰晶果：先由冰洞的雪球給（戶外還沒做）
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
@@ -494,6 +504,8 @@ export const PLANET_DEX = {
     facts: [['衛星', '2 顆'], ['氣溫', '22°C 左右'], ['環境', '大片的海，每天退潮兩次'], ['特產', '還沒找到'], ['建築', '海上一座熄了燈的燈塔']] },
   snow: { name: '雪晶星', intro: PLANETS.snow.intro,
     facts: [['氣溫', '-8°C 左右'], ['環境', '終年下雪，夜空有極光'], ['特產', '還沒找到'], ['建築', '一間被雪埋了一半的小木屋']] },
+  dune: { name: '月塵星', intro: PLANETS.dune.intro,
+    facts: [['天上', '一顆有光環的大行星'], ['氣溫', '18°C 左右'], ['環境', '重力只有泰拉星的一半，細沙會往上飄'], ['特產', '還沒找到'], ['建築', '半埋在沙裡的玻璃圓頂']] },
 };
 export const PLANET_DEX_UNKNOWN = 1;
 // 12-13 使用者：太空船不能隨時躍遷（要有道具），沒有就慢慢飛。s.travel＝{ to, startAt, arriveAt }，飛的時候不算停靠
@@ -552,13 +564,16 @@ export function meetJelly(s, now) {
   return { ok: true, n: SEA_GLASS_GIFT, genes: GENE_GIFT };
 }
 // 燈塔的觀測紀錄要海玻璃：用完了、紀錄還沒修好 → 潮池再撿一顆（不會卡關）
-export function pickSeaGlass(s) { if ((s.goods.tide || 0) > 0 || !s.open.obs2 || recordDone(s, 'snow')) return 0; s.goods.tide = 1; return 1; }
+export function pickSeaGlass(s) { if ((s.goods.tide || 0) > 0 || !goodsWanted(s, 'tide')) return 0; s.goods.tide = 1; return 1; }
+// 這個特產還有沒有要用的地方：有可以研究、還沒修好的紀錄要它（12-19 航線殘片也要海玻璃、冰晶果，所以不只看前一顆星球的紀錄）
+export const goodsWanted = (s, k) => Object.keys(STUDY).some(id => STUDY[id].record && STUDY[id].need[k] && studyStatus(s, id) === 'open');
 export function postcardDream(s, now) { if (!tideOf(s).lit || !postcards(s, now).length) return false; return addDream(s, 'launch3', now).ok; }
 // 外星動物圖鑑（12-19）：潮汐星遇到發光水母時開，溫溫一起補進去。看過的記在 story.aliens
 export const ALIENS = {
   wenwen: { name: '溫溫', planet: 'jungle', intro: '頭上長著嫩芽的小傢伙，最喜歡泡溫泉和唱歌。以前和太空站的人是好朋友。', facts: [['住在', '叢林星的溫泉'], ['喜歡', '泡溫泉、唱歌、點心']] },
   jelly: { name: '發光水母', planet: 'tide', intro: '住在潮池裡，會一閃一閃地發光。', facts: [['住在', '潮汐星的潮池'], ['喜歡', '還不知道']] },
   snowball: { name: '雪球', planet: 'snow', intro: '住在冰洞裡，圓滾滾的一團雪。很愛哼歌，可是常常跑調。', facts: [['住在', '雪晶星的冰洞'], ['喜歡', '哼歌、在雪地上滾來滾去']] },
+  sasa: { name: '沙沙', planet: 'dune', intro: '躲在沙丘後面，一對大耳朵會發光。抖一抖身體，就掉下銀色的沙。', facts: [['住在', '月塵星的沙丘'], ['喜歡', '月塵的味道、被摸耳朵']] },
 };
 export const aliensSeen = s => (s.story && s.story.aliens) || {};
 
@@ -589,12 +604,39 @@ export function openCabin(s, now) {
 // 12-19 星球基因：水母（潮光）、雪球（霜絨）第一次給 GENE_GIFT 個；用完了再去潮池、冰洞，隔 GENE_REGIFT 再給 1 個
 export const GENE_GIFT = 2, GENE_REGIFT = 4 * HOUR;
 function giveGene(s, k, n) { s.genes[k] = (s.genes[k] > 0 ? s.genes[k] : 0) + n; }
+const GENE_SRC = { glow: [s => tideOf(s), 'jelly'], frost: [s => snowOf(s), 'ball'], moon: [s => moonOf(s), 'sasa'] };   // 哪隻生物給的：見過才會再給
 export function regiftGene(s, k, now) {
-  const t = k === 'glow' ? tideOf(s) : snowOf(s);
-  if (!(k === 'glow' ? t.jelly : t.ball) || s.genes[k] > 0 || (t.geneAt && now - t.geneAt < GENE_REGIFT)) return 0;
+  const [of, met] = GENE_SRC[k], t = of(s);
+  if (!t[met] || s.genes[k] > 0 || (t.geneAt && now - t.geneAt < GENE_REGIFT)) return 0;
   t.geneAt = now; giveGene(s, k, 1); return 1;
 }
-export function pickIceFruit(s) { if ((s.goods.snow || 0) > 0 || !s.open.obs3 || recordDone(s, 'four')) return 0; s.goods.snow = 1; return 1; }
+export function pickIceFruit(s) { if ((s.goods.snow || 0) > 0 || !goodsWanted(s, 'snow')) return 0; s.goods.snow = 1; return 1; }
+
+// ---------- 12-19 小樣：月塵星（doc/劇本/第四顆星球提案.md 第 45～50 段）----------
+// 小木屋的半個座標告訴主角後隔 MOON_T.route：AI 在船上找到被刪掉的航線殘片（open.route）→ 研究 obsRoute（三顆星球的特產）→ 拼好座標＝月塵星
+// 玻璃圓頂：主角認出筆記是自己的字、剩一管月塵（月塵 +1）→ 夢「月塵的筆記」第一個（moon1）
+// 月塵鳥在沙地上玩 → 沙沙（筆記裡的名字）跑過來聞，抖下月塵（基因 GENE_GIFT）、月光果 → 第二個夢（moon2）；之後跟潮光、霜絨一樣隔 4 小時再給
+// 遇到沙沙後點岩石拱門：沙沙坐在拱門下看大行星 → 第三個夢（moon3：夢裡有人在控制台畫記號；照片在控制台找到跟燈塔一樣的記號）
+export const MOON_T = { route: 30 * MIN };   // 小樣用 ?fast 縮短
+export const moonOf = s => storyOf(s, 'moon');
+export const routeReady = (s, now) => !!s.story && !!s.story.fourTold && !s.open.route && now >= (s.story.fourAt || 0) + MOON_T.route;
+export function openRoute(s, now) { if (!routeReady(s, now)) return { ok: false }; s.open.route = 1; moonOf(s).routeAt = now; return { ok: true }; }
+// 月塵孵的鳥（和尚、秋草、塞內加爾、麥耶氏）：沙沙認得月塵的味道
+export const MOON_SPECIES = [...new Set(Object.entries(RECIPES).filter(([k]) => k.split('+').includes('moon')).map(([, sp]) => sp))];
+export const isMoonBird = b => MOON_SPECIES.includes(b.species);
+export function enterDome(s, now) {
+  const t = moonOf(s); if (t.dome) return { ok: false };
+  t.dome = now; giveGene(s, 'moon', 1); addDream(s, 'moon1', now);
+  return { ok: true };
+}
+export const MOON_FRUIT_GIFT = 3;
+export function meetSasa(s, birdUid, now) {
+  const t = moonOf(s); if (t.sasa || !t.dome || !s.birds.some(b => b.uid === birdUid && isMoonBird(b))) return { ok: false };
+  t.sasa = now; const a = storyOf(s, 'aliens'); a.wenwen = a.wenwen || now; a.sasa = now;
+  s.goods.dune = (s.goods.dune || 0) + MOON_FRUIT_GIFT; addDream(s, 'moon2', now); giveGene(s, 'moon', GENE_GIFT); t.geneAt = now;
+  return { ok: true, n: MOON_FRUIT_GIFT, genes: GENE_GIFT };
+}
+export function watchArch(s, now) { const t = moonOf(s); if (t.arch || !t.sasa) return { ok: false }; t.arch = now; addDream(s, 'moon3', now); return { ok: true }; }
 
 // ---------- 修理廢棄太空站（需求 C2a，12-11）----------
 // 三項：太陽能板（列印支架）、圓頂（列印玻璃片）、主電池（溫溫混熟後送的）→ 充電 → 通電。
@@ -1155,7 +1197,8 @@ export const STUDY = {
   // 12-19 不是家具：太空站的觀測紀錄（記著下一個目的地）。修好＝拿到那顆星球的座標（record）
   obsTide: { need: { green: 1, warm: 1, jungle: 1 }, time: 20 * MIN, gate: 'obs', record: 'tide', name: '觀測紀錄' },
   obsSnow: { need: { crest: 1, peach: 1, tide: 1 }, time: 30 * MIN, gate: 'obs2', record: 'snow', name: '燈塔的觀測紀錄' },
-  obsFour: { need: { green: 1, crest: 1, snow: 1 }, time: 40 * MIN, gate: 'obs3', record: 'four', name: '小木屋的觀測紀錄' },   // 12-19 雪晶星小木屋：修好只有第四顆星球的一半座標（還去不了）   // 12-19 潮汐星燈塔裡的
+  obsFour: { need: { green: 1, crest: 1, snow: 1 }, time: 40 * MIN, gate: 'obs3', record: 'four', name: '小木屋的觀測紀錄' },
+  obsRoute: { need: { jungle: 1, tide: 1, snow: 1 }, time: 60 * MIN, gate: 'route', record: 'dune', name: '雨燕號的航線殘片' },   // 12-19 月塵星：船上被刪掉的航線，跟小木屋的半個座標拼起來   // 12-19 雪晶星小木屋：修好只有第四顆星球的一半座標（還去不了）   // 12-19 潮汐星燈塔裡的
 };
 export const studyName = id => STUDY[id].name || FURNITURE[id].name;
 const studyDone = (s, id) => STUDY[id].record ? recordDone(s, STUDY[id].record) : hasBlueprint(s, id);
@@ -1184,7 +1227,7 @@ export function studyHint(id) {
   const need = STUDY[id].need, keys = Object.keys(need);
   if (keys.length < 3) return '';
   const from = [...new Set(keys.map(matFrom).filter(Boolean))];
-  return '材料有一種來自' + from.join('、');
+  return from.length > 1 ? '材料有' + ' 一兩三四'[from.length] + '種，分別來自' + from.join('、') : '材料有一種來自' + from[0];   // 12-19 航線殘片：三種都來自不同星球
 }
 // 研究時間到了 → 拿到設計圖。回傳研究完成的家具 id（沒有就 null）
 export function studyUpdate(s, now) {
@@ -1512,6 +1555,7 @@ export function postcardOf(d) {
 export const MEMORIES = [
   { id: 'launch', title: '出發那天', fix: 'team', dreams: [{ id: 'launch1', place: 'bridge' }, { id: 'launch2', place: 'lab' }, { id: 'launch3', place: 'room' }] },
   { id: 'smile', title: '看鏡頭', fix: 'face', dreams: [{ id: 'smile1', place: 'shop' }, { id: 'smile2', place: 'room' }, { id: 'smile3', place: 'lab' }] },
+  { id: 'moon', title: '月塵的筆記', fix: null, dreams: [{ id: 'moon1', place: 'lab' }, { id: 'moon2', place: 'room' }, { id: 'moon3', place: 'bridge' }] },   // 12-19 月塵星：證件不修格子（冷凍時間留給第五章）
 ];
 export const ID_FIX = { team: '所屬', face: '證件照', cryo: '冷凍時間' };   // 名字：主角沒有名字（只用「你」），不修
 export const DREAMS = Object.fromEntries(MEMORIES.flatMap(m => m.dreams.map(d => [d.id, { ...d, mem: m.id }])));
@@ -1549,6 +1593,6 @@ export function findTrace(s, id, now) {
 }
 export const memDone = (s, mid) => memById(mid).dreams.every(d => s.mem && s.mem.found[d.id]);
 export const memStarted = s => MEMORIES.filter(m => m.dreams.some(d => s.mem && s.mem.dreams[d.id]));
-export const idFixed = s => new Set(MEMORIES.filter(m => memDone(s, m.id)).map(m => m.fix));
+export const idFixed = s => new Set(MEMORIES.filter(m => m.fix && memDone(s, m.id)).map(m => m.fix));
 // 這個地方有沒有等著找的線索（印好了、還沒找到）
 export const tracesAt = (s, place) => Object.values(DREAMS).filter(d => d.place === place && dreamState(s, d.id) === 'photo').map(d => d.id);
