@@ -1,6 +1,6 @@
 // 開場劇情的畫面工具（12-13，新手劇情.md）：對話框、教學指引圈、提示、拖曳箭頭、等條件、黑幕。
 // 劇情順序本身寫在 main.js 最後的「開場劇情」那段；這裡只管畫面元件，不碰遊戲資料
-export function makeStory(phone, { avatar }) {
+export function makeStory(phone, { avatar, clear }) {   // clear(el)：圈到東西時，把蓋在上面的跳窗關掉（main.js 給）
   const layer = document.createElement('div'); layer.className = 'story'; phone.append(layer);
   const k = () => phone.getBoundingClientRect().width / 390;   // 手機畫面縮放
   // 元素在手機畫面裡的位置（設計稿座標 390×844）
@@ -70,11 +70,14 @@ export function makeStory(phone, { avatar }) {
     const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;
     layer.append(ring, tip);
     const walls = lock ? [block(), block(), block(), block()] : [];
+    let shown = false;
     const put = () => {
       const el = typeof target === 'function' ? target() : target;
       const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       ring.hidden = !ok || !showRing; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
-      if (!ok) return;
+      if (!ok) { shown = false; return; }
+      // 12-19 使用者：教學時要把多餘的跳窗關掉（手錶開著時溫溫來了，「現在！」圈在手錶後面，× 又被擋住，卡住）→ 圈到的那一刻先清掉
+      if (!shown) { shown = true; if (clear) clear(el); }
       reveal(el);
       const b = box(el);
       // .btn 下面有 4px 的立體邊，圈要連它一起圈，上下才會一樣寬

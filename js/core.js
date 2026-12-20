@@ -619,7 +619,8 @@ export function pickIceFruit(s) { if ((s.goods.snow || 0) > 0 || !goodsWanted(s,
 // 遇到沙沙後點岩石拱門：沙沙坐在拱門下看大行星 → 第三個夢（moon3：夢裡有人在控制台畫記號；照片在控制台找到跟燈塔一樣的記號）
 export const MOON_T = { route: 30 * MIN };   // 小樣用 ?fast 縮短
 export const moonOf = s => storyOf(s, 'moon');
-export const routeReady = (s, now) => !!s.story && !!s.story.fourTold && !s.open.route && now >= (s.story.fourAt || 0) + MOON_T.route;
+export const routeAt = s => (s.story.fourAt || 0) + MOON_T.route;   // AI 幾點會找到航線殘片
+export const routeReady = (s, now) => !!s.story && !!s.story.fourTold && !s.open.route && now >= routeAt(s);
 export function openRoute(s, now) { if (!routeReady(s, now)) return { ok: false }; s.open.route = 1; moonOf(s).routeAt = now; return { ok: true }; }
 // 月塵孵的鳥（和尚、秋草、塞內加爾、麥耶氏）：沙沙認得月塵的味道
 export const MOON_SPECIES = [...new Set(Object.entries(RECIPES).filter(([k]) => k.split('+').includes('moon')).map(([, sp]) => sp))];
@@ -887,6 +888,7 @@ export function collectPlanetDrop(s, k) {
   return { ok: true, kind: d.kind, n: d.n || 5, seeds: d.seeds || 0 };
 }
 export const chargeLevel = (s, now) => { const r = repairOf(s); return r.chargeAt == null ? null : Math.min(1, (now - r.chargeAt) / REPAIR_T.charge); };
+export const chargeEnd = s => repairOf(s).chargeAt + REPAIR_T.charge;   // 幾點充飽（12-20 倒數用）
 export const repairState = s => repairOf(s);
 export const alienCaught = s => caught(repairOf(s));
 export const singing = (s, now) => { const r = repairOf(s); if (r.chargeAt == null) return false; const t = now - r.chargeAt - REPAIR_T.charge; return t >= 0 && t < REPAIR_T.song; };

@@ -7,7 +7,7 @@
     --pink: #f7a8bb; --pink-d: #e88aa1; --pink-dd: #d27590; --pink-l: #fde3ea;
     --mint: #8fdccb; --mint-d: #5fc1ad; --mint-dd: #45a693; --mint-l: #dcf6ef; --glow: #7ff0dc;
     --lav: #cfc3f2; --lav-d: #a99ae0; --lav-l: #efeafd;
-    --butter: #ffe59a; --butter-d: #f4c562;
+    --butter: #ffe59a; --butter-d: #f4c562; --butter-dd: #d9a03c;
     --warm-l: #ffe6cc; --warm: #f2b27a; --warm-d: #a0582a;   /* 12-19 不怕冷（叢林果） */
     --plate: linear-gradient(#ffffff, #f5f1ff);
     /* 「糖果」層次：外框色 → 白內線 → 下方陰影 */
@@ -1520,10 +1520,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rate-tag.open { box-shadow: 0 0 0 2px #fff, 0 2px 0 var(--mint-dd); }
 #phone:not(.in-room) #rateRoom, #phone:not(.in-planet) #rateOut, #phone:has(.lobby:not([hidden])) #rateOut { display: none; }
 .rate-pop { position: absolute; left: 10px; top: 66px; z-index: 31; }   /* z 31＝蓋過 AI 小鳥（#aiSide 30） */
-#phone:has(.lobby:not([hidden])) .rate-pop { display: none; }
+#phone.in-planet:has(.lobby:not([hidden])) .rate-pop { display: none; }   /* 只在太空站裡藏；房間不受大廳影響 */
 .fixpill { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px;
   background: rgba(246,243,255,.95); box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 13px/1 inherit; cursor: pointer; }
 .fixpill[hidden] { display: none; }
+/* 12-20 主線在等的事（等溫溫、充電中…）掛在手錶圖示下面，左邊對齊手錶（置中會碰到房間的招牌）；奶油黃＝等待，跟綠色的產量分開。數字等寬，走的時候不會左右跳 */
+.rate-tag.wait { left: 0; transform: translateY(-7px); color: var(--navy); background: linear-gradient(var(--butter), var(--butter-d)); box-shadow: 0 2px 0 var(--butter-dd); font-variant-numeric: tabular-nums; }
 /* 掉落速度：一小時掉幾個；點了展開加成清單（照加成種類列，0 的不列） */
 .rate-pill { display: flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px; background: rgba(246,243,255,.95);
   box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 14px/1 inherit; white-space: nowrap; cursor: pointer; }
