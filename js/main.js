@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261221b';
-import { makeStory } from './story.js?v=20261221b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261221b';
+import * as G from './core.js?v=20261221c';
+import { makeStory } from './story.js?v=20261221c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261221c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1437,12 +1437,36 @@ const ID_PIC = '<img src="art/id-photo.webp" alt="">', ID_PIC_OK = '<img src="ar
 // 使用者：「要顯示的是主線硬卡住玩家的部分（比如等待溫溫、太空站充電），直接顯示在畫面上，不要寫在點了出現的介紹內」；資源（羽毛、基因、種植）不用。
 // 目前任務 curTask 的 w＝{ t: 等什麼, until: 幾點到, at: 哪個畫面本來就看得到（實驗室的 hatch／study） }，掛在上面那列的手錶圖示下面，每個畫面同一個位置。航行中寫在停靠牌上
 const wenwenAt = () => { const r = rp(); return r.singer != null && !r.visit && !G.alienCaught(state) ? r.nextAt : null; };   // 玄鳳唱歌了、溫溫還沒來：幾點來
+// 12-21 使用者：「和劇情有關的，手錶裡面也要顯示時間／相關的地方也顯示」→ 手錶任務框等待的那一行後面、場景上相關的東西旁邊也寫。
+// w.p＝場景上哪裡：meter 太空站電量表右邊、plate 點心盤上面、tide 燈塔旁邊、route 星圖未知星球的按鈕。
+// 同一個畫面只寫一次：相關的東西在畫面上看得到、或開著手錶（任務框裡有），手錶圖示下面的牌子先收起來（跟實驗室一樣）
+const waitNow = p => { const k = curTask(), w = k && k.w, t = now(); return w && w.p === p && w.until > t ? w.t + ' ' + fmtClock(w.until - t) : null; };
+const inPhone = el => { const r = el.getBoundingClientRect(), P = phone.getBoundingClientRect(); return r.width > 0 && r.left >= P.left && r.right <= P.right && r.top >= P.top && r.bottom <= P.bottom; };   // 整個看得到才算（切到一半的時候牌子還在）
+const pMeasure = (c => s => c.measureText(s).width)(Object.assign(document.createElement('canvas').getContext('2d'), { font: '800 11px sans-serif' }));   // 跟 CSS .p-time text 同一個字型
+// 場景上的小提示窗（跟培養液那個同一種樣子）：尖角尖端在 (x, y)，dir 'l'＝窗在右邊、尖角指左；'r'＝窗在左邊、尖角指右；'d'＝窗在上面、尖角指下。txt＝null 收起來。回傳：畫面上看得到
+function pTime(id, txt, x, y, dir) {
+  const g = $(id); if (!g) return false;
+  g.classList.toggle('show', txt != null); if (txt == null) return false;
+  const [sh, bg, tip, tx] = g.children, w = Math.ceil(pMeasure(txt)) + 12, h = 17;
+  const bx = dir === 'l' ? x + 5 : dir === 'r' ? x - 5 - w : x - w / 2, by = dir === 'd' ? y - 5 - h : y - h / 2;
+  for (const r of [sh, bg]) { r.setAttribute('x', bx); r.setAttribute('width', w); r.setAttribute('height', h); }
+  sh.setAttribute('y', by + 1.5); bg.setAttribute('y', by);
+  tip.setAttribute('d', dir === 'd' ? `M${x} ${y}L${x - 4} ${y - 5.5}H${x + 4}Z` : `M${x} ${y}L${x + (dir === 'l' ? 5.5 : -5.5)} ${y - 4}V${y + 4}Z`);
+  tx.setAttribute('x', bx + w / 2); tx.setAttribute('y', by + 12.5); if (tx.textContent !== txt) tx.textContent = txt;
+  return view === 'planet' && $('lobby').hidden && inPhone(g);
+}
 let taskSeen = '';
 function waitTick() {
-  const k = curTask(), w = k && k.w, t = now(), tag = $('watchTag');
-  tag.hidden = !w || w.until <= t || (view === 'lab' && w.at === labMode);
-  if (!tag.hidden) tag.textContent = w.t + ' ' + fmtClock(w.until - t);
-  if ($('bookVeil').classList.contains('show')) { const h = taskHtml(), el = $('bookBody').querySelector('.task'); if (el && taskSeen !== h) el.outerHTML = h; taskSeen = h; }   // 開著手錶等到了：換成下一步
+  const k = curTask(), w = k && k.w, t = now(), tag = $('watchTag'), on = !!w && w.until > t, clock = on ? fmtClock(w.until - t) : '', book = $('bookVeil').classList.contains('show');
+  const pi = rp().slots.findIndex(x => x && x.id === 'teacup'), pg = pi >= 0 && slotGeo(pi), rb = $('routeBtn');
+  if (rb) rb.textContent = waitNow('route') || '座標不完整';
+  const seen = [pTime('stTime', on && w.p === 'meter' ? clock : null, 729, 451.5, 'l'),   // 電量表跟培養液的燈一樣，旁邊寫時間就看得懂
+    pTime('plateTime', on && w.p === 'plate' && pg ? w.t + ' ' + clock : null, pg ? pg.X(pg.A.img.w / 2) : 0, pg ? pg.Y(0) : 0, 'd'),
+    pTime('tideTime', on && w.p === 'tide' ? w.t + ' ' + clock : null, 199, 146, 'r'),   // 燈塔右邊是太空船，放左邊
+    !!rb && on && w.p === 'route' && view === 'bridge' && inPhone(rb)].some(Boolean);
+  tag.hidden = !on || book || seen || (view === 'lab' && w.at === labMode);
+  if (!tag.hidden) tag.textContent = w.t + ' ' + clock;
+  if (book) { const h = taskHtml(), el = $('bookBody').querySelector('.task'); if (el && taskSeen !== h) el.outerHTML = h; taskSeen = h; }   // 開著手錶：時間每秒走；等到了換成下一步
 }
 setInterval(waitTick, 500);
 // 12-17 使用者選 B：手冊上面釘「目前任務」（照主線進度算，做完打勾）＋下面紀錄。d：true＝做完、'q'＝還不知道在哪
@@ -1455,24 +1479,36 @@ function curTask() {
   if (!G.alienCaught(state) && !f.window) return { t: '大廳好像有動靜', a: [['回太空站的大廳看看', false]] };
   if (!G.alienCaught(state)) {
     const tiel = tielBird(), placed = R.slots.some(x => x && x.id === 'teacup'), egg = !tiel && tielEgg() && !G.eggReady(state, now()) && state.incubator.readyAt, come = wenwenAt();
-    return { t: '作戰計畫', w: come ? { t: '等溫溫', until: come } : egg ? { t: '孵蛋中', until: egg, at: 'hatch' } : null, a: [['印「暖暖點心盤」', placed || G.planetSpare(state, 'teacup') > 0], ['放在叢林星的空地', placed],
-      ...(tiel ? [] : [[egg ? '等冠羽的蛋孵出來' : tielEgg() ? '冠羽的蛋孵好了，去實驗室看看' : '孵一隻會吹口哨的鳥', false]]),
-      [`帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌`, R.singer != null], [R.visit ? '溫溫來了！到外面看看' : '等溫溫來吃', false]] };
+    return { t: '作戰計畫', w: come ? { t: '等溫溫', until: come, p: 'plate' } : egg ? { t: '孵蛋中', until: egg, at: 'hatch' } : null, a: [['印「暖暖點心盤」', placed || G.planetSpare(state, 'teacup') > 0], ['放在叢林星的空地', placed],
+      ...(tiel ? [] : [[egg ? '等冠羽的蛋孵出來' : tielEgg() ? '冠羽的蛋孵好了，去實驗室看看' : '孵一隻會吹口哨的鳥', false, !!egg]]),
+      [`帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌`, R.singer != null], [R.visit ? '溫溫來了！到外面看看' : '等溫溫來吃', false, !!come]] };
   }
   if (!R.fixed.battery) return { t: '修好太空站', a: fixList() };
-  if (lv < 1) return { t: '太空站充電中', w: { t: '充電中', until: G.chargeEnd(state) }, a: [['等電池充飽', false]] };
+  if (lv < 1) return { t: '太空站充電中', w: { t: '充電中', until: G.chargeEnd(state), p: 'meter' }, a: [['等電池充飽', false, 1]] };
   if (!f.power) return { t: '太空站充飽電了', a: [['到叢林星外面看看', false]] };
   if (!G.isOpen(state, 'station')) return { t: '叫醒太空站', a: [['進太空站的大廳看看', false]] };
   const a = [['找一隻鳥搬去太空站，陪小管家', G.stationCount(state) > 0], ['讓鳥到空地的家具上玩', !!f.outSeat]];
   if (!a.every(x => x[1] === true)) return { t: '讓叢林星熱鬧起來', a };
   // 12-19 之後的主線：觀測紀錄 → 潮汐星 → 燈塔 → 雪晶星
   const T = tide(), landed = id => !!(state.story.landed && state.story.landed[id]);
-  const fix = t => { const c = state.study.cur, on = c && G.STUDY[c.id].record; return { t, w: on ? { t: '修復中', until: c.until, at: 'study' } : null, a: [[on ? '等資料修復機修好' : '到實驗室，用資料修復機研究', false]] }; };
+  // 12-21 使用者問「是不是沒有去第二顆星球的劇情」：熱鬧起來之後到觀測紀錄之前，劇情只在特定畫面自動觸發，手錶以前寫「暫時沒有」→ 補上。
+  // 順序跟 storyFree 一樣：叢林果 → 進實驗室開研究 → 研究好一張設計圖、進實驗室開種植 → 種下第一顆種子 → 進太空站大廳（小管家給觀測紀錄）
+  // 12-21 使用者：「種植就好了，不用等收成／收成搬到支線去，不要卡主線進度」→ 不等收成、不倒數
+  if (!G.isOpen(state, 'obs') && !landed('tide')) {
+    if (!G.isOpen(state, 'study')) return { t: '帶回叢林果', a: [['等空地上的鳥帶回叢林果', !!state.story.gotGoods || state.goods.jungle > 0], ['回實驗室看看', false]] };
+    if (!G.isOpen(state, 'plant')) {
+      const c = state.study.cur, done = G.studiedAny(state);
+      return { t: '資料修復機', w: c && !done ? { t: '研究中', until: c.until, at: 'study' } : null, a: [['到實驗室，用資料修復機研究一張設計圖', !!c || done], [done ? '研究好了，回實驗室看看' : '等研究好', false, !!c && !done]] };
+    }
+    const planted = firstPlant();
+    return { t: '第一次種植', a: [[planted || G.seedCount(state) > 0 ? '在實驗室種下種子' : '等空地上的鳥帶回種子', planted], ['回太空站的大廳看看', false]] };
+  }
+  const fix = t => { const c = state.study.cur, on = c && G.STUDY[c.id].record; return { t, w: on ? { t: '修復中', until: c.until, at: 'study' } : null, a: [[on ? '等資料修復機修好' : '到實驗室，用資料修復機研究', false, on]] }; };
   const go = id => { const tr = state.travel; return { t: '去' + pName(id), a: [[tr && tr.to === id ? '航行中' : '到控制台，前往' + pName(id), false]] }; };
   if (G.isOpen(state, 'obs') && !G.recordDone(state, 'tide')) return fix('修好觀測紀錄');
   if (G.recordDone(state, 'tide') && !landed('tide')) return go('tide');
   if (landed('tide') && !T.emblem) return { t: '調查潮汐星', a: [['到潮汐星外面看看', false]] };
-  if (T.emblem && !T.lit) { const up = G.bigTide(state, now()); return { t: '點亮燈塔', w: up ? null : { t: '等大潮', until: T.tideAt }, a: [[up ? '大潮來了！去點燈塔' : '等大潮', false]] }; }
+  if (T.emblem && !T.lit) { const up = G.bigTide(state, now()); return { t: '點亮燈塔', w: up ? null : { t: '等大潮', until: T.tideAt, p: 'tide' }, a: [[up ? '大潮來了！去點燈塔' : '等大潮', false, !up]] }; }
   if (T.lit && !G.isOpen(state, 'obs2')) return { t: '燈塔裡面', a: [['再去燈塔看看', false]] };
   if (G.isOpen(state, 'obs2') && !G.recordDone(state, 'snow')) return fix('修好燈塔的觀測紀錄');
   if (G.recordDone(state, 'snow') && !landed('snow')) return go('snow');
@@ -1482,7 +1518,7 @@ function curTask() {
   if (G.isOpen(state, 'obs3') && !G.recordDone(state, 'four')) return fix('修好小木屋的觀測紀錄');
   // 12-19 小樣：月塵星。12-20：半個座標之後、AI 找到航線殘片前也寫還要多久（原本是「暫時沒有」）
   const M = moon();
-  if (state.story.fourTold && !G.isOpen(state, 'route')) { const ok = G.routeReady(state, now()); return { t: '另一半座標', w: ok ? null : { t: '找座標', until: G.routeAt(state) }, a: [[ok ? '回房間看看' : '等 AI 小鳥翻完船上的資料', false]] }; }
+  if (state.story.fourTold && !G.isOpen(state, 'route')) { const ok = G.routeReady(state, now()); return { t: '另一半座標', w: ok ? null : { t: '找座標', until: G.routeAt(state), p: 'route' }, a: [[ok ? '回房間看看' : '等 AI 小鳥翻完船上的資料', false, !ok]] }; }
   if (G.isOpen(state, 'route') && !G.recordDone(state, 'dune')) return fix('修好航線殘片');
   if (G.recordDone(state, 'dune') && !landed('dune')) return go('dune');
   if (landed('dune') && !M.dome) return { t: '調查月塵星', a: [['到月塵星外面看看', false]] };
@@ -1493,7 +1529,8 @@ function curTask() {
 function taskHtml() {
   const k = curTask();
   if (!k) return '<div class="task"><h4>目前任務</h4><b>暫時沒有</b><p>四處走走，陪陪鳥鳥吧。</p></div>';
-  return `<div class="task"><h4>目前任務</h4><b>${k.t}</b><ul>${k.a.map(([x, d]) => `<li${d === true ? ' class="ok"' : d === 'q' ? ' class="q"' : ''}>${x}</li>`).join('')}</ul></div>`;
+  const left = k.w && k.w.until > now() ? fmtClock(k.w.until - now()) : '';   // 12-21 等待的那一行（第三格）後面寫還剩多久
+  return `<div class="task"><h4>目前任務</h4><b>${k.t}</b><ul>${k.a.map(([x, d, wt]) => `<li${d === true ? ' class="ok"' : d === 'q' ? ' class="q"' : ''}>${x}${wt && left ? `<em>${left}</em>` : ''}</li>`).join('')}</ul></div>`;
 }
 function renderBook() {
   const n = notes(), ks = Object.keys(n), unread = ks.filter(k => !n[k]).length, cl = state.story.camLog;
@@ -2068,6 +2105,7 @@ const SPOT_STAR = {
   dune: { dRing: [610, 40], dDome: [178, 250], dArch: [676, 230], dDune: [532, 336], dSand: [400, 560], dShip: [410, 110] },
 };
 const tide = () => G.tideOf(state), snow = () => G.snowOf(state), moon = () => G.moonOf(state);
+const firstPlant = () => !!(state.story.planted || state.story.harvested || G.gardenState(state).plots.some(Boolean));   // 12-21 種下第一顆種子（舊存檔收成過、田裡有東西也算）→ 太空站的觀測紀錄
 const spotsSeen = () => state.story.spots || (state.story.spots = {});
 function renderSpots() {
   // 12-17 使用者手機：有對話的提示閃光不明顯（原本 18 單位、白色，跟花和螢火蟲混在一起）→ 大一倍的金色星星＋光暈＋往外擴散的光環，不會整個消失
@@ -3107,7 +3145,7 @@ function renderBridge() {
   const r = $('smRoute'), on = known(sel) && docked !== sel.id;
   r.setAttribute('x1', s.x); r.setAttribute('y1', s.y); r.setAttribute('x2', on ? sel.x : s.x); r.setAttribute('y2', on ? sel.y : s.y);
   const card = $('pcard');
-  if (!known(sel)) card.innerHTML = sel.id === 'dune' && G.recordDone(state, 'four') ? `<span class="txt"><b>未知星球</b><small>小木屋的觀測紀錄裡的星球。座標只有一半，還飛不過去。</small></span><button class="go" disabled>座標不完整</button>`   // 12-19 雪晶星小木屋的觀測紀錄
+  if (!known(sel)) card.innerHTML = sel.id === 'dune' && G.recordDone(state, 'four') ? `<span class="txt"><b>未知星球</b><small>小木屋的觀測紀錄裡的星球。座標只有一半，還飛不過去。</small></span><button class="go" id="routeBtn" disabled>${waitNow('route') || '座標不完整'}</button>`   // 12-19 雪晶星小木屋的觀測紀錄
     : `<span class="txt"><b>未知星球</b><small>訊號太弱，還看不清楚。</small></span><button class="go" disabled>還沒有座標</button>`;
   else if (state.travel) card.innerHTML = `<span class="txt"><b>${pName(sel.id)}</b><small>${pIntro(sel.id)}</small></span><button class="go" id="goBtn" disabled>航行中 ${fmtClock(state.travel.arriveAt - now())}</button>`;
   else card.innerHTML = `<span class="txt"><b>${pName(sel.id)}</b><small>${pIntro(sel.id)}</small></span><button class="go" id="goBtn">${docked === sel.id ? '外出' : '前往'}</button>`;
@@ -3561,7 +3599,7 @@ function slotCard(i) {
   showCard(`<b>空位</b><small>擺家具，就能讓鳥鳥出來玩。溫溫也會來。</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">沒有多的地上家具，去設計室列印</button></div>'}`, 'slot:' + i);
 }
 // 畫面：空位上的家具、來玩的溫溫、掉的東西、太空站修好的部分
-const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.querySelector('.pw[data-w="jungle"]').append(pLayer);   // 戶外的鳥、家具只在叢林星
+const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.querySelector('.pw[data-w="jungle"]').append(pLayer, $('plateTime'));   // 戶外的鳥、家具只在叢林星（12-21 點心盤的倒數放最上面）
 // 12-15 戶外家具：跟房間用同一張圖、同一套站點，縮成遠景大小（點心盤在外面 112 寬＝房間的 0.56 倍）
 const OUT_K = .56;
 function slotGeo(i) {
@@ -4079,7 +4117,7 @@ function storyFree() {
   else if (G.recordDone(state, 'dune') && !state.story.duneTold && (view === 'lab' || view === 'room') && labIdle()) { storyBusy = true; stCoords('dune').finally(() => storyBusy = false); }
   else if (view === 'planet' && state.docked === 'dune' && planetFree() && !moon().arrived) { storyBusy = true; stDuneArrive().finally(() => storyBusy = false); }
   else if (view === 'planet' && state.docked === 'dune' && planetFree() && moon().dome && !moon().sasa && dunePlay().some(G.isMoonBird)) { storyBusy = true; stSasa().finally(() => storyBusy = false); }
-  else if (view === 'planet' && !$('lobby').hidden && state.story.harvested && G.isOpen(state, 'plant') && !G.isOpen(state, 'obs')) { storyBusy = true; stObs().finally(() => storyBusy = false); }
+  else if (view === 'planet' && !$('lobby').hidden && firstPlant() && G.isOpen(state, 'plant') && !G.isOpen(state, 'obs')) { storyBusy = true; stObs().finally(() => storyBusy = false); }
   else if (view === 'lab' && labMode === 'hatch' && (state.docked === 'snow' || snow().arrived) && !state.story.labFood && labIdle()) { storyBusy = true; stFoodSlot().finally(() => storyBusy = false); }
   else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab' && labIdle()) { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '高濃度培養液用完啦。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
   else repairNudge();
@@ -4101,7 +4139,7 @@ async function stPlant() {
   openSys('plant'); renderLab(); flash($('labMode'), 'reveal', 900);
   await ST.guide(() => $('labMode').querySelector('[data-m="plant"]'), '點「種植」看看', () => labMode === 'plant' || view !== 'lab', 'below');
 }
-// 12-19 第一次收成後進太空站大廳：小管家翻出太空站以前的觀測紀錄（記著下一個目的地；放了幾百年壞掉了）→ 研究機多一個目標
+// 12-19 第一次收成後進太空站大廳（12-21 使用者改成種下去就好，收成不卡主線）：小管家翻出太空站以前的觀測紀錄（記著下一個目的地；放了幾百年壞掉了）→ 研究機多一個目標
 async function stObs() {
   botSay('嗶嗶！', 1400); await ST.wait(1500);
   await ST.talk([['ai', '小管家在倉庫翻到一張舊資料卡，說要給你。'], ['me', '上面畫的是……星圖？'], ['ai', '是太空站以前的觀測紀錄，好像一直在看很遠的地方。'], ['ai', '不過放太久了，資料壞得亂七八糟。'], ['me', '拿回去給資料修復機試試看吧。']]);

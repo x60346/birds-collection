@@ -61,13 +61,14 @@ export function plantSeed(s, i, id, now) {
   if (g.plots[i]) return { ok: false, reason: '這一格已經種了' };
   if (!SEEDS[id] || !(s.seeds[id] > 0)) return { ok: false, reason: '沒有' + (SEEDS[id] ? SEEDS[id].name : '種子') + '了' };
   s.seeds[id]--; g.plots[i] = { id, at: now };
+  if (s.story) s.story.planted = 1;   // 12-21 使用者：「種植就好了，不用等收成／收成搬到支線去，不要卡主線進度」→ 種下去就接太空站的觀測紀錄劇情
   return { ok: true };
 }
 export function harvest(s, i, now) {
   const st = plotState(s, i, now);
   if (st.st !== 'ready') return { ok: false, reason: st.st === 'empty' ? '這一格還沒種' : '還沒長好' };
   const S = SEEDS[st.id]; s.goods[S.crop] = (s.goods[S.crop] || 0) + S.n; gardenOf(s).plots[i] = null;
-  if (s.story) s.story.harvested = 1;   // 12-19 第一次收成 → 太空站的觀測紀錄劇情
+  if (s.story) s.story.harvested = 1;   // 12-19 第一次收成（12-21 起主線改看 planted，收成不卡主線；這個留著舊存檔算「種過」）
   return { ok: true, crop: S.crop, n: S.n };
 }
 export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.some(x => SPECIES[species].foodTags.includes(x));

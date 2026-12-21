@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261221b">
+<link rel="stylesheet" href="css/game.css?v=20261221c">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -195,6 +195,8 @@
         <image class="st-panel-new" href="art/st-pnew.webp" x="567" y="412" width="52" height="51"/>
         <!-- 充電量表（.charging／.powered） -->
         <g transform="translate(47 15)"><g class="st-meter"><rect x="615" y="430.5" width="62" height="12" rx="4" fill="#5b5a96" stroke="#7a68b0" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><g class="segs"><rect class="seg" x="618.5" y="433.5" width="9" height="6" rx="1.6" fill="#8d88c4"/><rect class="seg" x="629.9" y="433.5" width="9" height="6" rx="1.6" fill="#8d88c4"/><rect class="seg" x="641.3" y="433.5" width="9" height="6" rx="1.6" fill="#8d88c4"/><rect class="seg" x="652.7" y="433.5" width="9" height="6" rx="1.6" fill="#8d88c4"/><rect class="seg" x="664.1" y="433.5" width="9" height="6" rx="1.6" fill="#8d88c4"/></g></g></g>
+        <!-- 12-21 充電中：電量表右邊的小提示窗寫還要多久（main.js pTime） -->
+        <g class="p-time" id="stTime"><rect class="sh" rx="5"/><rect rx="5"/><path/><text text-anchor="middle"></text></g>
         <g transform="translate(17 -17)"><g class="st-scan"><g class="beam"><rect x="598" y="-8" width="144" height="16" rx="8" fill="#7ff0dc" opacity=".28"/><rect x="598" y="-1.2" width="144" height="2.4" rx="1.2" fill="#7ff0dc"/><rect x="606" y="-.5" width="40" height="1" rx=".5" fill="#fff"/></g></g></g>
         <g transform="translate(25 4)"><g class="tag-st"><rect x="616" y="462" width="104" height="22" rx="11" fill="rgba(64,63,116,.85)"/><text x="668" y="477" text-anchor="middle">廢棄太空站</text></g></g>
       </g>
@@ -230,6 +232,8 @@
         <image class="fg-tree" href="art/fg-tree.webp" x="-92" y="150" width="337" height="620"/>
         <image class="fg-leaves" href="art/fg-leaves.webp" x="596" y="594" width="230" height="177"/>
       </g>
+      <!-- 12-21 等溫溫：點心盤上面的小提示窗（main.js 搬到 pLayer 後面，才蓋得過盤子） -->
+      <g class="p-time" id="plateTime"><rect class="sh" rx="5"/><rect rx="5"/><path/><text text-anchor="middle"></text></g>
       <g class="spot-tw" data-pl="jungle"></g><!-- 沒點過的地方閃一顆星：疊在前景上面（花長在前景的樹上），不擋點擊 -->
       </g>
       <!-- 12-19 小樣：潮汐星、雪晶星（GPT 畫，ai-art/60、61、70、71；前景拆成三件）。燈塔、潮池的水母、兩個月亮都是背景畫好的 -->
@@ -242,6 +246,8 @@
         <image class="j-ship" href="art/ship.webp" x="300" y="100" width="120" height="69"/>
         <!-- 12-19 燈塔的光（點亮後 #planet.t-lit）：燈室一團光＋左右掃的光束（橫向縮放＝光在轉） -->
         <g class="t-lamp"><path class="t-beam" d="M213 147L470 124V170Z" fill="url(#tBeam)"/><circle cx="213" cy="147" r="30" fill="url(#tLampGlow)"/></g>
+        <!-- 12-21 等大潮：燈塔旁邊的小提示窗 -->
+        <g class="p-time" id="tideTime"><rect class="sh" rx="5"/><rect rx="5"/><path/><text text-anchor="middle"></text></g>
         <!-- 宇宙郵差（12-19 暫代：遠遠的一團光，降落在燈塔的小島；之後換 GPT 圖） -->
         <g class="t-post" id="tPost"><circle r="16" fill="url(#tLampGlow)"/><ellipse rx="7" ry="3.4" fill="#fffbe8" stroke="#e8c46a" stroke-width="1.4"/></g>
         <g class="spots">
@@ -701,6 +707,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261221b"></script>
+<script type="module" src="js/main.js?v=20261221c"></script>
 </body>
 </html>

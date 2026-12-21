@@ -445,6 +445,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-21 開始計時後，燈的右邊冒一個小提示窗寫還剩多久；浮在外面不佔位置，用完收起來，燈不會移動、罐子上不會空一格 */
 .pod .cap .boost em { position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 6px; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1.2; color: var(--navy); white-space: nowrap; background: var(--butter); box-shadow: 0 1.5px 0 var(--butter-dd); font-variant-numeric: tabular-nums; }
 .pod .cap .boost em::before { content: ''; position: absolute; right: 100%; top: 50%; margin-top: -4px; border: 4px solid transparent; border-left: 0; border-right: 5px solid var(--butter); }
+/* 12-21 場景上的倒數（太空站電量表右邊、點心盤上面、燈塔旁邊）：跟培養液的小提示窗同一種樣子；位置、寬度 main.js pTime 算（字型要跟 pMeasure 一樣） */
+.p-time { display: none; pointer-events: none; }
+.p-time.show { display: inline; }
+.p-time rect, .p-time path { fill: var(--butter); }
+.p-time rect.sh { fill: var(--butter-dd); }
+.p-time text { font: 800 11px sans-serif; fill: var(--navy); font-variant-numeric: tabular-nums; }
 .pod .glass, .pl-glass { display: block; position: relative; height: var(--gh, 226px); border-radius: 30px; overflow: hidden;
   background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 35%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.14));
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(127,240,220,.5), 0 0 30px 4px rgba(127,240,220,.25); }
@@ -641,6 +647,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .task li.ok::before { background: var(--butter) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.2 5 8.6 9.6 3.6' fill='none' stroke='%232f2e57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
 .task li.q { opacity: .6; }
 .task li.q::before { box-shadow: inset 0 0 0 1.5px rgba(255,229,154,.7); background: repeating-linear-gradient(45deg, rgba(255,229,154,.5) 0 2px, transparent 2px 4px); }
+/* 12-21 等待的那一行後面寫還剩多久（跟手錶圖示下面的牌子同色） */
+.task li em { flex: none; align-self: center; padding: 1px 7px; border-radius: 6px; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.4; color: var(--navy); background: var(--butter); font-variant-numeric: tabular-nums; }
 .task p { margin: 4px 0 2px; font-size: 13px; font-weight: 700; opacity: .8; }
 .task + .gsec { margin-top: 14px; }
 .gsec .cnt { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font: 900 11px/18px ui-monospace, monospace; font-style: normal; letter-spacing: 0; text-align: center; color: #fff; background: var(--pink-d); box-shadow: 0 0 8px rgba(255,120,150,.6); }   /* 只算沒看過的紀錄 */
