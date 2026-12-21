@@ -1,7 +1,7 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261221a';
-import { makeStory } from './story.js?v=20261221a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261221a';
+import * as G from './core.js?v=20261221b';
+import { makeStory } from './story.js?v=20261221b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261221b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1189,6 +1189,7 @@ $('navBridge').onclick = () => showView('bridge');
 $('dockPill').onclick = () => { if (G.isOpen(state, 'bridge')) showView('bridge'); };
 const geneChip = id => `<span class="chip">${vialSVG(id, 22)}${G.GENES[id].name}</span>`;
 const birdChip = sp => `<span class="chip"><b class="spark">✦</b>${G.SPECIES[sp].short}</span>`;
+const fmtMinSec = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };   // 12-21 培養液：一律分:秒（剛開始寫 60:00，不會跳成 1:00:00）
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + mm + ':' + ss : mm + ':' + ss; };
 // 12-16 使用者選 B：依來源分段（泰拉星、叢林星…），一排 5 格、上下滑。有基因的段才有標題（一開始沒基因時什麼都不顯示）。
 // 下面還有就切到一點、底部淡出，看得出能往下滑
@@ -1246,8 +1247,9 @@ function renderLab() {
   go.classList.toggle('ready', ready);
   go.textContent = inc ? (ready ? '孵化' : '孵化中') : '融合';
   go.disabled = inc ? !ready : !(a && b);
-  const lit = Math.ceil(G.boostLeft(state, now()) / (G.BOOST_TIME / G.BOOST_LIGHTS));
-  $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('');   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還剩幾個 10 分鐘（12-17 改註解，原本寫成「還能快孵幾顆」）
+  const boost = G.boostLeft(state, t), lit = Math.ceil(boost / (G.BOOST_TIME / G.BOOST_LIGHTS));
+  $('boost').innerHTML = Array.from({ length: G.BOOST_LIGHTS }, (_, i) => `<b class="${i < lit ? 'on' : ''}"></b>`).join('')   // 用完了燈還在、全暗   // 12-16 高濃度培養液：亮幾格＝還剩幾個 10 分鐘（12-17 改註解，原本寫成「還能快孵幾顆」）
+    + (state.boostUntil && boost > 0 ? `<em>${fmtMinSec(boost)}</em>` : '');   // 12-21 開始計時後，燈旁邊寫還剩多久（還沒開始＝null、用完＝0 都不寫）
   renderGenes();
 }
 for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };

@@ -438,10 +438,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pod { position: absolute; left: 50%; top: 104px; width: 170px; transform: translateX(-50%); }
 .pod .cap, .pl-hood { display: block; position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
 .pod .cap i, .pl-hood i { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--lamp, var(--glow)); box-shadow: 0 0 8px 1px var(--lamp, var(--glow)); }   /* 種植的生長燈＝粉紅（.plot 給 --lamp） */
-/* 12-16 高濃度培養液：培育機頂端的黃燈，亮幾格＝還能快孵幾顆 */
+/* 12-16 高濃度培養液：培育機頂端的黃燈，亮幾格＝還剩幾個 10 分鐘 */
 .pod .cap .boost { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; gap: 4px; }
 .pod .cap .boost b { width: 12px; height: 7px; border-radius: 3px; background: rgba(58,57,104,.25); }
 .pod .cap .boost b.on { background: var(--butter); box-shadow: 0 0 6px 1px rgba(255,229,154,.9); }
+/* 12-21 開始計時後，燈的右邊冒一個小提示窗寫還剩多久；浮在外面不佔位置，用完收起來，燈不會移動、罐子上不會空一格 */
+.pod .cap .boost em { position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 6px; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1.2; color: var(--navy); white-space: nowrap; background: var(--butter); box-shadow: 0 1.5px 0 var(--butter-dd); font-variant-numeric: tabular-nums; }
+.pod .cap .boost em::before { content: ''; position: absolute; right: 100%; top: 50%; margin-top: -4px; border: 4px solid transparent; border-left: 0; border-right: 5px solid var(--butter); }
 .pod .glass, .pl-glass { display: block; position: relative; height: var(--gh, 226px); border-radius: 30px; overflow: hidden;
   background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 35%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.14));
   box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 0 4px rgba(127,240,220,.5), 0 0 30px 4px rgba(127,240,220,.25); }
