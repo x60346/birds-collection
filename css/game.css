@@ -598,7 +598,6 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .crew:not(.list) .crew-list { transform: scale(.1, .02) translateY(200px); opacity: 0; pointer-events: none; }
 /* 名單分頁：太空船／太空站（運輸中放太空站頁） */
 .rtabs { flex: none; display: flex; gap: 6px; padding: 8px 10px 0; }
-.rtabs[hidden] { display: none; }
 .rtabs button { flex: 1; min-width: 0; height: 32px; padding: 0; white-space: nowrap; border: 0; border-radius: 8px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); color: #e4fbf6; font: 800 13px/1 inherit; text-shadow: inherit; cursor: pointer; }
 .rtabs button i { font-style: normal; font-size: 11px; margin-left: 5px; opacity: .75; }   /* 船員名單分頁的隻數 */
 .rtabs button.on { background: rgba(127,240,220,.32); box-shadow: inset 0 0 0 1.5px var(--glow); color: #fff; }
@@ -613,6 +612,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .thumb:not(.ok) { background: rgba(30,28,70,.14); border-radius: 12px; }
 .rcard .pic { width: 100%; height: 60px; display: grid; place-items: center; padding: 0 4px; }
 .rcard canvas { width: 100%; filter: drop-shadow(0 0 4px rgba(127,240,220,.5)); }
+/* 12-21 相簿的照片卡：直的縮圖（照片是手機畫面的比例，縮圖裁成 3:4），下面寫在哪裡、幾點拍的 */
+.rcard.photo { padding: 4px 4px 6px; }
+.rcard.photo .pic { height: auto; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 6px; }
+.rcard .pic img { width: 100%; height: 100%; object-fit: cover; }
+.rcard.photo .nm { min-height: 0; padding-top: 2px; font-size: 11px; line-height: 1.35; }
 .rcard .nm { font-size: 12px; font-weight: 800; color: #fff; text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
 /* 12-16 鳥在哪裡的小標籤（船員名單）：名字下面，不蓋到鳥 */
 .bloc { display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
@@ -1187,7 +1191,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 擺設：整間縮小到一個畫面寬；只顯示能擺的範圍（房間 y 96～770，上面天花板、下面地板前緣都不能放），省下來的高度給家具盒 */
 .arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(674px * 390 / 700); touch-action: none; }
 .arranging .world { transform: scale(calc(390 / 700)) translateY(-96px); transform-origin: 0 0; }
-.arranging .side, .arranging > .tagplate, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
+.arranging .side, .arranging > .tagplate, .arranging .cam-btn, .arranging .zoom-back, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
 .arranging #birds { opacity: .45; pointer-events: none; }
 .arranging #birds .bird { pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
 .arranging #drops { opacity: 0; pointer-events: none; }
@@ -1956,3 +1960,49 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .p-note { font-size: 18px; font-weight: 700; fill: #c06a86; animation: pNote 2.2s ease-out infinite; transform-box: fill-box; }
 .p-note.b { fill: #3d9c92; animation-delay: -1.1s; }
 @keyframes pNote { from { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } to { transform: translate(10px, -26px); opacity: 0; } }
+
+/* ================= 12-21 畫面放大、拍照、相簿 ================= */
+/* 放大：場景那層（.world／.pworld／.lb-world）用 scale 放大，外面的框上下左右都能滑 */
+.scroller.zoomed, .pscroll.zoomed, .lb-scroll.zoomed { overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.cam-btn { position: absolute; right: 10px; top: 62px; z-index: 30; }
+.zoom-back { position: absolute; right: 10px; top: 112px; z-index: 30; height: 34px; padding: 0 13px 0 9px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 5px;
+  background: var(--plate); box-shadow: var(--candy); color: var(--navy); font-size: 13px; font-weight: 800; }
+.phone:has(.veil.show) .cam-btn, .phone:has(.veil.show) .zoom-back { display: none; }   /* 名單、手錶、圖鑑打開時 */
+.phone:has(#lobby:not([hidden])) .cam-btn { top: 134px; }   /* 太空站大廳：上面那條（外出、運輸艙）下面 */
+.phone:has(#lobby:not([hidden])):not(.snap) .zoom-back { top: 184px; }
+.cam-btn[hidden], .zoom-back[hidden], .snap-ui[hidden], .snap-last[hidden] { display: none; }
+.cam-btn:active, .zoom-back:active, .snap-x:active { transform: translateY(2px); }
+/* 拍照模式：只留場景（按鈕、選單、提示都收起來）；拍到的就是現在看到的 */
+.phone.snap > :not(#scroller):not(#planet):not(#snapUi):not(#zoomBack):not(#photoView):not(#toast), .phone.snap:not(.in-room) #scroller, .phone.snap #planet > :not(#pscroll):not(#lobby),
+.phone.snap #lobby > :not(#lbScroll), .phone.snap .p-time, .phone.snap .spot-tw, .phone.snap .perch-ring, .phone.snap .pslot, .phone.snap .monitor.new::after { display: none; }
+.phone.snap .zoom-back { right: auto; left: 50%; top: auto; bottom: 128px; translate: -50% 0; }   /* 快門上面（跟手機相機一樣） */
+.snap-ui { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
+.snap-ui button { pointer-events: auto; }
+.snap-frame { position: absolute; }   /* 拍得到的範圍（main.js 對齊場景） */
+.snap-frame i { position: absolute; width: 26px; height: 26px; border: 0 solid #fff; filter: drop-shadow(0 1px 2px rgba(14,13,40,.45)); }
+.snap-frame .tl { left: 12px; top: 12px; border-width: 3px 0 0 3px; border-top-left-radius: 6px; }
+.snap-frame .tr { right: 12px; top: 12px; border-width: 3px 3px 0 0; border-top-right-radius: 6px; }
+.snap-frame .bl { left: 12px; bottom: 12px; border-width: 0 0 3px 3px; border-bottom-left-radius: 6px; }
+.snap-frame .br { right: 12px; bottom: 12px; border-width: 0 3px 3px 0; border-bottom-right-radius: 6px; }
+.snap-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.snap-flash.on { animation: snapFlash .45s ease-out; }
+@keyframes snapFlash { from { opacity: .9; } to { opacity: 0; } }
+.snap-tip { position: absolute; left: 50%; top: 26px; translate: -50% 0; margin: 0; padding: 7px 14px; border-radius: 14px; background: rgba(14,13,40,.6); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; transition: opacity .6s; }
+.snap-tip.gone { opacity: 0; }
+.snap-bar { position: absolute; left: 0; right: 0; bottom: 30px; height: 80px; }
+.snap-shot { position: absolute; left: 50%; top: 3px; translate: -50% 0; width: 74px; height: 74px; padding: 0; border: 5px solid #fff; border-radius: 50%; background: rgba(255,255,255,.3); box-shadow: 0 2px 10px rgba(14,13,40,.4); }
+.snap-shot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #fff; transition: transform .1s; }
+.snap-shot:active::after { transform: scale(.88); }
+.snap-shot.busy { opacity: .5; }
+.snap-x { position: absolute; left: 34px; top: 16px; width: 48px; height: 48px; font-size: 26px; font-weight: 800; line-height: 1; color: var(--navy); }
+.snap-last { position: absolute; right: 34px; top: 14px; width: 52px; height: 52px; padding: 0; border: 3px solid #fff; border-radius: 10px; background: rgba(14,13,40,.35) center / cover no-repeat; box-shadow: 0 2px 8px rgba(14,13,40,.4); }
+.snap-last.pop { animation: snapPop .5s; }
+@keyframes snapPop { 0% { transform: scale(.3); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+/* 照片放大看（.pc-view 跟明信片同一種跳窗） */
+.pv-meta { margin: 0; font-size: 14px; font-weight: 800; color: #fff; }
+.pv-stage { position: relative; width: 343px; height: 560px; display: grid; place-items: center; }
+.pv-img { max-width: 343px; max-height: 560px; border: 4px solid #fff; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(14,13,40,.5); }
+.pv-nav { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; font-size: 26px; font-weight: 800; line-height: 40px; color: var(--navy); background: #fff; box-shadow: 0 3px 0 var(--lav-d); }
+.pv-nav.prev { left: -4px; }
+.pv-nav.next { right: -4px; }
+.pv-nav[disabled] { visibility: hidden; }

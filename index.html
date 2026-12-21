@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261221c">
+<link rel="stylesheet" href="css/game.css?v=20261221d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -555,7 +555,7 @@
   <button class="out-btn" id="outBtn"><span class="hatch"><svg width="30" height="34" viewBox="0 0 30 34"><rect x="3" y="2" width="24" height="30" rx="11" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="2.2"/><rect x="8" y="7" width="14" height="13" rx="6.5" fill="#403f74" stroke="#4a4a7a" stroke-width="1.6"/><circle cx="12.5" cy="11.5" r="2" fill="#fff"/><path d="M10 26h10" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>外出</b></button>
   <div class="tagplate"><b>CABIN A-01</b></div>
   <!-- 12-17 掉落速度（使用者）：每個房間、戶外、太空站左上都有，點了看加成從哪來 -->
-  <div class="toast" id="toast"><i>♪</i><span></span></div>
+  <div class="toast" id="toast" data-nosnap><i>♪</i><span></span></div>
 
   <div class="side" id="aiSide">
     <button class="holo-bird sleep" id="holoBird" aria-label="船上的 AI"><span class="emit"></span><span class="breath"><svg id="holoSvg"></svg></span><span class="zz">z</span></button>
@@ -584,6 +584,22 @@
     <div class="bay"><button id="navDex"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M16 28h8l2 5H14z" fill="#b3a6e0" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><rect x="11" y="32" width="18" height="4" rx="2" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2"/><rect x="4.5" y="5" width="31" height="24" rx="6" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2.2"/><rect x="8.5" y="9" width="23" height="15" rx="3" fill="#403f74"/><path d="M14.5 21c0-4 2.4-7 5.6-7 1.3 0 2.4.8 2.9 2l3.5 1-3 1.2c0 1.6-1 2.8-2.6 2.8z" fill="#7ff0dc"/><circle cx="20.6" cy="16.6" r=".9" fill="#403f74"/><circle cx="29" cy="26.6" r="1.2" fill="#f7a8bb"/></svg></span><span class="tx">圖鑑</span></button><i class="led"></i></div>
     <div class="bay"><button id="navShop"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="6" y="7" width="28" height="6" rx="3" fill="#c9b8ff" stroke="#4a4a7a" stroke-width="2.2"/><path d="M9 13v18M31 13v18" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/><rect x="16" y="13" width="8" height="6" rx="2" fill="#fff" stroke="#4a4a7a" stroke-width="2"/><path d="M20 19v2" stroke="#4a4a7a" stroke-width="2"/><path d="M15 31v-4a5 5 0 0 1 10 0v4z" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="31" width="28" height="4" rx="2" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="2"/></svg></span><span class="tx">設計室</span></button><i class="led"></i></div>
   </nav>
+
+  <!-- 12-21 使用者：畫面放大＋拍照＋相簿。相機在右上（設定下面）；放大時旁邊出現「還原」。data-nosnap＝拍照時不會拍進去 -->
+  <button class="round cam-btn" id="camBtn" aria-label="拍照" data-nosnap hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.8l1.7-2.3h5l1.7 2.3H18A2.5 2.5 0 0 1 20.5 9v7.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.7" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><circle cx="17.2" cy="9.3" r=".9" fill="#4a4a7a"/></svg></button>
+  <button class="zoom-back" id="zoomBack" data-nosnap hidden><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="#fff" stroke="#4a4a7a" stroke-width="2.4"/><path d="M7.6 10.5h5.8M15.6 15.6l4.9 4.9" stroke="#4a4a7a" stroke-width="2.4" stroke-linecap="round"/></svg><b>還原</b></button>
+  <div class="snap-ui" id="snapUi" data-nosnap hidden>
+    <div class="snap-frame" id="snapFrame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+    <i class="snap-flash" id="snapFlash"></i>
+    <p class="snap-tip" id="snapTip">兩指可以放大縮小</p>
+    <div class="snap-bar"><button class="round snap-x" id="snapClose" aria-label="不拍了">×</button><button class="snap-last" id="snapLast" aria-label="看剛拍的照片" hidden></button><button class="snap-shot" id="snapShot" aria-label="拍照"></button></div>
+  </div>
+  <!-- 12-21 相簿的照片放大看（跟明信片同一種跳窗） -->
+  <div class="pc-view" id="photoView" data-nosnap hidden>
+    <p class="pv-meta" id="pvMeta"></p>
+    <div class="pv-stage"><img class="pv-img" id="pvImg" alt="照片"><button class="pv-nav prev" id="pvPrev" aria-label="上一張">‹</button><button class="pv-nav next" id="pvNext" aria-label="下一張">›</button></div>
+    <div class="sb-acts pc-acts"><button class="fx-btn ghost" id="pvClose">返回</button><button class="fx-btn ghost" id="pvDel">刪除</button><button class="fx-btn" id="pvSave">存到手機</button></div>
+  </div>
 
   <!-- 艙房名單：住滿了要先送一隻到星球（使用者 12-10 選「艙房有名額」） -->
   <!-- 12-11 船員名單：桌上的投影機投出名單；點鳥 → 名單收進投影機、鳥飛到桌上，上方投影牠的資料；左右換鳥；上一步／離開時鳥飛走 -->
@@ -625,7 +641,7 @@
     <div class="sb-acts"><button class="fx-btn ghost" id="seatCancel">取消</button><button class="fx-btn" id="seatClose">完成</button></div></div></div>
   <div class="veil" id="rosterVeil">
     <div class="panel crew list" id="crew">
-      <div class="tagplate"><small>CREW</small><b id="rosterN"></b></div>
+      <div class="tagplate"><small id="rosterTag">CREW</small><b id="rosterN"></b></div>
       <button class="close" id="rosterClose" aria-label="關閉">×</button>
       <button class="crew-back" id="crewBack" aria-label="回名單">‹ 名單</button>
       <!-- 桌子：休閒＋實驗桌。左：資料平板和觸控筆、右：飼料罐和小機器人玩具、中後：投影機 -->
@@ -652,7 +668,7 @@
       </svg>
       <!-- 投影：投影機兩側的細光線連到視窗下緣（不畫整片光錐） -->
       <svg class="rays" id="crewRays" viewBox="0 0 350 600"><path class="ray-fill"/><path class="ray-line"/></svg>
-      <div class="holo-win crew-list"><div class="hw-head"><span>CREW LIST</span><i></i><i></i><i></i></div><div class="rtabs" id="rtabs"><button data-t="ship">太空船<i></i></button><button data-t="station">太空站<i></i></button></div><div class="rgrid scroll-fade" id="rgrid"></div></div>
+      <div class="holo-win crew-list"><div class="hw-head"><span id="rosterHead">CREW LIST</span><i></i><i></i><i></i></div><div class="rtabs" id="rtabs"><button data-t="ship">太空船<i></i></button><button data-t="station">太空站<i></i></button><button data-t="album">相簿<i></i></button></div><div class="rgrid scroll-fade" id="rgrid"></div></div>
       <div class="holo-win crew-info" id="crewInfo"></div>
       <button class="crew-nav prev" id="crewPrev" aria-label="上一隻">‹</button>
       <button class="crew-nav next" id="crewNext" aria-label="下一隻">›</button>
@@ -707,6 +723,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261221c"></script>
+<script type="module" src="js/main.js?v=20261221d"></script>
 </body>
 </html>

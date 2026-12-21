@@ -1,7 +1,8 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261221c';
-import { makeStory } from './story.js?v=20261221c';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART } from './art.js?v=20261221c';
+import * as G from './core.js?v=20261221d';
+import { makeStory } from './story.js?v=20261221d';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp } from './art.js?v=20261221d';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261221d';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -289,6 +290,173 @@ scroller.scrollLeft = 155; edges();
   addEventListener('pointermove', e => { if (!drag || carry) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; const k = phone.getBoundingClientRect().width / 390; scroller.scrollLeft = drag.left - dx / k; });
   addEventListener('pointerup', () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 0); } drag = null; });
 }
+
+// ---------- 12-21 畫面放大、拍照、相簿 ----------
+// 使用者：「1.畫面放大 2.拍照 / 想要能縮放畫面看小鳥的細節 / 並增加拍照功能與相冊」
+// （有鳥的畫面都能放大；拍照模式；相簿放在房間的牆上螢幕；照片可以存到手機）
+// 放大：場景那層（.world／.pworld／.lb-world）用 scale 放大、外面的捲動框跟著變大，移動就用原本的捲動（手指滑、慣性都一樣）。
+// 停下來後，看得到的鳥重畫成細的版本（art.js 的 x）；縮回原大小再換回來
+const Z_MAX = 3;
+let zoom = 1, zSc = null, zEl = null, zSharpT = 0, pinch = null, snapping = false, shooting = false;
+function zScene() {   // 現在這個畫面能放大的：[捲動框, 場景那層]
+  if (view === 'room') return [scroller, scroller.firstElementChild];
+  if (view !== 'planet') return null;
+  const sc = $('lobby').hidden ? $('pscroll') : $('lbScroll');
+  return [sc, sc.firstElementChild];
+}
+const pk = () => phone.getBoundingClientRect().width / 390;
+// 放大 z 倍，場景上的 (wx, wy) 這一點放在捲動框的 (lx, ly)
+function zPlace(sc, el, z, wx, wy, lx, ly) {
+  const on = z > 1.001;
+  el.style.transformOrigin = on ? '0 0' : ''; el.style.transform = on ? `scale(${z})` : ''; el.style.transition = on ? 'none' : '';
+  sc.classList.toggle('zoomed', on);
+  sc.scrollLeft = wx * z - lx; sc.scrollTop = on ? wy * z - ly : 0;
+  if (on) { zoom = z; zSc = sc; zEl = el; } else { if (zEl) unsharp(zEl); zoom = 1; zSc = zEl = null; }
+  zoomUi();
+}
+function zCheck() { if (zEl) { const s = zScene(); if (!s || s[1] !== zEl) zoomOff(); } }   // 放大的那層已經不是現在看到的（開關大廳）：先縮回去
+function zoomAt(z, cx, cy) {   // 以螢幕上的 (cx, cy) 為中心縮放
+  zCheck();
+  const s = zEl ? [zSc, zEl] : zScene(); if (!s) return;
+  const [sc, el] = s, R = sc.getBoundingClientRect(), k = pk(), lx = (cx - R.left) / k, ly = (cy - R.top) / k;
+  zPlace(sc, el, Math.min(Z_MAX, Math.max(1, z)), (sc.scrollLeft + lx) / zoom, (sc.scrollTop + ly) / zoom, lx, ly);
+}
+function zoomOff() { if (zEl) zPlace(zSc, zEl, 1, (zSc.scrollLeft + zSc.clientWidth / 2) / zoom, 0, zSc.clientWidth / 2, 0); }
+function zoomHome() {   // 「還原」：慢慢縮回去
+  if (!zEl) return;
+  const R = zSc.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2, from = zoom, t0 = performance.now();
+  const step = t => { if (!zEl) return; const p = Math.min(1, (t - t0) / 260); zoomAt(from + (1 - from) * (1 - (1 - p) ** 3), cx, cy); if (p < 1) requestAnimationFrame(step); else zoomOff(); };
+  requestAnimationFrame(step);
+}
+const zoomOk = () => !arranging && !carry && !storyBusy && !ST.layer.childElementCount && !$('lobby').classList.contains('zoom') && !!zScene();
+const tMid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2], tGap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+for (const sc of [scroller, $('pscroll'), $('lbScroll')]) {
+  sc.addEventListener('touchstart', e => {   // 兩根手指：縮放（同時也能移動）
+    if (e.touches.length !== 2 || !zoomOk()) return;
+    e.preventDefault(); zCheck(); if (press) { clearTimeout(press.timer); press = null; }
+    const [cx, cy] = tMid(e.touches), [s, el] = zEl ? [zSc, zEl] : zScene(), R = s.getBoundingClientRect(), k = pk();
+    pinch = { s, el, z0: zoom, d0: tGap(e.touches), wx: (s.scrollLeft + (cx - R.left) / k) / zoom, wy: (s.scrollTop + (cy - R.top) / k) / zoom };
+  }, { passive: false });
+  sc.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [cx, cy] = tMid(e.touches), R = pinch.s.getBoundingClientRect(), k = pk();
+    zPlace(pinch.s, pinch.el, Math.min(Z_MAX, Math.max(1, pinch.z0 * tGap(e.touches) / pinch.d0)), pinch.wx, pinch.wy, (cx - R.left) / k, (cy - R.top) / k);
+  }, { passive: false });
+  const end = e => { if (pinch && e.touches.length < 2) { pinch = null; if (zoom < 1.08) zoomOff(); else sharpSoon(); } };
+  sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
+  sc.addEventListener('wheel', e => {   // 電腦：觸控板捏、ctrl＋滾輪
+    if (!e.ctrlKey || !zoomOk()) return;
+    e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY / 300), e.clientX, e.clientY);
+    if (zoom < 1.03) zoomOff(); else sharpSoon();
+  }, { passive: false });
+  sc.addEventListener('scroll', () => { if (zSc === sc) sharpSoon(); }, { passive: true });
+  sc.addEventListener('gesturestart', e => e.preventDefault());   // iPhone：不要整頁跟著放大
+}
+const SHARP = { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, hangFrames, snuggleFrames };
+async function redraw(c, x) {   // 照 art.js 記的畫法，用 x 倍重畫同一張（顯示大小不變，只是更細）
+  if (!c._re || (c._x || 1) === x) return;
+  const o = await SHARP[c._re.fn](...c._re.args, x).catch(() => null), src = o && c._re.path.reduce((v, p) => v && v[p], o);
+  if (!src) return;
+  c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c._x = x;
+}
+function sharpSoon() { clearTimeout(zSharpT); zSharpT = setTimeout(sharpen, 220); }
+async function sharpen() {
+  const el = zEl; if (!el) return;
+  const x = Math.min(3, Math.ceil(zoom * 2) / 2), P = phone.getBoundingClientRect();
+  for (const host of el.querySelectorAll('.bird')) {   // 看得到的鳥：各種姿勢一起換（眨眼、睡覺換圖時才不會突然變糊）
+    const r = host.getBoundingClientRect();
+    if (!r.width || r.right < P.left || r.left > P.right || r.bottom < P.top || r.top > P.bottom) continue;
+    for (const c of host.querySelectorAll('canvas')) { await redraw(c, x); if (zEl !== el) return; }
+  }
+}
+function unsharp(el) { Promise.all([...el.querySelectorAll('canvas')].filter(c => (c._x || 1) > 1).map(c => redraw(c, 1))).then(dropSharp); }
+
+// 拍照模式：按鈕、選單、提示都收起來，只留場景；拍到的＝現在看到的（data-nosnap 的不會拍進去）
+const camOk = () => !!G.isOpen(state, 'roster') && (view === 'room' || view === 'planet') && !arranging && !storyBusy && !ST.layer.childElementCount;
+function zoomUi() {
+  zCheck();
+  $('zoomBack').hidden = !zEl;
+  $('camBtn').hidden = snapping || !camOk();
+  if (snapping) { const s = zScene(); if (s) { const P = phone.getBoundingClientRect(), R = s[0].getBoundingClientRect(), k = pk();
+    Object.assign($('snapFrame').style, { left: (R.left - P.left) / k + 'px', top: (R.top - P.top) / k + 'px', width: R.width / k + 'px', height: R.height / k + 'px' }); } }
+}
+function snapOn() {
+  if (!camOk()) return;
+  snapping = true; phone.classList.add('snap'); $('snapUi').hidden = false; zoomUi();
+  const tip = $('snapTip'); tip.classList.remove('gone'); clearTimeout(tip.t); tip.t = setTimeout(() => tip.classList.add('gone'), 2600);
+  album.all().then(l => showLast(l[0] && l[0].thumb), () => {});   // 右下角放最新一張（重開遊戲、刪過照片也對）
+}
+function snapOff() { if (!snapping) return; snapping = false; phone.classList.remove('snap'); $('snapUi').hidden = true; zoomUi(); }
+$('camBtn').onclick = snapOn; $('snapClose').onclick = snapOff; $('zoomBack').onclick = zoomHome;
+phone.addEventListener('click', e => { if (snapping && !e.target.closest('#snapUi, #zoomBack, #photoView')) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拍照時點場景不會開東西
+const placeName = () => view === 'room' ? '房間' : !$('lobby').hidden ? '太空站' : pName(state.docked || G.STATION_HOME);
+const stamp = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+let lastUrl = null;
+function showLast(thumb) {
+  const b = $('snapLast'); if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = thumb ? URL.createObjectURL(thumb) : null;
+  b.style.backgroundImage = lastUrl ? `url("${lastUrl}")` : ''; b.hidden = !lastUrl;
+}
+$('snapShot').onclick = async () => {
+  const s = zScene(); if (shooting || !s) return;
+  shooting = true; $('snapShot').classList.add('busy'); flash($('snapFlash'), 'on', 450);
+  try {
+    const P = phone.getBoundingClientRect(), R = s[0].getBoundingClientRect(), k = pk();
+    const c = await snapPhone(phone, { x: (R.left - P.left) / k, y: (R.top - P.top) / k, w: R.width / k, h: R.height / k }, 2);
+    const [img, thumb] = await Promise.all([toJpeg(c, .9), toJpeg(shrinkTo(c, 240), .8)]);
+    await album.add({ at: Date.now(), place: placeName(), w: c.width, h: c.height, img, thumb }); albumN++;
+    showLast(thumb); flash($('snapLast'), 'pop', 500);
+    if (!localStorage.getItem('birds-photo-tip')) { localStorage.setItem('birds-photo-tip', '1'); toast('照片收進牆上螢幕的相簿了'); }
+  } catch (e) { console.warn(e); toast('沒拍成功（' + ((e && e.name) || '錯誤') + '）'); }
+  shooting = false; $('snapShot').classList.remove('busy');
+};
+$('snapLast').onclick = async () => { albumList = await album.all().catch(() => []); if (albumList.length) openPhoto(0); };
+
+// 相簿（牆上螢幕的第三頁）＋放大看
+let albumList = [], albumN = 0, thumbUrls = [], pvAt = 0, pvUrl = null;
+async function renderAlbum() {
+  const list = await album.all().catch(() => null), grid = $('rgrid');
+  if (rosterTab !== 'album') return;
+  thumbUrls.forEach(u => URL.revokeObjectURL(u)); thumbUrls = [];
+  albumList = list || []; albumN = albumList.length; $('rosterN').textContent = albumN + ' 張';
+  grid.innerHTML = '';
+  if (!list) { grid.innerHTML = '<div class="dempty">相簿打不開</div>'; return; }
+  if (!albumN) { grid.innerHTML = '<div class="dempty">按右上角的相機，拍第一張照片吧</div>'; return; }
+  albumList.forEach((p, i) => {
+    const u = URL.createObjectURL(p.thumb), card = document.createElement('button'); thumbUrls.push(u);
+    card.className = 'rcard photo'; card.innerHTML = `<div class="pic"><img src="${u}" alt=""></div><div class="nm">${p.place}<br>${stamp(p.at)}</div>`;
+    card.onclick = () => openPhoto(i); grid.append(card);
+  });
+}
+function openPhoto(i) { pvAt = i; $('photoView').hidden = false; showPhoto(); }
+function showPhoto() {
+  const p = albumList[pvAt]; if (!p) return closePhoto();
+  if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = URL.createObjectURL(p.img);
+  $('pvImg').src = pvUrl; $('pvMeta').textContent = p.place + '・' + stamp(p.at);
+  $('pvPrev').disabled = pvAt <= 0; $('pvNext').disabled = pvAt >= albumList.length - 1;
+  const d = $('pvDel'); d.textContent = '刪除'; d.dataset.sure = '';
+}
+function closePhoto() { $('photoView').hidden = true; if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } $('pvImg').removeAttribute('src'); }
+$('pvPrev').onclick = () => { pvAt--; showPhoto(); };
+$('pvNext').onclick = () => { pvAt++; showPhoto(); };
+$('pvClose').onclick = closePhoto;
+$('pvDel').onclick = async () => {   // 按兩下才刪（第一下變「確定刪除？」）
+  const d = $('pvDel'), p = albumList[pvAt]; if (!p) return;
+  if (!d.dataset.sure) { d.dataset.sure = '1'; d.textContent = '確定刪除？'; return; }
+  try { await album.del(p.id); } catch (e) { return toast('刪不掉，再試一次'); }
+  albumList.splice(pvAt, 1); albumN = albumList.length;
+  if (rosterTab === 'album' && $('rosterVeil').classList.contains('show')) renderCrewList();
+  if (!albumN) return closePhoto();
+  pvAt = Math.min(pvAt, albumN - 1); showPhoto();
+};
+$('pvSave').onclick = () => {   // iPhone：分享選單（裡面有「儲存影像」）；其他：直接下載
+  const p = albumList[pvAt]; if (!p) return;
+  const d = new Date(p.at), n = x => String(x).padStart(2, '0');
+  const name = `birds-${d.getFullYear()}${n(d.getMonth() + 1)}${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}.jpg`, file = new File([p.img], name, { type: 'image/jpeg' });
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') toast('存不起來，再試一次'); }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; phone.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
 
 // ---------- 家具 ----------
 // 家具 f＝{ id, x, y, flip }。有圖的：原圖像素 → 房間座標（anchor 對齊 x,y；翻轉就左右鏡像）。
@@ -620,7 +788,7 @@ function snuggle(b) {
   for (const [q, toR] of [[L, true], [R, false]]) { q.el.classList.add('walking'); stepTo(q, inner(q, toR), 460, () => flash(q.el, 'step', 420), () => { q.el.classList.remove('walking'); arrive(); }); }
   return true;
 }
-function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = cls; return c; }
+function cloneCanvas(src, cls) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = cls; c._re = src._re; return c; }   // _re：放大時重畫用
 
 function syncBirds(fresh) {
   const alive = new Set(state.visitors.map(v => v.uid));
@@ -657,7 +825,7 @@ function freeSpots(v) {
 let press = null, carry = null;
 const LONG_PRESS = 420;
 $('birds').addEventListener('pointerdown', e => {
-  const el = e.target.closest('.bird'); if (!el || arranging || carry) return;
+  const el = e.target.closest('.bird'); if (!el || arranging || carry || snapping) return;
   const b = birdEls.get(+el.dataset.vuid); if (!b || !b.ratio) return;
   press = { b, vuid: +el.dataset.vuid, sx: e.clientX, sy: e.clientY };
   press.timer = setTimeout(() => { const p = press; press = null; startCarry(p, e); }, LONG_PRESS);
@@ -1001,6 +1169,7 @@ editBtn.onclick = () => setArranging(true);
 $('arrDone').onclick = () => setArranging(false);
 function setArranging(on) {
   if (arranging === on) return;
+  if (on) { snapOff(); zoomOff(); }
   arranging = on; selected = null;
   if (on) { savedScroll = scroller.scrollLeft; $('roomFood').hidden = true; }
   phone.classList.toggle('arranging', on);
@@ -1159,6 +1328,7 @@ const lab = $('lab');
 let mix = [null, null], view = 'room', labMode = 'hatch', studySel = 'rack';   // labMode：實驗室的培育／研究（12-17）
 let mixFood = null, foodSel = null;   // 12-17 孵蛋加料：放進食物格的食物／加料跳窗裡點選的食物
 function showView(v) {
+  snapOff(); zoomOff();   // 12-21 換畫面：拍照模式收起來、縮回原大小
   view = v;
   if (v === 'planet') $('planet').dataset.pl = state.docked || G.STATION_HOME;   // 12-19 停在哪顆就顯示哪顆
   else closeStation();   // 12-20 使用者：在太空站按「回船上」，大廳還開著 → 房間「+3/時」的清單被藏住點不開。離開星球就把太空站關好
@@ -2155,9 +2325,12 @@ let rosterTab = 'ship';
 const onShip = b => G.birdLoc(b) === 'ship';
 document.querySelectorAll('#rtabs button').forEach(k => k.onclick = () => { if (crewBusy) return; rosterTab = k.dataset.t; renderCrewList(); });
 function renderCrewList() {
-  const tabs = $('rtabs'), st = !!G.isOpen(state, 'station'); tabs.hidden = !st; if (!st) rosterTab = 'ship';
+  // 12-21 多了相簿頁：分頁一直都在，太空站那頁開了才有
+  const tabs = $('rtabs'), st = !!G.isOpen(state, 'station'); tabs.querySelector('[data-t="station"]').hidden = !st; if (!st && rosterTab === 'station') rosterTab = 'ship';
   const nShip = state.birds.filter(onShip).length, nSt = state.birds.length - nShip;
-  tabs.querySelectorAll('button').forEach(k => { k.classList.toggle('on', k.dataset.t === rosterTab); k.querySelector('i').textContent = k.dataset.t === 'ship' ? nShip : nSt; });
+  tabs.querySelectorAll('button').forEach(k => { k.classList.toggle('on', k.dataset.t === rosterTab); k.querySelector('i').textContent = { ship: nShip, station: nSt, album: '' }[k.dataset.t]; });   // 相簿的張數寫在上面的牌子
+  const al = rosterTab === 'album'; $('rosterTag').textContent = al ? 'ALBUM' : 'CREW'; $('rosterHead').textContent = al ? 'PHOTO ALBUM' : 'CREW LIST';
+  if (al) { crewList = []; $('rgrid').innerHTML = ''; renderAlbum(); return; }
   $('rosterN').textContent = rosterTab === 'ship' ? G.shipCount(state) + ' / ' + state.cabin : G.stationCount(state) + ' / ' + G.STATION_CAP;
   crewList = [...state.birds].reverse().filter(b => onShip(b) === (rosterTab === 'ship'));          // 新孵的在前面
   const grid = $('rgrid'); grid.innerHTML = '';
@@ -3364,6 +3537,7 @@ function veinOnce(root) {
 }
 (function veinLoop() { const r = document.querySelector("#lobby.clean:not([hidden]) .lb-veins"); if (r && !document.hidden) veinOnce(r); setTimeout(veinLoop, 3000 + Math.random() * 2000); })();
 function openStation() {
+  zoomOff();
   const lb = $('lobby'); if (lb.hidden || !lb.classList.contains('clean')) { lb.hidden = false; lbHome(); } lb.classList.add('clean'); $('lbItems').hidden = true; $('sbRoom').hidden = false;
   $('sbCard').hidden = true; $('sbPick').hidden = true;
   renderStation();
@@ -3681,7 +3855,7 @@ function dropSum(list) {
 }
 // 12-19 使用者：教學時要把多餘的跳窗關掉 → 教學圈到東西時，開著、又不包含那個東西的跳窗，按它自己的關閉鈕關掉（孵化卡不關：要按「好」才會放鳥）
 function clearPops(el) {
-  const POPS = [['pcView', 'pcClose'], ['mailPick', 'mailClose'], ['cargoPick', 'cargoClose'], ['tgtPick', 'tgtClose'], ['roomFood', 'rfClose'], ['foodPick', 'foodClose'], ['sbPick', 'sbPickClose'],
+  const POPS = [['photoView', 'pvClose'], ['pcView', 'pcClose'], ['mailPick', 'mailClose'], ['cargoPick', 'cargoClose'], ['tgtPick', 'tgtClose'], ['roomFood', 'rfClose'], ['foodPick', 'foodClose'], ['sbPick', 'sbPickClose'],
     ['seatPick', 'seatCancel'], ['dexVeil', 'dexClose'], ['bookVeil', 'bookClose'], ['rosterVeil', 'rosterClose']];
   for (const [id, x] of POPS) {
     const b = $(id); if (b.hidden || (b.classList.contains('veil') && !b.classList.contains('show')) || b.contains(el)) continue;
@@ -4780,4 +4954,7 @@ async function runStory() {
 runStory();
 
 setInterval(dreamCheck, 1500);   // 12-18 記憶：回到房間時播還沒播的夢
+// 12-21 劇情要說話、圈東西時：收起拍照模式、縮回原大小（教學圈的位置才對）；相機鈕在劇情、擺設時藏起來
+new MutationObserver(() => { if (ST.layer.childElementCount) { snapOff(); zoomOff(); } zoomUi(); }).observe(ST.layer, { childList: true });
+setInterval(zoomUi, 500);
 renderMemSpots();

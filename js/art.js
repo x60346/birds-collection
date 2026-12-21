@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261221c';
-import { REGION_ART } from './art-regions.js?v=20261221c';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261221d';
+import { REGION_ART } from './art-regions.js?v=20261221d';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -319,6 +319,15 @@ function colorsOf(species, g) {
 }
 
 const cache = new Map();
+// 12-21 使用者：「畫面放大看小鳥的細節」→ 放大時，看得到的鳥重畫成更細的版本（x＝細幾倍，算在快取的名字裡）。
+// 每張畫好的鳥（canvas）記著自己是怎麼畫的（_re），放大的程式才知道怎麼重畫同一張
+const DPR = x => Math.min(3, window.devicePixelRatio || 1) * x;   // 手機多半是 3 倍，上限 2 會比較糊
+const keyX = x => x > 1 ? '@x' + x : '';
+function tagged(o, fn, args) {
+  const walk = (v, path) => { if (v instanceof HTMLCanvasElement) v._re = { fn, args, path }; else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], [...path, k]); };
+  walk(o, []); return o;
+}
+export function dropSharp() { for (const k of [...cache.keys()]) if (k.includes('@x')) cache.delete(k); }   // 縮回原大小：細的版本不留著佔記憶體
 const imgCache = new Map();
 // 遊戲裡的圖是縮小的 WebP（1024 寬，容量小）；座標都照 GPT 原圖量（鳥 1536×1024、飛行 1774×887），
 // 讀進來先放大回原圖大小，換色、加粗線條、眼睛位置照舊算，最後再縮成畫面大小
@@ -653,8 +662,8 @@ function shrink(c, w, dpr) {
 }
 
 // 拿一隻鳥的圖：{ open, closed }，畫面寬 w（CSS px）；g＝花色基因（core.js rollColors），不給＝原色
-export async function birdFrames(species, w, g) {
-  const key = species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+export async function birdFrames(species, w, g, x = 1) {
+  const key = species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const art = BIRD_ART[species] || BIRD_ART.tiel;
@@ -664,7 +673,7 @@ export async function birdFrames(species, w, g) {
     const need = lineOf(species) * c.width / w;             // 原圖要多粗，縮小後才是這隻鳥的線寬
     if (art.tail) outlineTail(c, art.tail, need * .6);
     thicken(c, art.outer ? need - art.line : (need - art.line) / 2, art.eye, art.outer);
-    const dpr = Math.min(3, window.devicePixelRatio || 1);   // 手機多半是 3 倍，上限 2 會比較糊
+    const dpr = DPR(x);
     const open = shrink(c, w, dpr);
     const face = species === 'budgie' && g ? budgieFace(g) : coverOf(species, g) || colors[art.faceRegion] || art.face || BASE[art.faceRegion];
     let smile = null;   // 愛情鳥貼貼時的笑眼（往上彎）
@@ -674,20 +683,21 @@ export async function birdFrames(species, w, g) {
     return { open, closed, smile, ratio: c.height / c.width };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'birdFrames', [species, w, g]), () => {});
   return job;
 }
 
 // 飛行兩格：{ up, down, w, h, left, top }。w＝站姿圖的畫面寬（跟 birdFrames 同一個 w），飛的鳥會一樣大；
 // left、top＝飛行圖要放在站姿圖的哪裡，兩張圖的眼睛才會重疊
-export async function flyFrames(species, w, g) {
-  const key = 'fly@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+export async function flyFrames(species, w, g, x = 1) {
+  const key = 'fly@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     if (!FLY_ART[species] && BIRD_ART[species]) throw new Error('沒有飛行圖');   // 有自己的圖、還沒畫飛行圖：不借玄鳳的飛行圖
     const F = FLY_ART[species] || FLY_ART.tiel, A = BIRD_ART[species] || BIRD_ART.tiel, colors = colorsOf(species, g);
     const [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
     const [bx0, by0, bx1, by1] = F.box, k0 = w / st.width, s = k0 * F.eyeScale;   // s＝飛行圖 1 像素在畫面上多大
-    const need = lineOf(species) / s, dpr = Math.min(3, window.devicePixelRatio || 1), sw = (bx1 - bx0) * s;
+    const need = lineOf(species) / s, dpr = DPR(x), sw = (bx1 - bx0) * s;
     const frames = F.eyes.map(([ex, ey], i) => {
       const c = document.createElement('canvas'); c.width = bx1 - bx0; c.height = by1 - by0;
       c.getContext('2d').drawImage(img, -(ex + bx0), -(ey + by0));
@@ -699,22 +709,24 @@ export async function flyFrames(species, w, g) {
     return { up: frames[0], down: frames[1], w: sw, h: (by1 - by0) * s, left: at.x * k0 - F.eye.x * s, top: at.y * k0 - F.eye.y * s };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'flyFrames', [species, w, g]), () => {});
   return job;
 }
 
 // 特殊姿勢（凱克滑行）：{ open, happy, left, top, w }。w＝站姿圖的畫面寬；left、top＝放在站姿圖的哪裡，腳才會對齊
-export async function surfFrames(species, w, g) {
+export async function surfFrames(species, w, g, x = 1) {
   const S = SURF_ART[species]; if (!S) return null;
-  const key = 'surf@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  const key = 'surf@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadArt(S.open, species, g), loadArt(S.happy, species, g), loadImage(A.src)]);
-    const k = w / st.width, dpr = Math.min(3, window.devicePixelRatio || 1), need = lineOf(species) / k;
+    const k = w / st.width, dpr = DPR(x), need = lineOf(species) / k;
     const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
     return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
       head: (S.foot.x - S.cheek) * k, originX: S.foot.x / o.width * 100, originY: S.foot.y / o.height * 100 };   // head＝腳到臉頰的畫面距離；origin＝以腳為中心轉
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'surfFrames', [species, w, g]), () => {});
   return job;
 }
 
@@ -729,9 +741,9 @@ function lineToBrown(c, t, col) {
   x.putImageData(im, 0, 0);
 }
 // 睡覺圖：{ img, left, top, w }。w＝站姿圖的畫面寬；left、top＝放在站姿圖的哪裡，腳才會對齊。換色跟站姿圖一樣（同一組基因）
-export async function sleepFrames(species, w, g) {
+export async function sleepFrames(species, w, g, x = 1) {
   const S = SLEEP_ART[species]; if (!S) return null;
-  const key = 'sleep@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  const key = 'sleep@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
@@ -739,9 +751,10 @@ export async function sleepFrames(species, w, g) {
     if (S.tailLine) lineToBrown(c, S.tail, S.tailLine);   // 睡覺圖尾巴的框是深灰藍（不是咖啡色），先改成線條色，換色時才不會跟著變淺、變成一點一點的
     if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
     thicken(c, S.outer ? need - S.line : (need - S.line) / 2, null, S.outer);
-    return { img: shrink(c, w, Math.min(3, window.devicePixelRatio || 1)), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k };
+    return { img: shrink(c, w, DPR(x)), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'sleepFrames', [species, w, g]), () => {});
   return job;
 }
 // 正面圖（12-12：ChatGPT 畫的虎皮正面，頭頂我照使用者紅線切成圓頂，ai-art/25）。跟站姿圖同比例（眼睛一樣大，量過）。
@@ -782,13 +795,13 @@ function twistHead(src, t) {
 }
 // 正面圖：{ views: [{ open, closed }（正面）, { open, closed }（歪頭，有 tilt 才有）], left, top, w }。放法跟睡覺圖一樣（腳對齊站姿圖的腳）；
 // scale＝這張圖要縮多少才跟站姿圖一樣大
-export async function frontFrames(species, w, g) {
+export async function frontFrames(species, w, g, x = 1) {
   const F = FRONT_ART[species]; if (!F) return null;
-  const key = 'front@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  const key = 'front@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(F.src, species, g), loadImage(A.src)]);
-    const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * (F.scale || 1), fw = w * (F.scale || 1), need = lineOf(species) / k, dpr = DPR(x);
     const colors = colorsOf(species, g);
     if (species === 'budgie') { if (g) recolorBudgie(c, g, F); } else recolor(c, colors, g, F);
     const shut = toCanvas(c), face = species === 'budgie' ? (g ? budgieFace(g) : A.face) : null;
@@ -801,6 +814,7 @@ export async function frontFrames(species, w, g) {
     return { views, w: fw, left: A.foot.x * st.width * k0 - F.foot.x * k, top: A.foot.y * st.height * k0 - F.foot.y * k };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'frontFrames', [species, w, g]), () => {});
   return job;
 }
 // 倒掛圖（12-13：ChatGPT 畫小太陽倒掛，肚子朝前、腳在上抓桿、頭在下抬起看人，ai-art/29）。沒有倒掛圖的鳥照舊把站姿圖上下翻。
@@ -812,13 +826,13 @@ export const HANG_ART = {
     eyes: [{ x: 393, y: 1250, r: 28, s: [393, 1214] }] },
 };
 // 倒掛：{ open, closed, left, top, w, origin }。origin＝grip 在圖上的位置（%），以腳為中心輕輕擺。放法跟睡覺圖一樣（grip 對齊站姿圖的腳）
-export async function hangFrames(species, w, colors) {
+export async function hangFrames(species, w, colors, x = 1) {
   const H = HANG_ART[species]; if (!H) return null;
-  const key = 'hang@' + species + '@' + w + (colors ? '@' + JSON.stringify(colors) : '');
+  const key = 'hang@' + species + '@' + w + (colors ? '@' + JSON.stringify(colors) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(H.src, species, colors), loadImage(A.src)]);
-    const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = lineOf(species) / k, dpr = DPR(x);
     const shut = toCanvas(c), g = c.getContext('2d');
     for (const e of H.eyes) { const p = g.getImageData(e.s[0], e.s[1], 1, 1).data; closeEye(shut, e, [p[0], p[1], p[2]], need * .8); }
     const done = src => { const x = toCanvas(src); thicken(x, (need - H.line) / 2, null, false); return shrink(x, fw, dpr); };
@@ -826,6 +840,7 @@ export async function hangFrames(species, w, colors) {
       origin: (H.grip.x / c.width * 100).toFixed(2) + '% ' + (H.grip.y / c.height * 100).toFixed(2) + '%' };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'hangFrames', [species, w, colors]), () => {});
   return job;
 }
 // 貼貼圖（12-12：ChatGPT 畫小鸚身體前傾、頭低下往左歪；牡丹換色＋白眼圈，tools-art/lovebird.cjs snuggle）。跟站姿圖同比例，腳對齊站姿圖的腳。
@@ -866,13 +881,13 @@ function smileEye(c, eye, faceColor, lineW) {
 }
 // 貼貼：{ eyes: { smile, open, sleep }（貼貼圖三種眼睛）, w, left, top, reach }。站姿圖的笑眼在 birdFrames 的 smile。
 // reach＝腳到最左邊臉頰的畫面距離（兩隻靠在一起要隔多遠用）
-export async function snuggleFrames(species, w, g) {
+export async function snuggleFrames(species, w, g, x = 1) {
   const S = SNUG_ART[species]; if (!S) return null;
-  const key = 'snug@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '');
+  const key = 'snug@' + species + '@' + w + (g ? '@' + JSON.stringify(g) : '') + keyX(x);
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]);
-    const k = w / st.width, need = lineOf(species) / k, dpr = Math.min(3, window.devicePixelRatio || 1), K = kindOf(species, g);
+    const k = w / st.width, need = lineOf(species) / k, dpr = DPR(x), K = kindOf(species, g);
     const thick = c => { thicken(c, (need - S.line) / 2, null, false); return c; };
     const bare = toCanvas(img); for (const e of SNUG_EYES) eraseDark(bare, e.box); thick(bare);   // 先擦掉眼睛、加粗線條，再畫眼睛（眼睛才不會跟著變粗）
     const eyes = { smile: shrink(thick(toCanvas(img)), w, dpr) };
@@ -880,5 +895,6 @@ export async function snuggleFrames(species, w, g) {
     return { eyes, w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k, reach: (S.foot.x - S.cheek) * k };
   })();
   cache.set(key, job);
+  job.then(o => tagged(o, 'snuggleFrames', [species, w, g]), () => {});
   return job;
 }
