@@ -1,8 +1,8 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261221d';
-import { makeStory } from './story.js?v=20261221d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp } from './art.js?v=20261221d';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261221d';
+import * as G from './core.js?v=20261221e';
+import { makeStory } from './story.js?v=20261221e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp } from './art.js?v=20261221e';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261221e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -2325,11 +2325,11 @@ let rosterTab = 'ship';
 const onShip = b => G.birdLoc(b) === 'ship';
 document.querySelectorAll('#rtabs button').forEach(k => k.onclick = () => { if (crewBusy) return; rosterTab = k.dataset.t; renderCrewList(); });
 function renderCrewList() {
-  // 12-21 多了相簿頁：分頁一直都在，太空站那頁開了才有
-  const tabs = $('rtabs'), st = !!G.isOpen(state, 'station'); tabs.querySelector('[data-t="station"]').hidden = !st; if (!st && rosterTab === 'station') rosterTab = 'ship';
+  // 12-22 相簿從桌上的資料平板進（不是分頁）：看相簿時分頁收起來，左上「‹ 名單」回去
+  const al = rosterTab === 'album', tabs = $('rtabs'), st = !!G.isOpen(state, 'station'); tabs.hidden = al || !st; if (!st && rosterTab === 'station') rosterTab = 'ship';
   const nShip = state.birds.filter(onShip).length, nSt = state.birds.length - nShip;
-  tabs.querySelectorAll('button').forEach(k => { k.classList.toggle('on', k.dataset.t === rosterTab); k.querySelector('i').textContent = { ship: nShip, station: nSt, album: '' }[k.dataset.t]; });   // 相簿的張數寫在上面的牌子
-  const al = rosterTab === 'album'; $('rosterTag').textContent = al ? 'ALBUM' : 'CREW'; $('rosterHead').textContent = al ? 'PHOTO ALBUM' : 'CREW LIST';
+  tabs.querySelectorAll('button').forEach(k => { k.classList.toggle('on', k.dataset.t === rosterTab); k.querySelector('i').textContent = k.dataset.t === 'ship' ? nShip : nSt; });
+  crew.dataset.tab = rosterTab; $('rosterTag').textContent = al ? 'ALBUM' : 'CREW'; $('rosterHead').textContent = al ? 'PHOTO ALBUM' : 'CREW LIST';
   if (al) { crewList = []; $('rgrid').innerHTML = ''; renderAlbum(); return; }
   $('rosterN').textContent = rosterTab === 'ship' ? G.shipCount(state) + ' / ' + state.cabin : G.stationCount(state) + ' / ' + G.STATION_CAP;
   crewList = [...state.birds].reverse().filter(b => onShip(b) === (rosterTab === 'ship'));          // 新孵的在前面
@@ -2438,12 +2438,21 @@ async function crewFlyAway() {
   el.remove();
 }
 async function crewBack() {
-  if (crewBusy) return; crewBusy = true;
+  if (crewBusy) return;
+  if (rosterTab === 'album') { rosterTab = albumFrom; renderCrewList(); drawRays(); return; }   // 相簿 → 回名單
+  crewBusy = true;
   await crewFlyAway();
   renderCrewList(); crew.className = 'panel crew list'; drawRays();
   crewBusy = false;
 }
 $('crewBack').onclick = crewBack;
+// 12-22 使用者：相簿入口在桌上的資料平板。正在看某隻鳥的話，鳥先飛走再開相簿
+let albumFrom = 'ship';
+$('albumBtn').onclick = async () => {
+  if (crewBusy || rosterTab === 'album') return;
+  if (crewBird) { crewBusy = true; await crewFlyAway(); crewBusy = false; }
+  albumFrom = rosterTab; rosterTab = 'album'; renderCrewList(); crew.className = 'panel crew list'; drawRays();
+};
 $('crewPrev').onclick = () => switchCrew(-1);
 $('crewNext').onclick = () => switchCrew(1);
 function openPickway(b) {
