@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261221e">
+<link rel="stylesheet" href="css/game.css?v=20261222a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -598,7 +598,10 @@
   <div class="pc-view" id="photoView" data-nosnap hidden>
     <p class="pv-meta" id="pvMeta"></p>
     <div class="pv-stage"><img class="pv-img" id="pvImg" alt="照片"><button class="pv-nav prev" id="pvPrev" aria-label="上一張">‹</button><button class="pv-nav next" id="pvNext" aria-label="下一張">›</button></div>
-    <div class="sb-acts pc-acts"><button class="fx-btn ghost" id="pvClose">返回</button><button class="fx-btn ghost" id="pvDel">刪除</button><button class="fx-btn" id="pvSave">存到手機</button></div>
+    <!-- 12-22 使用者：按鈕改圖示（排法跟拍照時一樣：× 左、存到手機中間、刪除右；刪除按第一下浮出「再按一下刪除」） -->
+    <div class="pv-bar"><button class="round pv-x" id="pvClose" aria-label="關閉">×</button>
+      <button class="round pv-save" id="pvSave" aria-label="存到手機"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4a4a7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.5v4A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-4"/><path d="M12 3.5v11.5M7.5 10.5 12 15l4.5-4.5"/></svg></button>
+      <button class="round pv-del" id="pvDel" aria-label="刪除"><svg width="24" height="24" viewBox="0 0 24 24" stroke="#4a4a7a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 7.5h13l-1.1 11.6a2 2 0 0 1-2 1.9H8.6a2 2 0 0 1-2-1.9z" fill="#fde3ea"/><path d="M3.8 7.5h16.4M9.5 7.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.5M10.2 11.5v5.5M13.8 11.5v5.5" fill="none"/></svg><em>再按一下刪除</em></button></div>
   </div>
 
   <!-- 艙房名單：住滿了要先送一隻到星球（使用者 12-10 選「艙房有名額」） -->
@@ -725,6 +728,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261221e"></script>
+<script type="module" src="js/main.js?v=20261222a"></script>
 </body>
 </html>

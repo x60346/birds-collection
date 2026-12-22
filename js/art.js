@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261221e';
-import { REGION_ART } from './art-regions.js?v=20261221e';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261222a';
+import { REGION_ART } from './art-regions.js?v=20261222a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -65,8 +65,8 @@ export const BIRD_ART = {
 // 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
 // foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
 export const SURF_ART = {
-  caique: { open: 'art/09-caique-surf.webp', happy: 'art/09-caique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },   // cheek＝臉頰貼地那點的 x（傾斜時用）
-  bhcaique: { open: 'art/11-bhcaique-surf.webp', happy: 'art/11-bhcaique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15 },
+  caique: { open: 'art/09-caique-surf.webp', happy: 'art/09-caique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15, eye: { x: 421, y: 683, r: 22 } },   // cheek＝臉頰貼地那點的 x（傾斜時用）；eye＝張開那張的眼睛（量過）
+  bhcaique: { open: 'art/11-bhcaique-surf.webp', happy: 'art/11-bhcaique-surf-happy.webp', foot: { x: 713, y: 822 }, cheek: 380, line: 15, eye: { x: 421, y: 683, r: 22 } },
 };
 // 睡覺圖（12-12 ChatGPT 畫：頭轉到背後、臉朝右埋在背上、單腳）。跟站姿圖同比例（附站姿圖給 GPT 畫，線寬量過差不多）。
 // foot＝看得到的那隻腳的腳底（原圖像素，量過），對齊站姿圖的腳。牡丹、黑頭凱克是換色做的（tools-art/lovebird.cjs、bhcaique.cjs 加 sleep）；
@@ -562,7 +562,9 @@ function headBars(c, art) {
   return (art._bars = { lab, rank, n: big.length });
 }
 
-// 線往外加粗 r 像素（距離轉換），眼睛附近不動
+// 線往外加粗 r 像素（距離轉換），眼睛附近不動（eye＝一隻眼睛或好幾隻的陣列）
+// 12-22 使用者手機截圖「玄鳳的眼睛變成兩個顏色」：45 度、倒掛、凱克滑行的圖以前沒給眼睛位置，眼睛的邊被當成線
+// → 外圈變線條色、還往裡面加粗，只剩中間一點原本的深色（平常太小看不出來，放大、拍照才看得到）。現在每種圖都給眼睛位置
 // outer＝只往外（透明處）加粗：虎皮紋路很密，裡面的線加粗會把黃色細邊吃掉、整隻糊成一團（12-10 量過）
 // 12-18：線改畫 LINE_PAINT（淡 15%）。顏色接近線色的「大塊」（小太陽咖啡色的頭頂、暗紅色的尾巴）是顏色不是線：
 // 不換色、不往外長；只有大塊外圍 BAND 寬那一圈（外框）照線處理。大塊＝用寬一點的顏色範圍（LOOSE）找，放得進半徑 E 的圓
@@ -584,14 +586,15 @@ const near = (d, p, t) => d[p + 3] > 128 && Math.abs(d[p] - LINE[0]) < t && Math
 function thicken(c, r, eye, outer) {
   r = Math.max(0, r);   // 不用加粗也要把線換成 LINE_PAINT
   const W = c.width, H = c.height, N = W * H, x = c.getContext('2d'), im = x.getImageData(0, 0, W, H), d = im.data;
-  const INF = 1e9, er = eye ? (eye.r + 11) ** 2 : 0, isLine = new Uint8Array(N);
+  const INF = 1e9, eyes = eye ? [].concat(eye) : [], isLine = new Uint8Array(N);
+  const inEye = (px, py) => eyes.some(e => (px - e.x) ** 2 + (py - e.y) ** 2 < (e.r + 11) ** 2);
   let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
   for (let i = 0; i < N; i++) {
     const p = i * 4; if (!d[p + 3]) continue;
     const px = i % W, py = (i / W) | 0;
     if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py;
     // 線條是暖咖啡色（紅明顯多於綠）；虎皮的深灰紋路顏色很接近，靠這點分開
-    isLine[i] = near(d, p, 45) && !(eye && (px - eye.x) ** 2 + (py - eye.y) ** 2 < er) ? 1 : 0;
+    isLine[i] = near(d, p, 45) && !inEye(px, py) ? 1 : 0;
   }
   if (bx1 < 0) return;
   const m = Math.ceil(r) + 2, x0 = Math.max(0, bx0 - m), y0 = Math.max(0, by0 - m), x1 = Math.min(W - 1, bx1 + m), y1 = Math.min(H - 1, by1 + m);
@@ -721,8 +724,8 @@ export async function surfFrames(species, w, g, x = 1) {
   const job = (async () => {
     const A = BIRD_ART[species], [o, h, st] = await Promise.all([loadArt(S.open, species, g), loadArt(S.happy, species, g), loadImage(A.src)]);
     const k = w / st.width, dpr = DPR(x), need = lineOf(species) / k;
-    const one = img => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, null, false); return shrink(c, w, dpr); };
-    return { open: one(o), happy: one(h), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
+    const one = (img, eye) => { const c = toCanvas(img); thicken(c, (need - S.line) / 2, eye, false); return shrink(c, w, dpr); };
+    return { open: one(o, S.eye), happy: one(h, null), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k,
       head: (S.foot.x - S.cheek) * k, originX: S.foot.x / o.width * 100, originY: S.foot.y / o.height * 100 };   // head＝腳到臉頰的畫面距離；origin＝以腳為中心轉
   })();
   cache.set(key, job);
@@ -808,9 +811,10 @@ export async function frontFrames(species, w, g, x = 1) {
     // 玄鳳、金太陽：蓋眼睛的顏色直接取眼睛正上方那點（換過色、保留明暗後的臉色或眼圈色），不然看得出一圈
     const sample = e => { const p = c.getContext('2d').getImageData(e.x, e.y - e.r - 6, 1, 1).data; return [p[0], p[1], p[2]]; };
     for (const e of F.eyes) closeEye(shut, e, face || sample(e), need * .8);
-    const done = src => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, null, F.outer); return shrink(x, fw, dpr); };
-    const pairs = F.tilt ? [[c, shut], [twistHead(c, F.tilt), twistHead(shut, F.tilt)]] : [[c, shut]];
-    const views = pairs.map(([o, s]) => ({ open: done(o), closed: done(s) }));
+    const done = (src, eyes) => { const x = toCanvas(src); thicken(x, F.outer ? need - F.line : (need - F.line) / 2, eyes, F.outer); return shrink(x, fw, dpr); };
+    const turn = (e, t) => { const a = t.deg * Math.PI / 180, dx = e.x - t.cx, dy = e.y - t.cy; return { ...e, x: t.cx + dx * Math.cos(a) - dy * Math.sin(a), y: t.cy + dx * Math.sin(a) + dy * Math.cos(a) }; };   // 眼睛都在 y0 以上（整個轉）
+    const pairs = F.tilt ? [[c, shut, F.eyes], [twistHead(c, F.tilt), twistHead(shut, F.tilt), F.eyes.map(e => turn(e, F.tilt))]] : [[c, shut, F.eyes]];
+    const views = pairs.map(([o, s, e]) => ({ open: done(o, e), closed: done(s, e) }));
     return { views, w: fw, left: A.foot.x * st.width * k0 - F.foot.x * k, top: A.foot.y * st.height * k0 - F.foot.y * k };
   })();
   cache.set(key, job);
@@ -835,7 +839,7 @@ export async function hangFrames(species, w, colors, x = 1) {
     const c = toCanvas(img), k0 = w / st.width, k = k0 * H.scale, fw = w * H.scale, need = lineOf(species) / k, dpr = DPR(x);
     const shut = toCanvas(c), g = c.getContext('2d');
     for (const e of H.eyes) { const p = g.getImageData(e.s[0], e.s[1], 1, 1).data; closeEye(shut, e, [p[0], p[1], p[2]], need * .8); }
-    const done = src => { const x = toCanvas(src); thicken(x, (need - H.line) / 2, null, false); return shrink(x, fw, dpr); };
+    const done = src => { const x = toCanvas(src); thicken(x, (need - H.line) / 2, H.eyes, false); return shrink(x, fw, dpr); };
     return { open: done(c), closed: done(shut), w: fw, left: A.foot.x * st.width * k0 - H.grip.x * k, top: A.foot.y * st.height * k0 - H.grip.y * k,
       origin: (H.grip.x / c.width * 100).toFixed(2) + '% ' + (H.grip.y / c.height * 100).toFixed(2) + '%' };
   })();

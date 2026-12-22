@@ -800,7 +800,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .j-ship { transform-box: fill-box; animation: shipBob 5s ease-in-out infinite; }   /* 停在空中，慢慢上下浮 */
 @keyframes shipBob { 50% { transform: translateY(-3px); } }
 /* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
-.holo-bird.p-ai { left: 236px; top: 462px; transform: scale(.6); transform-origin: 50% 100%; }
+.holo-bird.p-ai { left: calc(268px * var(--z, 1) - 32px); top: calc(522px * var(--z, 1) - 60px); transform: scale(calc(.6 * var(--z, 1))); transform-origin: 50% 100%; }   /* 腳底在石頭上 268,522；12-22 放大時跟著倍率（--z 設在 #pscroll） */
 .spot-tw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
 @keyframes spotTw { 0%, 100% { opacity: .55; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
 .spot-tw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
@@ -1279,6 +1279,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   /* 船上的 AI：雷射投影的像素小鳥。平常停在 GENE 牌子上睡覺；房間滑走看不到牌子時，投影到畫面右邊 */
   .holo-bird { position: absolute; left: 0; top: 0; width: 64px; height: 60px; border: 0; padding: 0; background: none; cursor: pointer; transition: opacity .25s; }
   /* 呼吸：從腳往上輕輕脹一點（睡覺時慢一點） */
+  .side .holo-bird { transform: scale(var(--hz)); transform-origin: 32px 43px; }   /* 12-22 房間放大時跟著放大（main.js 只在放大時設 --hz，平常沒設＝不變形），腳底不動 */
   .holo-bird .breath { position: absolute; left: 4px; top: 0; width: 56px; height: 52px; transform-origin: 50% 85%; animation: hbreath 2.6s ease-in-out infinite; }
   .holo-bird.sleep .breath { animation-duration: 4.2s; }
   .holo-bird.flying .breath { animation: none; }
@@ -1974,7 +1975,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .cam-btn[hidden], .zoom-back[hidden], .snap-ui[hidden], .snap-last[hidden] { display: none; }
 .cam-btn:active, .zoom-back:active, .snap-x:active { transform: translateY(2px); }
 /* 拍照模式：只留場景（按鈕、選單、提示都收起來）；拍到的就是現在看到的 */
-.phone.snap > :not(#scroller):not(#planet):not(#snapUi):not(#zoomBack):not(#photoView):not(#toast), .phone.snap:not(.in-room) #scroller, .phone.snap #planet > :not(#pscroll):not(#lobby),
+.phone.snap > :not(#scroller):not(#planet):not(#snapUi):not(#zoomBack):not(#photoView):not(#toast):not(#aiSide), .phone.snap:not(.in-room) #scroller, .phone.snap #planet > :not(#pscroll):not(#lobby),
 .phone.snap #lobby > :not(#lbScroll), .phone.snap .p-time, .phone.snap .spot-tw, .phone.snap .perch-ring, .phone.snap .pslot, .phone.snap .monitor.new::after { display: none; }
 .phone.snap .zoom-back { right: auto; left: 50%; top: auto; bottom: 128px; translate: -50% 0; }   /* 快門上面（跟手機相機一樣） */
 .snap-ui { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
@@ -2016,3 +2017,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pv-nav.prev { left: -4px; }
 .pv-nav.next { right: -4px; }
 .pv-nav[disabled] { visibility: hidden; }
+/* 12-22 使用者：「底下按鈕，可以用icon就用icon」→ 圓形圖示鈕，排法跟拍照時一樣：× 左邊、主要的「存到手機」在中間、刪除在右邊 */
+.pv-bar { display: flex; justify-content: space-between; align-items: center; width: 276px; margin-top: 14px; }   /* 多留一點：刪除的提示浮在按鈕上面，不碰照片 */
+.pv-bar .round { position: relative; width: 52px; height: 52px; color: var(--navy); }
+.pv-x { font-size: 28px; font-weight: 800; line-height: 1; }
+.pv-bar .pv-save { width: 66px; height: 66px; background: linear-gradient(var(--glow), var(--mint)); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--mint-dd), 0 0 16px rgba(127,240,220,.5); }
+.pv-bar .round:active { transform: translateY(2px); }
+.pv-del.sure { background: var(--pink-l); box-shadow: inset 0 0 0 2px var(--pink-d), 0 3px 0 var(--pink-dd); }
+.pv-del em { position: absolute; right: -6px; bottom: calc(100% + 8px); padding: 6px 11px; border-radius: 11px; background: #fff; color: var(--pink-dd); font-size: 12px; font-style: normal;
+  font-weight: 800; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 10px rgba(14,13,40,.35); visibility: hidden; }
+.pv-del.sure em { visibility: visible; }

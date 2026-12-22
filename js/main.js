@@ -1,8 +1,8 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261221e';
-import { makeStory } from './story.js?v=20261221e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp } from './art.js?v=20261221e';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261221e';
+import * as G from './core.js?v=20261222a';
+import { makeStory } from './story.js?v=20261222a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp } from './art.js?v=20261222a';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261222a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -297,7 +297,10 @@ scroller.scrollLeft = 155; edges();
 // 放大：場景那層（.world／.pworld／.lb-world）用 scale 放大、外面的捲動框跟著變大，移動就用原本的捲動（手指滑、慣性都一樣）。
 // 停下來後，看得到的鳥重畫成細的版本（art.js 的 x）；縮回原大小再換回來
 const Z_MAX = 3;
-let zoom = 1, zSc = null, zEl = null, zSharpT = 0, pinch = null, snapping = false, shooting = false;
+let zoom = 1, zSc = null, zEl = null, zSharpT = 0, pinch = null, snapping = false, shooting = false, zQuiet = 0;
+// 12-22 使用者：「縮放時ai小鳥就不要特別飛過來了，拍照也是，這兩個狀態下ai小鳥原本在什麼地方，就維持在那裡」「ai小鳥會變小」
+// → 放大、拍照時 AI 小鳥不換地方（不飛進畫面、不讓位、不找地方停），大小和位置跟著放大倍率；剛縮回來那一下的捲動也不算
+const holoStay = () => !!zEl || snapping || performance.now() < zQuiet;
 function zScene() {   // 現在這個畫面能放大的：[捲動框, 場景那層]
   if (view === 'room') return [scroller, scroller.firstElementChild];
   if (view !== 'planet') return null;
@@ -309,7 +312,8 @@ const pk = () => phone.getBoundingClientRect().width / 390;
 function zPlace(sc, el, z, wx, wy, lx, ly) {
   const on = z > 1.001;
   el.style.transformOrigin = on ? '0 0' : ''; el.style.transform = on ? `scale(${z})` : ''; el.style.transition = on ? 'none' : '';
-  sc.classList.toggle('zoomed', on);
+  sc.classList.toggle('zoomed', on); sc.style.setProperty('--z', on ? z : 1);   // --z：星球上的 AI 小鳥（不在放大的那層裡）跟著放大
+  if (on) aiSide.classList.remove('open'); else if (zEl) zQuiet = performance.now() + 700;
   sc.scrollLeft = wx * z - lx; sc.scrollTop = on ? wy * z - ly : 0;
   if (on) { zoom = z; zSc = sc; zEl = el; } else { if (zEl) unsharp(zEl); zoom = 1; zSc = zEl = null; }
   zoomUi();
@@ -383,7 +387,7 @@ function zoomUi() {
 }
 function snapOn() {
   if (!camOk()) return;
-  snapping = true; phone.classList.add('snap'); $('snapUi').hidden = false; zoomUi();
+  snapping = true; phone.classList.add('snap'); $('snapUi').hidden = false; aiSide.classList.remove('open'); zoomUi();
   const tip = $('snapTip'); tip.classList.remove('gone'); clearTimeout(tip.t); tip.t = setTimeout(() => tip.classList.add('gone'), 2600);
   album.all().then(l => showLast(l[0] && l[0].thumb), () => {});   // 右下角放最新一張（重開遊戲、刪過照片也對）
 }
@@ -434,15 +438,17 @@ function showPhoto() {
   if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = URL.createObjectURL(p.img);
   $('pvImg').src = pvUrl; $('pvMeta').textContent = p.place + '・' + stamp(p.at);
   $('pvPrev').disabled = pvAt <= 0; $('pvNext').disabled = pvAt >= albumList.length - 1;
-  const d = $('pvDel'); d.textContent = '刪除'; d.dataset.sure = '';
+  pvSure(false);
 }
+function pvSure(on) { const d = $('pvDel'); clearTimeout(d.t); d.classList.toggle('sure', on); if (on) d.t = setTimeout(() => d.classList.remove('sure'), 3000); }
 function closePhoto() { $('photoView').hidden = true; if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } $('pvImg').removeAttribute('src'); }
 $('pvPrev').onclick = () => { pvAt--; showPhoto(); };
 $('pvNext').onclick = () => { pvAt++; showPhoto(); };
 $('pvClose').onclick = closePhoto;
-$('pvDel').onclick = async () => {   // 按兩下才刪（第一下變「確定刪除？」）
-  const d = $('pvDel'), p = albumList[pvAt]; if (!p) return;
-  if (!d.dataset.sure) { d.dataset.sure = '1'; d.textContent = '確定刪除？'; return; }
+$('pvDel').onclick = async () => {   // 按兩下才刪（第一下垃圾桶變粉紅、上面浮出「再按一下刪除」）
+  const p = albumList[pvAt]; if (!p) return;
+  if (!$('pvDel').classList.contains('sure')) return pvSure(true);
+  pvSure(false);
   try { await album.del(p.id); } catch (e) { return toast('刪不掉，再試一次'); }
   albumList.splice(pvAt, 1); albumN = albumList.length;
   if (rosterTab === 'album' && $('rosterVeil').classList.contains('show')) renderCrewList();
@@ -3217,25 +3223,25 @@ function holoFrame(now) {
     HB.x = HB.from.x + (HB.to.x - HB.from.x) * e; HB.y = HB.from.y + (HB.to.y - HB.from.y) * e - Math.sin(k * Math.PI) * 40;   // 飛的時候往上拱一點
     if (k >= 1) { HB.mode = HB.next; HB.since = now; }
   }
-  const sx = HB.x + 155 - scroller.scrollLeft;
-  aiSide.style.left = sx - 32 + 'px'; aiSide.style.top = HB.y - 43 + 'px';   // 圖高 52：身體下緣在第 11 格底＝44，再往下壓 1px 貼住線（腳很淡，疊在線上）
+  const z = zSc === scroller ? zoom : 1, sx = (HB.x + 155) * z - scroller.scrollLeft;   // 12-22 放大時：牠不在放大的那層裡，位置照倍率換算、大小跟著放大（--hz）
+  aiSide.style.left = sx - 32 + 'px'; aiSide.style.top = HB.y * z - (z > 1 ? scroller.scrollTop : 0) - 43 + 'px'; z > 1 ? aiSide.style.setProperty('--hz', z) : aiSide.style.removeProperty('--hz');   // 圖高 52：身體下緣在第 11 格底＝44，再往下壓 1px 貼住線（腳很淡，疊在線上）
   const dir = sx < 195 ? 1 : -1, spots = [[74, -46], [146, -46], [74, 40], [146, 40]];
   ['foodBtn', 'editBtn', 'lightBtn', 'lookBtn'].forEach((id, k) => { const b = document.getElementById(id); b.style.setProperty('--bx', dir * spots[k][0] + 'px'); b.style.setProperty('--by', spots[k][1] + 'px'); });
   drawHolo(); requestAnimationFrame(holoFrame);
 }
 // 在空中飄一下就找地方停。不會自己隨便換地方（12-13 使用者）：只有房間滑走看不到牠、或真鳥站到旁邊時才飛
 setInterval(() => {
-  if (aiSide.classList.contains('open') || HB.mode !== 'hover' || !G.storyAt(state, 'lab')) return;   // 開場劇情還是光點時，飄在畫面中間不去停
+  if (holoStay() || aiSide.classList.contains('open') || HB.mode !== 'hover' || !G.storyAt(state, 'lab')) return;   // 開場劇情還是光點時，飄在畫面中間不去停
   const ok = holoSpots().filter(inView); flyTo(ok.length ? ok[Math.floor(Math.random() * ok.length)] : SILL, 'perch');
 }, 4000);
 // 真鳥飛來或走過來站到旁邊：投影小鳥讓開，飛去別的地方
 setInterval(() => {
-  if (HB.mode !== 'perch' || aiSide.classList.contains('open') || !nearBird(HB)) return;
+  if (holoStay() || HB.mode !== 'perch' || aiSide.classList.contains('open') || !nearBird(HB)) return;
   awakeUntil = performance.now() + 3000; const [p, m] = pickPlace(true); flyTo(p, m);
 }, 700);
 // 房間滑走、看不到牠時：飛進畫面
-let scrollT; scroller.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => { if (!inView(HB) && HB.mode !== 'fly') { awakeUntil = performance.now() + 5000; const [p, m] = pickPlace(true); flyTo(p, m); } }, 250); }, { passive: true });
-holo.onclick = e => { e.stopPropagation(); if (!state.story.bird) return; aiSide.classList.toggle('open'); freeAct('ai');   // 還是光點時點了沒反應
+let scrollT; scroller.addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => { if (!holoStay() && !inView(HB) && HB.mode !== 'fly') { awakeUntil = performance.now() + 5000; const [p, m] = pickPlace(true); flyTo(p, m); } }, 250); }, { passive: true });
+holo.onclick = e => { e.stopPropagation(); if (!state.story.bird) return; if (zSc === scroller) zoomOff(); aiSide.classList.toggle('open'); freeAct('ai');   // 還是光點時點了沒反應
   awakeUntil = performance.now() + 8000; };
 document.addEventListener('click', e => { if (!aiSide.contains(e.target)) aiSide.classList.remove('open'); });
 for (const id of ['foodBtn', 'editBtn']) document.getElementById(id).addEventListener('click', () => aiSide.classList.remove('open'));
