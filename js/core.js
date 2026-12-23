@@ -23,14 +23,17 @@ export const RULES = {   // 來訪、停留的數字現在只給星球戶外用�
 // 12-17 使用者：食物用標籤分（穀物、蔬菜、熱熱的、冷、甜的、堅硬…），每種鳥喜歡的標籤不一樣（SPECIES.foodTags）；
 // 食物有一個標籤是牠喜歡的，牠就喜歡這個食物。之後食物變多，只要給標籤。沒放＝滋養丸（沒有標籤，誰都不特別喜歡）
 export const FOODS = {
-  seed:   { name: '滋養丸', lasts: 6 * HOUR, price: 0, tags: [] },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
+  seed:   { name: '滋養丸', basic: 1, intro: '船上自己合成的，用不完。誰都不特別喜歡。', lasts: 6 * HOUR, price: 0, tags: [] },   // 12-17 使用者：基本飼料改名滋養丸（船上自己合成，用不完）
   millet: { name: '小米穗', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['穀物'] },   // 12-17 使用者：不能買，只能種（教學送 3 根）；放一根用一根
   jungle: { name: '叢林果', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['甜的'] },   // 星球特產（果實＝食物的一種）：放一顆用掉一顆
   carrot: { name: '胡蘿蔔', lasts: 12 * HOUR, price: 0, goods: 1, tags: ['蔬菜'] },   // 12-19 小樣：雪晶星小木屋的種子罐（第二種作物），只能種
 };
-export const ROOM_FOODS = ['seed', 'millet', 'jungle', 'carrot'];
+// 12-23 basic＝基本食物：用不完、盤子空著時就是它（原本程式裡到處寫「是不是滋養丸」）
+export const BASIC_FOOD = Object.keys(FOODS).find(k => FOODS[k].basic);
+export const isBasicFood = k => !!(FOODS[k] && FOODS[k].basic);
+export const ROOM_FOODS = Object.keys(FOODS);   // 12-23 所有食物都能放（原本一個個列）
 // 選食物的清單只列拿過的（滋養丸用不完；作物有種子也算）：之後食物很多種，沒拿過的不要整排灰掉
-export const foodsHave = (s, list) => list.filter(k => k === 'seed' || k in s.goods || Object.keys(SEEDS).some(id => SEEDS[id].crop === k && id in s.seeds));
+export const foodsHave = (s, list) => list.filter(k => isBasicFood(k) || k in s.goods || Object.keys(SEEDS).some(id => SEEDS[id].crop === k && id in s.seeds));
 // ---------- 12-17 種植（使用者）：實驗室「種植」模式。種子另外拿（戶外的鳥、太空站的鳥偶爾帶回），種一顆少一顆；收成只給作物 ----------
 // 之後種子會有很多種：每種寫「長出什麼、幾個、多久」就好。作物存在 s.goods（跟叢林果一樣，放一個用一個）
 export const SEEDS = {
@@ -57,52 +60,67 @@ export function plotState(s, i, now) {
 export function gotGoods(s) { if (s.story) s.story.gotGoods = 1; }
 export function plantSeed(s, i, id, now) {
   const g = gardenOf(s);
-  if (i < 0 || i >= g.plots.length) return { ok: false, reason: '沒有這一格' };
-  if (g.plots[i]) return { ok: false, reason: '這一格已經種了' };
-  if (!SEEDS[id] || !(s.seeds[id] > 0)) return { ok: false, reason: '沒有' + (SEEDS[id] ? SEEDS[id].name : '種子') + '了' };
+  if (i < 0 || i >= g.plots.length) return { ok: false, reason: '沒有這一格耶' };
+  if (g.plots[i]) return { ok: false, reason: '這格已經種了喔' };
+  if (!SEEDS[id] || !(s.seeds[id] > 0)) return { ok: false, reason: '沒有' + (SEEDS[id] ? SEEDS[id].name : '種子') + '了耶' };
   s.seeds[id]--; g.plots[i] = { id, at: now };
   if (s.story) s.story.planted = 1;   // 12-21 使用者：「種植就好了，不用等收成／收成搬到支線去，不要卡主線進度」→ 種下去就接太空站的觀測紀錄劇情
   return { ok: true };
 }
 export function harvest(s, i, now) {
   const st = plotState(s, i, now);
-  if (st.st !== 'ready') return { ok: false, reason: st.st === 'empty' ? '這一格還沒種' : '還沒長好' };
+  if (st.st !== 'ready') return { ok: false, reason: st.st === 'empty' ? '這格還沒種喔' : '還沒長好喔' };
   const S = SEEDS[st.id]; s.goods[S.crop] = (s.goods[S.crop] || 0) + S.n; gardenOf(s).plots[i] = null;
   if (s.story) s.story.harvested = 1;   // 12-19 第一次收成（12-21 起主線改看 planted，收成不卡主線；這個留著舊存檔算「種過」）
   return { ok: true, crop: S.crop, n: S.n };
 }
 export const likesFood = (species, id) => !!(id && FOODS[id]) && FOODS[id].tags.some(x => SPECIES[species].foodTags.includes(x));
 
-// 家具：place＝掛牆上或放地上；spots＝可以同時停幾隻；outdoor＝可以放星球戶外；outSpots＝戶外只用前幾個位子（窩裡、浴盆裡在外面看起來怪，先不用）
+// 家具：type＝類型（FURN_TYPES，決定鳥在上面的動作）；place＝掛牆上或放地上；spots＝可以同時停幾隻；outdoor＝可以放星球戶外；outSpots＝戶外只用前幾個位子（窩裡、浴盆裡在外面看起來怪，先不用）
 // price＝商店價錢（羽毛；數值規劃.md：家具 50～300，一天約賺 80～150）；沒有 price＝還沒有圖，商店顯示「準備中」
 const SMALL = ['小型', '中小型'];
 const BIG = ['中型', '大型', '超大型'];   // 12-19 星球家具開始分體型（星球提案-第二第三.md）：大鳥才能玩的位子；現在的鳥都還是小型、中小型，只會站著   // 這批家具大小以中小型（玄鳳）為準（家具規劃.md）
+// 12-23 使用者：家具分「類型」，鳥在上面的動作（名單狀態、家具卡說明）跟著類型走，不跟著哪一件家具走 → 新家具只要選類型，不用另外寫句子
+// act＝鳥在這類家具上做什麼（名單「在暖暖點心盤吃點心」、家具卡「鳥鳥在這裡吃點心，羽毛會存在這裡」）；擺飾沒有位子給鳥
+export const FURN_TYPES = {
+  perch:  { name: '棲架', act: '理毛' },
+  swing:  { name: '鞦韆', act: '盪來盪去' },
+  climb:  { name: '爬架', act: '爬上爬下' },
+  nest:   { name: '小窩', act: '休息' },
+  feeder: { name: '食盤', act: '吃點心' },
+  toy:    { name: '玩具', act: '玩耍' },
+  bath:   { name: '浴盆', act: '玩水' },
+  deco:   { name: '擺飾', act: null },
+};
+// 12-23 使用者：鳥喜歡的家具也照類型（SPECIES.favType），喜歡鞦韆的鳥，每一種鞦韆都喜歡；新家具不用回頭改鳥
+export const likesFurn = (species, fid) => !!(SPECIES[species] && FURNITURE[fid] && FURNITURE[fid].type === SPECIES[species].favType);
+export const furnAct = id => (FURN_TYPES[(FURNITURE[id] || {}).type] || {}).act || '玩耍';
 export const FURNITURE = {
-  perch:   { name: '浮空棚架', intro: '飄在牆上的小平台，不知道為什麼就是不會掉下來。', place: 'wall', spots: 2, price: 80 },
-  swing:   { name: '甜甜圈鞦韆', intro: '看起來甜甜的，好想咬一口。晃呀晃，晃到頭暈也不想下來。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
+  perch:   { type: 'perch', name: '浮空棚架', intro: '飄在牆上的小平台，不知道為什麼就是不會掉下來。', place: 'wall', spots: 2, price: 80 },
+  swing:   { type: 'swing', name: '甜甜圈鞦韆', intro: '看起來甜甜的，好想咬一口。晃呀晃，晃到頭暈也不想下來。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, play: '晃鞦韆、倒掛' }] },
   // rules：每個位子誰能玩（家具規劃.md）。sizes＝體型、species＝鳥種；不合的鳥只會站著不玩；only＝不合的鳥連站都不站
-  cupcake: { name: '杯子蛋糕屋', intro: '香香的奶油屋頂，裡面是最安心的小窩。', place: 'floor', outdoor: true, outSpots: 1, spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
-  teacup:  { name: '暖暖點心盤', intro: '熱熱的點心，香味會飄很遠。小鳥也可以來啄兩口。', place: 'floor', outdoor: true, spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
-  ladder:  { name: '餅乾棒梯子', intro: '一節一節往上爬，爬到最上面就是勝利。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
-  bath:    { name: '果凍浴盆', intro: 'Q 彈的果凍浴盆，洗完澡羽毛亮晶晶。', place: 'floor', outdoor: true, outSpots: 1, spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
-  rack:    { name: '基因試管架', intro: '一排會發光的試管，投影小鳥最喜歡停在這裡。', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
+  cupcake: { type: 'nest', name: '杯子蛋糕屋', intro: '香香的奶油屋頂，裡面是最安心的小窩。', place: 'floor', outdoor: true, outSpots: 1, spots: 2, price: 150, rules: [null, { sizes: SMALL, only: true, play: '門口站棍和窩' }] },
+  teacup:  { type: 'feeder', name: '暖暖點心盤', intro: '熱熱的點心，香味會飄很遠。小鳥也可以來啄兩口。', place: 'floor', outdoor: true, spots: 2, price: 120, rules: [{ sizes: SMALL, only: true, play: '杯緣吃種子' }, { sizes: SMALL, play: '撿盤子上的種子' }] },
+  ladder:  { type: 'climb', name: '餅乾棒梯子', intro: '一節一節往上爬，爬到最上面就是勝利。', place: 'wall', spots: 1, price: 100, rules: [{ sizes: SMALL, only: true, play: '爬梯子' }] },
+  bath:    { type: 'bath', name: '果凍浴盆', intro: 'Q 彈的果凍浴盆，洗完澡羽毛亮晶晶。', place: 'floor', outdoor: true, outSpots: 1, spots: 2, price: 180, rules: [null, { sizes: SMALL, only: true, play: '洗澡' }] },
+  rack:    { type: 'deco', name: '基因試管架', intro: '一排會發光的試管，投影小鳥最喜歡停在這裡。', place: 'wall', spots: 0, price: 90 },   // 12-11：只有投影小鳥會停，一般的鳥不停
   // 12-19 小樣：潮汐星、雪晶星的家具（GPT 畫，出圖單-1218晚上.md 20～37）。from＝設計圖在哪顆星球找到（第一次降落就拿到，core.js arrive）
-  driftwood: { name: '漂流木爬架', intro: '海浪送來的大樹枝，粗的細的都有，爬上爬下玩一整天。', place: 'floor', spots: 3, price: 220, from: 'tide', rules: [null, null, { sizes: SMALL, only: true, play: '站細枝' }] },
-  netbridge: { name: '繩網吊橋', intro: '軟軟晃晃的繩網，踩著木板一格一格走過去。', place: 'wall', spots: 2, price: 180, from: 'tide' },
-  hammock:   { name: '貝殼吊床', intro: '粉紅貝殼裡鋪了軟墊，窩進去就不想出來。', place: 'wall', spots: 2, price: 140, from: 'tide', rules: [null, { sizes: SMALL, only: true, play: '窩進吊床' }] },
-  coconut:   { name: '椰子小屋', intro: '半顆椰子殼做的小屋，屋頂是大大的葉子。', place: 'floor', spots: 2, price: 200, from: 'tide', rules: [null, { sizes: BIG, play: '鑽進大洞口' }] },
-  seaball:   { name: '海草紙捲球', intro: '海草編的球塞滿紙捲，咬一咬、拉一拉，越拆越好玩。', place: 'wall', spots: 1, price: 90, from: 'tide' },
-  pinestand: { name: '雪松大爬架', intro: '頂端的大平台積著雪，每根樹枝都站得住。', place: 'floor', spots: 4, price: 240, from: 'snow' },
-  sled:      { name: '雪橇大鞦韆', intro: '紅色雪橇當座位的大圈鞦韆，還掛著一條暖暖的圍巾。', place: 'wall', spots: 1, price: 180, from: 'snow', rules: [{ sizes: BIG, play: '盪大鞦韆' }] },
-  chime:     { name: '冰條風鈴', intro: '一排透明的冰條，風一吹就叮叮響。', place: 'wall', spots: 2, price: 120, from: 'snow', rules: [{ sizes: SMALL, only: true, play: '站上橫桿' }, { sizes: SMALL, only: true, play: '站上橫桿' }] },
-  cabin:     { name: '暖爐小木屋', intro: '圓門裡看得到小暖爐，外面再冷都不怕。', place: 'floor', spots: 2, price: 220, from: 'snow', rules: [null, { sizes: BIG, play: '進屋取暖' }] },
-  pinebox:   { name: '松果覓食箱', intro: '木箱裡藏著松果和紙團，翻一翻總會找到好吃的。', place: 'floor', spots: 2, price: 150, from: 'snow' },
+  driftwood: { type: 'climb', name: '漂流木爬架', intro: '海浪送來的大樹枝，粗的細的都有，爬上爬下玩一整天。', place: 'floor', spots: 3, price: 220, from: 'tide', rules: [null, null, { sizes: SMALL, only: true, play: '站細枝' }] },
+  netbridge: { type: 'climb', name: '繩網吊橋', intro: '軟軟晃晃的繩網，踩著木板一格一格走過去。', place: 'wall', spots: 2, price: 180, from: 'tide' },
+  hammock:   { type: 'nest', name: '貝殼吊床', intro: '粉紅貝殼裡鋪了軟墊，窩進去就不想出來。', place: 'wall', spots: 2, price: 140, from: 'tide', rules: [null, { sizes: SMALL, only: true, play: '窩進吊床' }] },
+  coconut:   { type: 'nest', name: '椰子小屋', intro: '半顆椰子殼做的小屋，屋頂是大大的葉子。', place: 'floor', spots: 2, price: 200, from: 'tide', rules: [null, { sizes: BIG, play: '鑽進大洞口' }] },
+  seaball:   { type: 'toy', name: '海草紙捲球', intro: '海草編的球塞滿紙捲，咬一咬、拉一拉，越拆越好玩。', place: 'wall', spots: 1, price: 90, from: 'tide' },
+  pinestand: { type: 'climb', name: '雪松大爬架', intro: '頂端的大平台積著雪，每根樹枝都站得住。', place: 'floor', spots: 4, price: 240, from: 'snow' },
+  sled:      { type: 'swing', name: '雪橇大鞦韆', intro: '紅色雪橇當座位的大圈鞦韆，還掛著一條暖暖的圍巾。', place: 'wall', spots: 1, price: 180, from: 'snow', rules: [{ sizes: BIG, play: '盪大鞦韆' }] },
+  chime:     { type: 'toy', name: '冰條風鈴', intro: '一排透明的冰條，風一吹就叮叮響。', place: 'wall', spots: 2, price: 120, from: 'snow', rules: [{ sizes: SMALL, only: true, play: '站上橫桿' }, { sizes: SMALL, only: true, play: '站上橫桿' }] },
+  cabin:     { type: 'nest', name: '暖爐小木屋', intro: '圓門裡看得到小暖爐，外面再冷都不怕。', place: 'floor', spots: 2, price: 220, from: 'snow', rules: [null, { sizes: BIG, play: '進屋取暖' }] },
+  pinebox:   { type: 'toy', name: '松果覓食箱', intro: '木箱裡藏著松果和紙團，翻一翻總會找到好吃的。', place: 'floor', spots: 2, price: 150, from: 'snow' },
   // 12-19 小樣：月塵星（doc/劇本/第四顆星球提案.md 第六節）。使用者 12-19「照十件做」時發現地上只放得下 2～4 件 → 3 件掛牆、地上 2 件做瘦小的。圖先用程式畫（art/90～94），之後換 GPT 圖
-  moonswing: { name: '月牙鞦韆', intro: '一彎淡金色的月牙，用星星繩子吊著。坐上去輕輕一晃，像在夜空裡划船。', place: 'wall', spots: 1, price: 180, from: 'dune', rules: [{ sizes: BIG, play: '盪月牙' }] },
-  starladder: { name: '星星繩梯', intro: '深藍色的繩子串著一顆顆星星，一格一格爬上去。', place: 'wall', spots: 1, price: 140, from: 'dune', rules: [{ play: '爬繩梯' }] },
-  puffbasket: { name: '銀絨花吊籃', intro: '倒掛的大銀絨花，裡面軟綿綿的，會發出淡淡的光。', place: 'wall', spots: 2, price: 150, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '窩進花裡' }] },
-  cactus:    { name: '軟刺仙人掌爬架', intro: '圓胖的仙人掌，刺是軟軟的小圓點。瘦瘦高高，不佔地方。', place: 'floor', spots: 3, price: 200, from: 'dune' },
-  glassdome: { name: '玻璃圓頂小窩', intro: '小小的玻璃圓頂，底下鋪著會發光的細沙。', place: 'floor', spots: 2, price: 160, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '鑽進小窩' }] },
+  moonswing: { type: 'swing', name: '月牙鞦韆', intro: '一彎淡金色的月牙，用星星繩子吊著。鳥鳥站上去輕輕一晃，像在夜空裡划船。', place: 'wall', spots: 1, price: 180, from: 'dune', rules: [{ sizes: BIG, play: '盪月牙' }] },
+  starladder: { type: 'climb', name: '星星繩梯', intro: '深藍色的繩子串著一顆顆星星，一格一格爬上去。', place: 'wall', spots: 1, price: 140, from: 'dune', rules: [{ play: '爬繩梯' }] },
+  puffbasket: { type: 'nest', name: '銀絨花吊籃', intro: '倒掛的大銀絨花，裡面軟綿綿的，會發出淡淡的光。', place: 'wall', spots: 2, price: 150, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '窩進花裡' }] },
+  cactus:    { type: 'climb', name: '軟刺仙人掌爬架', intro: '圓胖的仙人掌，刺是軟軟的小圓點。瘦瘦高高，不佔地方。', place: 'floor', spots: 3, price: 200, from: 'dune' },
+  glassdome: { type: 'nest', name: '玻璃圓頂小窩', intro: '小小的玻璃圓頂，底下鋪著會發光的細沙。', place: 'floor', spots: 2, price: 160, from: 'dune', rules: [null, { sizes: SMALL, only: true, play: '鑽進小窩' }] },
 };
 // 一開始送的家具（新存檔已經擺好）
 // 體型（鳥圈常用的分法）：家具大小固定，靠「誰能玩哪個位子」配合鳥，不為大鳥放大家具
@@ -158,37 +176,37 @@ const suggestPos = (s, place) => {
 // intro＝圖鑑上的可愛短文；wiki＝「詳細資料」裡的百科（12-11 使用者：可愛文字放外面，正經資料讓有興趣的人點進去看）
 // len、g＝真實全長、體重（品種資料.md）；size＝畫面大小（玄鳳＝1，體重比的立方根：縮成球時大小看體重）
 export const SPECIES = {
-  budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favFurniture: 'swing', foodTags: ['穀物'], hatch: 5 * MIN },
-  tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favFurniture: 'cupcake', foodTags: ['穀物', '熱熱的'], hatch: 10 * MIN },
-  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓滾滾的一小顆，最愛跟好朋友貼貼。鳥媽媽會把紙條插在背後的羽毛裡，帶回家蓋窩。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favFurniture: 'perch', foodTags: ['甜的', '蔬菜'], hatch: 10 * MIN },
+  budgie: { name: '虎皮鸚鵡', region: '澳洲', short: '虎皮', intro: '圓滾滾的小不點，喉嚨掛著一串黑色小珍珠。很愛講悄悄話，對著鏡子也能聊一整天。', wiki: { sci: 'Melopsittacus undulatus', family: '鸚鵡科', home: '澳洲內陸的草原和乾燥灌木林', life: '5～10 年（照顧得好可到 15 年）', food: '草籽為主', habit: '野生的虎皮鸚鵡成群生活，常常幾百隻一起飛，跟著雨水和草籽四處搬家。很愛說話，公鳥特別會模仿聲音。分辨公母看嘴上方的蠟膜：公鳥大多是藍色，母鳥是淺褐或粉白色。' }, len: '18 cm', g: '30–40 g', size: .73, sizeClass: '小型', weight: 10, favType: 'swing', foodTags: ['穀物'], hatch: 5 * MIN },
+  tiel:   { name: '玄鳳鸚鵡', region: '澳洲', short: '玄鳳', intro: '臉頰帶著橘色腮紅，冠羽會跟著心情豎起來。毛絨絨的很親人，聞起來好像有……烤餅乾的味道？', wiki: { sci: 'Nymphicus hollandicus', family: '鳳頭鸚鵡科（家族裡最小的一種）', home: '澳洲內陸的乾燥草原和疏林', life: '15～20 年', food: '草籽、穀物', habit: '冠羽會表達心情：興奮或緊張時豎直，放鬆時平貼在頭上。很會吹口哨，常學人吹曲子。身上有粉絨羽，會掉出細細的白色粉末。' }, len: '30–33 cm', g: '70–100 g', size: 1, sizeClass: '中小型', weight: 8, favType: 'nest', foodTags: ['穀物', '熱熱的'], hatch: 10 * MIN },
+  love:   { name: '小鸚', region: '非洲', short: '小鸚', intro: '圓滾滾的一小顆，最愛跟好朋友貼貼。鳥媽媽會把紙條插在背後的羽毛裡，帶回家蓋窩。', wiki: { sci: 'Agapornis roseicollis', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '桃面愛情鸚鵡', home: '非洲西南部（納米比亞一帶）的乾燥地區', life: '10～15 年', food: '種子、果實', habit: '正式名字是桃面愛情鸚鵡，屬於牡丹鸚鵡這一群，但眼睛周圍沒有白眼圈。英文叫「愛情鳥」，因為伴侶總是黏在一起、互相理毛。母鳥會把細長的樹皮或紙條插在背後的羽毛裡，帶回去築巢。' }, len: '15–18 cm', g: '43–63 g', size: .83, sizeClass: '小型', weight: 8, favType: 'perch', foodTags: ['甜的', '蔬菜'], hatch: 10 * MIN },
   // 白腹凱克（12-11）：暖芽＋翠羽（需求 C2a）。size 照體重立方根（155 g）；圖比玄鳳矮壯，畫面寬度在 art.js 的 scale 調
   // 12-11 使用者：原本的「牡丹」其實是小鸚（桃面愛情鸚鵡）；另外加兩種有白眼圈的牡丹，配方用地球基因（★）
-  fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['穀物', '堅硬'], hatch: 15 * MIN },
+  fischer: { name: '費氏牡丹鸚鵡', region: '非洲', short: '費氏牡丹', intro: '戴著白色大眼圈，臉蛋橘紅紅的，像剛跑完步。個子小小，叫聲可不小。', wiki: { sci: 'Agapornis fischeri', family: '鸚鵡科（牡丹鸚鵡屬）', home: '非洲東部（坦尚尼亞北部）的草原', life: '10～15 年', food: '種子、草籽、果實', habit: '眼睛周圍有一圈白色的裸皮，是牡丹鸚鵡的招牌。額頭橘紅色，往後頸漸漸變成金黃；嘴是紅色，身體綠色，腰部帶藍。公母長得一樣。野外數量變少，被列為近危。' }, len: '14 cm', g: '42–58 g', size: .82, sizeClass: '小型', weight: 7, favType: 'perch', foodTags: ['穀物', '堅硬'], hatch: 15 * MIN },
   // 12-18 使用者選新名單：黃領換成太平洋、黑頭凱克換成彩虹吸蜜。12-19 使用者：兩種回來當雪晶星的鳥（霜絨＋翠羽／蜜桃）
-  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favFurniture: 'perch', foodTags: ['甜的', '冷'], hatch: 15 * MIN },
-  caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '熱熱的'], likes: '喜歡溫暖', hatch: 30 * MIN },
+  masked:  { name: '黃領牡丹鸚鵡', region: '非洲', short: '黃領牡丹', intro: '黑頭罩配黃圍巾，再加一圈白眼圈，很有個性。蓋窩時會叼著小樹枝，一根根搬回樹洞。', wiki: { sci: 'Agapornis personatus', family: '鸚鵡科（牡丹鸚鵡屬）', name2: '黑頭牡丹', home: '非洲東部（坦尚尼亞東北部）的草原和疏林', life: '10～15 年', food: '種子、草籽、果實', habit: '頭是黑褐色，像戴了頭罩；脖子和胸口有一圈亮黃色；眼睛周圍是白色大眼圈，嘴是紅色，身體綠色。公母長得一樣。喜歡成群活動，會在樹洞裡用細枝築巢。' }, len: '14.5 cm', g: '40–50 g', size: .82, sizeClass: '小型', weight: 7, favType: 'perch', foodTags: ['甜的', '冷'], hatch: 15 * MIN },
+  caique: { name: '白腹凱克鸚鵡', region: '南美', short: '白腹凱克', intro: '鸚鵡界的小丑，走路像踢正步，玩到興奮會把頭貼在地上滑行。最愛洗澡，泡在水裡就不想出來。', wiki: { sci: 'Pionites leucogaster', family: '鸚鵡科', home: '南美洲亞馬遜雨林（巴西、秘魯、玻利維亞）', life: '25～30 年', food: '果實、種子、花', habit: '精力旺盛、很愛玩，會躺著玩玩具、跟同伴扭打。走路常常用跳的，或一步一步踢正步；開心時會把頭貼地往前滑（飼主叫它「衝浪」）。公母長得一樣，要驗 DNA 才分得出來。大腿的顏色依亞種不同，有黃色也有綠色。' }, len: '23–25 cm', g: '130–180 g', size: 1.22, sizeClass: '中小型', weight: 4, favType: 'bath', foodTags: ['甜的', '熱熱的'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 黑頭凱克（12-11 使用者：當成另一個品種，用白腹凱克的圖換色）：蜜桃＋暖芽（橘色的大腿和後頸）
-  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favFurniture: 'bath', foodTags: ['甜的', '冷'], likes: '喜歡溫暖', hatch: 30 * MIN },
+  bhcaique: { name: '黑頭凱克鸚鵡', region: '南美', short: '黑頭凱克', intro: '戴著黑色小帽子，跟白腹凱克一樣調皮。玩到忘我時，會仰躺在地上抓著玩具亂踢。', wiki: { sci: 'Pionites melanocephalus', family: '鸚鵡科', home: '南美洲亞馬遜河以北（蓋亞那、委內瑞拉、巴西北部、哥倫比亞、厄瓜多、秘魯）', life: '25～40 年', food: '果實、種子、花', habit: '跟白腹凱克是近親，個性一樣活潑愛玩。黑色的頭頂、橘色的後頸、黃色的臉頰，眼睛下方有一小條綠色；嘴是黑色、腳是灰黑色。公母長得一樣。另一個亞種的大腿是黃色、胸口更白，很少人養。' }, len: '23 cm', g: '130–170 g', size: 1.22, sizeClass: '中小型', weight: 4, favType: 'bath', foodTags: ['甜的', '冷'], likes: '喜歡溫暖', hatch: 30 * MIN },
   // 小太陽（12-11 使用者：太陽鸚鵡改名金太陽，另外加小太陽；兩種是親戚但不同種）
-  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favFurniture: 'swing', foodTags: ['穀物', '甜的'], likes: '喜歡溫暖', hatch: 30 * MIN },
-  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favFurniture: 'cupcake', foodTags: ['甜的', '堅硬'], hatch: 2 * HOUR },
+  gcc:    { name: '小太陽鸚鵡', region: '南美', short: '小太陽', intro: '個子小小、整天黏著人，最愛倒掛在鞦韆上晃來晃去。玩累了就鑽進你手心睡覺。', wiki: { sci: 'Pyrrhura molinae', family: '鸚鵡科（錐尾鸚哥）', name2: '綠頰鸚哥', home: '南美洲中部（玻利維亞、巴西西南部、巴拉圭、阿根廷北部）的森林', life: '15～25 年', food: '果實、種子、花', habit: '在台灣很受歡迎的寵物鳥。身體綠色，頭頂灰褐色，臉頰綠色，喉嚨到胸口是灰色帶鱗片般的花紋，肚子有一塊紅色，尾巴長、紅褐色；眼睛周圍有白色眼圈，嘴是黑色。公母長得一樣。個性親人愛玩，叫聲比金太陽小很多。' }, len: '26 cm', g: '60–80 g', size: .93, sizeClass: '中小型', weight: 4, favType: 'swing', foodTags: ['穀物', '甜的'], likes: '喜歡溫暖', hatch: 30 * MIN },
+  sun:    { name: '金太陽鸚鵡', region: '南美', short: '金太陽', intro: '全身金亮亮的，像掛在天上的太陽。嗓門也跟太陽一樣大，一開口整艘船都聽得到！', wiki: { sci: 'Aratinga solstitialis', family: '鸚鵡科（錐尾鸚哥）', name2: '太陽鸚鵡', home: '南美洲東北部（蓋亞那、巴西北部）', life: '15～25 年', food: '果實、種子、花', habit: '叫聲非常響亮，喜歡成群活動。野外數量很少，被列為瀕危物種。剛長大的鳥身上偏綠，換幾次羽毛才變成一身亮黃橘。' }, len: '30 cm', g: '100–130 g', size: 1.08, sizeClass: '中小型', weight: 3, favType: 'nest', foodTags: ['甜的', '堅硬'], hatch: 2 * HOUR },
   // 12-18 新鳥 4 種（使用者選的名單，出圖單-新鳥6種.md）。資料：style-mockups/夜間出圖-資料A.md＋維基百科、世界鸚鵡基金會（WPT）百科。
   // size 照體重立方根（玄鳳 85 g＝1）；喜歡的家具選還沒人喜歡的梯子、點心盤，和尚愛蓋窩給蛋糕屋、彩虹吸蜜愛洗澡給浴盆
-  parrotlet: { name: '太平洋鸚鵡', region: '南美', short: '太平洋', intro: '小小一顆，膽子卻比誰都大。翅膀藏著一塊亮藍色，眼睛後面還有一條藍眼線。', wiki: { sci: 'Forpus coelestis', family: '鸚鵡科', home: '南美洲西部（厄瓜多西部、秘魯西北部）的乾燥灌木林和森林', life: '野外平均約 10 年（寵物可以更久）', food: '草籽、漿果、仙人掌的果實', habit: '是很小的鸚鵡，身長只有 12～13 公分。公鳥翅膀和腰是藍色，眼睛後面有一條藍線；母鳥翅膀沒有藍色。野外常幾十隻成群，一邊飛一邊吱吱喳喳。個性大膽、很會保護地盤，養的時候不要跟別種鳥關在一起。' }, len: '12.5 cm', g: '25–33 g', size: .71, sizeClass: '小型', weight: 8, favFurniture: 'ladder', foodTags: ['穀物', '甜的'], hatch: 15 * MIN },
-  bourke: { name: '秋草鸚鵡', region: '澳洲', short: '秋草', intro: '粉紅色的肚子配上咖啡色的翅膀，安安靜靜的。最愛在天快亮、天快黑的時候出來活動。', wiki: { sci: 'Neopsephotus bourkii', family: '鸚鵡科', home: '澳洲內陸的乾燥灌木林和疏林', life: '10～15 年', food: '草籽、嫩芽、相思樹的種子', habit: '最常在清晨和黃昏活動，英文也叫「日落鸚鵡」。會四處遊蕩，在一個地方住幾年又搬走；乾旱時上千隻會聚在水邊。不太會爬，要到高處就用跳的或飛的。個性安靜溫和，很少學說話。公鳥額頭有一條藍色，母鳥幾乎沒有。' }, len: '19 cm', g: '40–50 g', size: .81, sizeClass: '小型', weight: 7, favFurniture: 'teacup', foodTags: ['穀物', '蔬菜'], hatch: HOUR },
-  monk: { name: '和尚鸚鵡', region: '南美', short: '和尚', intro: '灰色的臉配綠色的身體，像圍著小圍兜。會叼樹枝蓋大房子，跟鄰居住在同一棟「公寓」裡。', wiki: { sci: 'Myiopsitta monachus', family: '鸚鵡科', home: '南美洲南部（阿根廷、烏拉圭、巴拉圭、玻利維亞、巴西西南部）的疏林和草原', life: '25～30 年（寵物）', food: '種子、果實、嫩芽、花', habit: '是少數會自己蓋巢的鸚鵡：用樹枝在樹上蓋一大團巢，好幾對一起住，每家有自己的門和房間。也是少數不怕冷的鸚鵡，世界上很多城市都有野生的族群。每隻鳥的叫聲都不一樣，靠聲音認出彼此。公母長得一樣。' }, len: '29 cm', g: '95–140 g', size: 1.1, sizeClass: '中小型', weight: 4, favFurniture: 'cupcake', foodTags: ['穀物', '堅硬'], hatch: HOUR },
-  lorikeet: { name: '彩虹吸蜜鸚鵡', region: '澳洲', short: '彩虹吸蜜', intro: '藍色的頭、黃色的領子、橘色的胸口，身上好多顏色。舌頭像小刷子，最愛舔花蜜。', wiki: { sci: 'Trichoglossus moluccanus', family: '鸚鵡科（吸蜜鸚鵡）', home: '澳洲東部沿海的雨林、樹林和城市', life: '15～25 年（寵物）', food: '花蜜、花粉、果實', habit: '舌尖有一叢細細的突起，像小刷子，可以刷花粉、舔花蜜，特別愛尤加利樹的花。傍晚會成百上千隻聚在一起過夜，非常熱鬧。吃東西的時候嘰嘰喳喳叫個不停。大多一夫一妻，常常一輩子在一起。公母長得一樣。' }, len: '25–30 cm', g: '100–157 g', size: 1.15, sizeClass: '中小型', weight: 3, favFurniture: 'bath', foodTags: ['甜的'], hatch: 30 * MIN },
+  parrotlet: { name: '太平洋鸚鵡', region: '南美', short: '太平洋', intro: '小小一顆，膽子卻比誰都大。翅膀藏著一塊亮藍色，眼睛後面還有一條藍眼線。', wiki: { sci: 'Forpus coelestis', family: '鸚鵡科', home: '南美洲西部（厄瓜多西部、秘魯西北部）的乾燥灌木林和森林', life: '野外平均約 10 年（寵物可以更久）', food: '草籽、漿果、仙人掌的果實', habit: '是很小的鸚鵡，身長只有 12～13 公分。公鳥翅膀和腰是藍色，眼睛後面有一條藍線；母鳥翅膀沒有藍色。野外常幾十隻成群，一邊飛一邊吱吱喳喳。個性大膽、很會保護地盤，養的時候不要跟別種鳥關在一起。' }, len: '12.5 cm', g: '25–33 g', size: .71, sizeClass: '小型', weight: 8, favType: 'climb', foodTags: ['穀物', '甜的'], hatch: 15 * MIN },
+  bourke: { name: '秋草鸚鵡', region: '澳洲', short: '秋草', intro: '粉紅色的肚子配上咖啡色的翅膀，安安靜靜的。最愛在天快亮、天快黑的時候出來活動。', wiki: { sci: 'Neopsephotus bourkii', family: '鸚鵡科', home: '澳洲內陸的乾燥灌木林和疏林', life: '10～15 年', food: '草籽、嫩芽、相思樹的種子', habit: '最常在清晨和黃昏活動，英文也叫「日落鸚鵡」。會四處遊蕩，在一個地方住幾年又搬走；乾旱時上千隻會聚在水邊。不太會爬，要到高處就用跳的或飛的。個性安靜溫和，很少學說話。公鳥額頭有一條藍色，母鳥幾乎沒有。' }, len: '19 cm', g: '40–50 g', size: .81, sizeClass: '小型', weight: 7, favType: 'feeder', foodTags: ['穀物', '蔬菜'], hatch: HOUR },
+  monk: { name: '和尚鸚鵡', region: '南美', short: '和尚', intro: '灰色的臉配綠色的身體，像圍著小圍兜。會叼樹枝蓋大房子，跟鄰居住在同一棟「公寓」裡。', wiki: { sci: 'Myiopsitta monachus', family: '鸚鵡科', home: '南美洲南部（阿根廷、烏拉圭、巴拉圭、玻利維亞、巴西西南部）的疏林和草原', life: '25～30 年（寵物）', food: '種子、果實、嫩芽、花', habit: '是少數會自己蓋巢的鸚鵡：用樹枝在樹上蓋一大團巢，好幾對一起住，每家有自己的門和房間。也是少數不怕冷的鸚鵡，世界上很多城市都有野生的族群。每隻鳥的叫聲都不一樣，靠聲音認出彼此。公母長得一樣。' }, len: '29 cm', g: '95–140 g', size: 1.1, sizeClass: '中小型', weight: 4, favType: 'nest', foodTags: ['穀物', '堅硬'], hatch: HOUR },
+  lorikeet: { name: '彩虹吸蜜鸚鵡', region: '澳洲', short: '彩虹吸蜜', intro: '藍色的頭、黃色的領子、橘色的胸口，身上好多顏色。舌頭像小刷子，最愛舔花蜜。', wiki: { sci: 'Trichoglossus moluccanus', family: '鸚鵡科（吸蜜鸚鵡）', home: '澳洲東部沿海的雨林、樹林和城市', life: '15～25 年（寵物）', food: '花蜜、花粉、果實', habit: '舌尖有一叢細細的突起，像小刷子，可以刷花粉、舔花蜜，特別愛尤加利樹的花。傍晚會成百上千隻聚在一起過夜，非常熱鬧。吃東西的時候嘰嘰喳喳叫個不停。大多一夫一妻，常常一輩子在一起。公母長得一樣。' }, len: '25–30 cm', g: '100–157 g', size: 1.15, sizeClass: '中小型', weight: 3, favType: 'bath', foodTags: ['甜的'], hatch: 30 * MIN },
   // 12-18 塞內加爾（出圖單-新鳥6種.md 第 2 次定稿 ai-art/36-senegal-gpt.png；資料 style-mockups/夜間出圖-資料A.md 第 6 段＝WPT、維基百科、ADW）。
   // 月塵＋暖芽，三星；野外會去農田吃小米，喜歡的家具給點心盤（中小型也能玩）
-  senegal: { name: '塞內加爾鸚鵡', region: '非洲', short: '塞內加爾', intro: '戴著深灰色的小帽子，配一雙亮黃色的眼睛。綠背心底下露出黃肚子，安安靜靜，很會自己玩。', wiki: { sci: 'Poicephalus senegalus', family: '鸚鵡科', home: '非洲西部（塞內加爾、甘比亞往東到奈及利亞、喀麥隆、查德）的疏林和莽原', life: '25～30 年（寵物）', food: '種子、果實、穀物、花', habit: '常常幾隻到十幾隻一起活動，在樹洞裡做窩。會飛到農田偷吃小米和玉米，讓農夫很頭痛。當寵物時比較安靜、不太大叫，一隻也能自己玩得很開心。公母長得幾乎一樣，母鳥胸口綠色的 V 字通常比較長。' }, len: '23 cm', g: '120–170 g', size: 1.2, sizeClass: '中小型', weight: 4, favFurniture: 'teacup', foodTags: ['穀物', '甜的'], hatch: 2 * HOUR },
+  senegal: { name: '塞內加爾鸚鵡', region: '非洲', short: '塞內加爾', intro: '戴著深灰色的小帽子，配一雙亮黃色的眼睛。綠背心底下露出黃肚子，安安靜靜，很會自己玩。', wiki: { sci: 'Poicephalus senegalus', family: '鸚鵡科', home: '非洲西部（塞內加爾、甘比亞往東到奈及利亞、喀麥隆、查德）的疏林和莽原', life: '25～30 年（寵物）', food: '種子、果實、穀物、花', habit: '常常幾隻到十幾隻一起活動，在樹洞裡做窩。會飛到農田偷吃小米和玉米，讓農夫很頭痛。當寵物時比較安靜、不太大叫，一隻也能自己玩得很開心。公母長得幾乎一樣，母鳥胸口綠色的 V 字通常比較長。' }, len: '23 cm', g: '120–170 g', size: 1.2, sizeClass: '中小型', weight: 4, favType: 'feeder', foodTags: ['穀物', '甜的'], hatch: 2 * HOUR },
   // 12-19 麥耶氏（出圖單-新鳥6種.md 第 6 節；GPT 一次定稿 ai-art/37-meyers-gpt.png）：月塵＋冠羽，兩星；跟塞內加爾同一屬、小一點。
   // 頭頂黃斑每隻大小不同；野外常成對或小群、在樹洞做窩；寵物安靜、會自己玩。喜歡的家具給餅乾爬梯（愛爬、愛翻找）
-  meyers: { name: '麥耶氏鸚鵡', region: '非洲', short: '麥耶氏', intro: '灰灰的頭上點了一塊黃，肩膀也有一條黃，肚子是藍綠色。安安靜靜的，很會自己找樂子。', wiki: { sci: 'Poicephalus meyeri', family: '鸚鵡科', home: '非洲中部到東南部（查德、蘇丹南部往南到安哥拉、波札那、辛巴威、莫三比克）的莽原和疏林', life: '20～30 年（寵物）', food: '種子、果實、堅果、花', habit: '常常成對或幾隻一起活動，在樹洞裡做窩。頭頂的黃色斑塊每隻大小都不一樣，有的幾乎沒有；肩膀和大腿也有黃色。當寵物時比較安靜、不太大叫，喜歡把玩具翻來翻去。公母長得一樣。' }, len: '21 cm', g: '100–135 g', size: 1.12, sizeClass: '中小型', weight: 4, favFurniture: 'ladder', foodTags: ['穀物', '堅硬'], hatch: HOUR },
+  meyers: { name: '麥耶氏鸚鵡', region: '非洲', short: '麥耶氏', intro: '灰灰的頭上點了一塊黃，肩膀也有一條黃，肚子是藍綠色。安安靜靜的，很會自己找樂子。', wiki: { sci: 'Poicephalus meyeri', family: '鸚鵡科', home: '非洲中部到東南部（查德、蘇丹南部往南到安哥拉、波札那、辛巴威、莫三比克）的莽原和疏林', life: '20～30 年（寵物）', food: '種子、果實、堅果、花', habit: '常常成對或幾隻一起活動，在樹洞裡做窩。頭頂的黃色斑塊每隻大小都不一樣，有的幾乎沒有；肩膀和大腿也有黃色。當寵物時比較安靜、不太大叫，喜歡把玩具翻來翻去。公母長得一樣。' }, len: '21 cm', g: '100–135 g', size: 1.12, sizeClass: '中小型', weight: 4, favType: 'climb', foodTags: ['穀物', '堅硬'], hatch: HOUR },
   // 12-19 使用者「照建議分」：潮汐星、雪晶星的中型鳥（星球家具的大鳥位子從這裡開始有用）。圖還沒畫（later＋PENDING_RECIPES：孵不出來、圖鑑不列），畫好再搬進 RECIPES
   // 資料：維基百科、SeaWorld、世界鸚鵡基金會（WPT）。size 照體重立方根（玄鳳 85 g＝1）
-  grey: { later: true, name: '非洲灰鸚鵡', region: '非洲', short: '非洲灰', intro: '一身灰色的羽毛，配一條鮮紅的尾巴。腦袋很好，學說話、認東西都難不倒牠。', wiki: { sci: 'Psittacus erithacus', family: '鸚鵡科', home: '非洲中西部的熱帶雨林', life: '40～60 年（寵物）', food: '種子、堅果、果實（特別愛油棕果）', habit: '野外常常一大群一起過夜，白天再分散到林子裡找吃的。很會模仿聲音，有的能學會上百個詞。眼睛周圍是一圈白白的皮。公母長得幾乎一樣。' }, len: '33 cm', g: '350–550 g', size: 1.68, sizeClass: '中型', weight: 3, favFurniture: 'coconut', foodTags: ['堅硬', '甜的'], hatch: 2 * HOUR },
-  amazon: { later: true, name: '藍帽亞馬遜鸚鵡', region: '南美', short: '藍帽亞馬遜', intro: '綠色的身體，額頭一抹藍、臉上一片黃，每隻的花紋都不一樣。愛唱歌，也愛跟人聊天。', wiki: { sci: 'Amazona aestiva', family: '鸚鵡科', name2: '藍額亞馬遜鸚鵡', home: '南美洲中部（巴西東部、玻利維亞、巴拉圭到阿根廷北部）的森林和疏林', life: '40～60 年（寵物）', food: '種子、果實、花、堅果', habit: '藍色和黃色長在哪裡，每隻都不一樣；翅膀彎起來的地方有一點紅。很會模仿聲音，早上和傍晚特別愛大聲叫。公母長得幾乎一樣。' }, len: '35–38 cm', g: '350–500 g', size: 1.66, sizeClass: '中型', weight: 3, favFurniture: 'driftwood', foodTags: ['甜的', '蔬菜'], hatch: 2 * HOUR },
-  goffin: { later: true, name: '戈芬氏鳳頭鸚鵡', region: '亞洲', short: '戈芬', intro: '雪白的身體，眼睛前面淡淡的粉紅，頭上一小撮冠羽。手很巧，會自己做小工具。', wiki: { sci: 'Cacatua goffiniana', family: '鳳頭鸚鵡科', name2: '坦寧巴爾鳳頭鸚鵡', home: '印尼的坦寧巴爾群島的森林', life: '25～40 年（寵物）', food: '種子、果實、堅果', habit: '白色鳳頭鸚鵡裡個子最小的一種。很聰明：研究發現牠們會把樹枝咬成好幾種小工具，一起用來挖出果實裡的種子。眼睛周圍一圈淡藍色的皮。公母長得幾乎一樣，眼睛顏色可能有一點不同。' }, len: '32 cm', g: '250–300 g', size: 1.5, sizeClass: '中型', weight: 3, favFurniture: 'pinebox', foodTags: ['穀物', '堅硬'], hatch: 2 * HOUR },
+  grey: { later: true, name: '非洲灰鸚鵡', region: '非洲', short: '非洲灰', intro: '一身灰色的羽毛，配一條鮮紅的尾巴。腦袋很好，學說話、認東西都難不倒牠。', wiki: { sci: 'Psittacus erithacus', family: '鸚鵡科', home: '非洲中西部的熱帶雨林', life: '40～60 年（寵物）', food: '種子、堅果、果實（特別愛油棕果）', habit: '野外常常一大群一起過夜，白天再分散到林子裡找吃的。很會模仿聲音，有的能學會上百個詞。眼睛周圍是一圈白白的皮。公母長得幾乎一樣。' }, len: '33 cm', g: '350–550 g', size: 1.68, sizeClass: '中型', weight: 3, favType: 'nest', foodTags: ['堅硬', '甜的'], hatch: 2 * HOUR },
+  amazon: { later: true, name: '藍帽亞馬遜鸚鵡', region: '南美', short: '藍帽亞馬遜', intro: '綠色的身體，額頭一抹藍、臉上一片黃，每隻的花紋都不一樣。愛唱歌，也愛跟人聊天。', wiki: { sci: 'Amazona aestiva', family: '鸚鵡科', name2: '藍額亞馬遜鸚鵡', home: '南美洲中部（巴西東部、玻利維亞、巴拉圭到阿根廷北部）的森林和疏林', life: '40～60 年（寵物）', food: '種子、果實、花、堅果', habit: '藍色和黃色長在哪裡，每隻都不一樣；翅膀彎起來的地方有一點紅。很會模仿聲音，早上和傍晚特別愛大聲叫。公母長得幾乎一樣。' }, len: '35–38 cm', g: '350–500 g', size: 1.66, sizeClass: '中型', weight: 3, favType: 'climb', foodTags: ['甜的', '蔬菜'], hatch: 2 * HOUR },
+  goffin: { later: true, name: '戈芬氏鳳頭鸚鵡', region: '亞洲', short: '戈芬', intro: '雪白的身體，眼睛前面淡淡的粉紅，頭上一小撮冠羽。手很巧，會自己做小工具。', wiki: { sci: 'Cacatua goffiniana', family: '鳳頭鸚鵡科', name2: '坦寧巴爾鳳頭鸚鵡', home: '印尼的坦寧巴爾群島的森林', life: '25～40 年（寵物）', food: '種子、果實、堅果', habit: '白色鳳頭鸚鵡裡個子最小的一種。很聰明：研究發現牠們會把樹枝咬成好幾種小工具，一起用來挖出果實裡的種子。眼睛周圍一圈淡藍色的皮。公母長得幾乎一樣，眼睛顏色可能有一點不同。' }, len: '32 cm', g: '250–300 g', size: 1.5, sizeClass: '中型', weight: 3, favType: 'toy', foodTags: ['穀物', '堅硬'], hatch: 2 * HOUR },
 };
 
 // ---------- 實驗室（需求 H1～H5） ----------
@@ -496,6 +514,9 @@ export const PLANETS = {
 };
 // 12-16 圖鑑「星球」分頁。泰拉星照地球寫，但遊戲裡不說破（使用者：主角對每顆星球一視同仁，有看圖鑑的玩家自己會發現）。
 // facts＝資料列；值寫 null＝資料損毀（畫面蓋黑塊）。UNKNOWN＝還沒發現的星球留幾格黑影
+// 12-23 星球特產分兩種（貨艙、材料庫的分段照這個，不再一個個列）：也是食物的＝果實（叢林果），其他＝特產（海玻璃、冰晶果、月光果）
+export const PLANET_FRUITS = Object.keys(PLANETS).filter(k => PLANETS[k].goods && FOODS[k]);
+export const PLANET_GOODS = Object.keys(PLANETS).filter(k => PLANETS[k].goods && !FOODS[k]);
 export const PLANET_DEX = {
   terra: { name: '泰拉星', intro: '藍色的水之星。船上資料庫裡的鳥鳥和家具設計圖，幾乎都來自這裡。',
     facts: [['位置', '黃色恆星的第三顆行星'], ['衛星', '1 顆'], ['一天', '24 小時'], ['一年', '365 天'], ['表面', '大約七成是海洋'], ['氣溫', '平均 15°C'], ['空氣', '氮 78%、氧 21%'], ['鸚鵡', '澳洲、非洲、南美洲都有'], ['現況', null]] },
@@ -522,11 +543,11 @@ export function arrive(s, id) {
   return got;
 }
 export function startFlight(s, id, now) {
-  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標' };
-  if (s.travel) return { ok: false, reason: '正在航行' };
-  callBirdsIn(s, now);
+  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標耶' };
+  if (s.travel) return { ok: false, reason: '還在航行中喔' };
+  const called = callBirdsIn(s, now);
   s.docked = null; s.travel = { to: id, startAt: now, arriveAt: now + PLANETS[id].fly };
-  return { ok: true, arriveAt: s.travel.arriveAt };
+  return { ok: true, arriveAt: s.travel.arriveAt, called };
 }
 // 到了就停靠；回傳 true＝這次剛到
 export function landCheck(s, now) {
@@ -534,7 +555,7 @@ export function landCheck(s, now) {
   s.docked = s.travel.to; s.travel = null; arrive(s, s.docked); return true;
 }
 export function dockAt(s, id) {
-  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標' };
+  if (!planetReady(s, id)) return { ok: false, reason: '還沒有這顆星球的座標耶' };
   s.docked = id; arrive(s, id);
   return { ok: true };
 }
@@ -542,7 +563,7 @@ export function dockAt(s, id) {
 // ---------- 12-19 潮汐星（doc/劇本/星球劇情與開放提案.md 第 13～16 段）----------
 // 燈塔：門上的雨燕記號（emblem，當晚做「出發那天」第一個夢）→ 等大潮（TIDE_WAIT，水漲到最高，燈塔下的潮汐發電機才轉得動）
 // → 主角點亮燈塔（lit，第二個夢）→ 宇宙郵差降落，開放送走和明信片（open.post）→ 再進燈塔找到觀測紀錄（open.obs2 → 研究 obsSnow → 雪晶星座標）
-// 潮池：發光水母 → 外星動物圖鑑（溫溫一起補進去）＋海玻璃。第一張明信片寄到 → 第三個夢
+// 潮池：發光水母 → 外星動物圖鑑（溫溫一起補進去）＋海玻璃。燈塔的觀測紀錄修好（12-22 起）或第一張明信片寄到，誰先算誰 → 第三個夢
 export const TIDE_T = { wait: 20 * MIN };   // 小樣用 ?fast 縮短
 export const tideOf = s => storyOf(s, 'tide');
 export function seeEmblem(s, now) {
@@ -674,16 +695,16 @@ export function pickLobby(s, k) {
 export function scanStation(s) { const r = repairOf(s); if (r.scanned) return { ok: false }; r.scanned = true; return { ok: true }; }
 export function buyPart(s, id) {
   const p = PARTS[id], r = repairOf(s);
-  if (!p) return { ok: false, reason: '沒有這個零件' };
-  if (r.fixed[p.fix] || r.parts[id]) return { ok: false, reason: '已經有了' };
-  if (s.feathers < p.price) return { ok: false, reason: '羽毛不夠' };
+  if (!p) return { ok: false, reason: '沒有這個零件耶' };
+  if (r.fixed[p.fix] || r.parts[id]) return { ok: false, reason: '已經有了喔' };
+  if (s.feathers < p.price) return { ok: false, reason: '羽毛不夠耶' };
   s.feathers -= p.price; r.parts[id] = 1; return { ok: true };
 }
 const FIX_PART = { panel: 'stand', dome: 'glass', battery: 'battery' };
 export function installPart(s, fix, now) {
   const r = repairOf(s), part = FIX_PART[fix];
-  if (r.fixed[fix]) return { ok: false, reason: '已經修好了' };
-  if (!r.parts[part]) return { ok: false, reason: '還沒有零件' };
+  if (r.fixed[fix]) return { ok: false, reason: '已經修好囉' };
+  if (!r.parts[part]) return { ok: false, reason: '還沒有零件耶' };
   r.parts[part] = 0; r.fixed[fix] = true;
   if (r.fixed.panel && r.fixed.dome && r.fixed.battery) r.chargeAt = now;
   return { ok: true, allDone: !!r.chargeAt };
@@ -710,7 +731,7 @@ export const outSeatOf = (s, birdUid) => outOf(s).visitors.find(v => v.seat && v
 const leaveOutside = (s, birdUid) => { const o = outOf(s); o.visitors = o.visitors.filter(v => v.birdUid !== birdUid); };
 function outRate(r, v) {
   const sp = SPECIES[v.species], it = r.slots[v.slot];
-  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (OUT_SEAT.perHour + (it && it.id === sp.favFurniture ? OUT_SEAT.favPlus : 0)) / HOUR;
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (OUT_SEAT.perHour + (it && likesFurn(v.species, it.id) ? OUT_SEAT.favPlus : 0)) / HOUR;
 }
 const slotRate = (s, i) => outOf(s).visitors.filter(v => v.seat && v.slot === i).reduce((a, v) => a + outRate(repairOf(s), v), 0);
 export const outTrayCap = (s, i) => Math.round(slotRate(s, i) * SEAT.trayMax);
@@ -735,23 +756,24 @@ function growOut(s, a, b) {
 export function seatOutdoor(s, birdUid, i, spot, now) {
   simulate(s, now); simulatePlanet(s, now);
   const r = repairOf(s), o = outOf(s), it = r.slots[i], b = s.birds.find(x => x.uid === birdUid);
-  if (!b) return { ok: false, reason: '找不到這隻鳥' };
-  if (!isOpen(s, 'outdoor') || s.docked !== STATION_HOME) return { ok: false, reason: '太空船要停在叢林星' };
-  if (!it || !(spot >= 0 && spot < outSpotCount(it.id))) return { ok: false, reason: '這裡沒有位子' };
-  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在太空船上' };
-  if (!adaptsTo(STATION_HOME, b.species)) return { ok: false, reason: '牠不適應這顆星球' };
-  if (!canStand(b.species, it.id, spot)) return { ok: false, reason: '這個位子對牠來說太小了' };
+  if (!b) return { ok: false, reason: '找不到這隻鳥耶' };
+  if (!isOpen(s, 'outdoor') || s.docked !== STATION_HOME) return { ok: false, reason: '要停在叢林星才行喔' };
+  if (!it || !(spot >= 0 && spot < outSpotCount(it.id))) return { ok: false, reason: '這裡沒位子了耶' };
+  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在船上喔' };
+  if (!adaptsTo(STATION_HOME, b.species)) return { ok: false, reason: '牠不適應這顆星球耶' };
+  if (!canStand(b.species, it.id, spot)) return { ok: false, reason: '位子太小，牠站不上去啦' };
   const old = o.visitors.find(v => v.slot === i && v.spot === spot);
   if (old && old.seat && old.birdUid === birdUid) return { ok: true, swapped: null };
   leaveRoom(s, birdUid);
   o.visitors = o.visitors.filter(v => v.birdUid !== birdUid && v !== old);
   o.visitors.push({ uid: uid(s), birdUid, species: b.species, slot: i, spot, arrivedAt: now, leaveAt: null, seat: true });
+  delete o.calledIn;
   return { ok: true, swapped: old && old.seat ? old.birdUid : null };
 }
 // 叫回船上（存在地上的特產還在）
 export function unseatOutdoor(s, birdUid, now) {
   simulatePlanet(s, now);
-  if (!outSeatOf(s, birdUid)) return { ok: false, reason: '牠沒有在外面' };
+  if (!outSeatOf(s, birdUid)) return { ok: false, reason: '牠沒有在外面喔' };
   leaveOutside(s, birdUid);
   return { ok: true };
 }
@@ -760,9 +782,9 @@ const alienSlots = r => caught(r) ? filled(r) : r.singer != null ? filled(r).fil
 const alienGap = (s, r) => caught(r) ? randInt(s, ALIEN_T.gapMin, ALIEN_T.gapMax) : REPAIR_T.first;
 export function placeOnSlot(s, i, id, now) {
   const r = repairOf(s), o = outOf(s);
-  if (r.slots[i]) return { ok: false, reason: '這裡已經有東西了' };
-  if (!outdoorOk(s, id)) return { ok: false, reason: FURNITURE[id] ? FURNITURE[id].name + '不能放外面' : '沒有這件家具' };
-  if (planetSpare(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name };
+  if (r.slots[i]) return { ok: false, reason: '這裡已經有東西囉' };
+  if (!outdoorOk(s, id)) return { ok: false, reason: FURNITURE[id] ? FURNITURE[id].name + '不能放外面喔' : '沒有這件家具耶' };
+  if (planetSpare(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '了耶' };
   r.slots[i] = { id };
   if (r.nextAt == null && !r.visit && alienSlots(r).length) r.nextAt = now + alienGap(s, r);
   if (o.nextCheck == null) o.nextCheck = now + OUT_FIRST;
@@ -771,7 +793,7 @@ export function placeOnSlot(s, i, id, now) {
 export function clearSlot(s, i, now) {
   if (now != null) simulatePlanet(s, now);
   const r = repairOf(s), o = outOf(s); if (!r.slots[i]) return { ok: false };
-  if (r.visit && r.visit.slot === i) return { ok: false, reason: '溫溫正在玩，等牠玩完' };
+  if (r.visit && r.visit.slot === i) return { ok: false, reason: '溫溫還在玩，等牠一下' };
   const goods = outTrayOf(s, i);
   const seeds = r.drops.filter(d => d.kind === 'goods' && d.slot === i).reduce((a, d) => a + (d.seeds || 0), 0);
   if (goods) { gotGoods(s); s.goods[STATION_HOME] = (s.goods[STATION_HOME] || 0) + goods; addSeeds(s, seedOf(STATION_HOME), seeds); r.drops = r.drops.filter(d => !(d.kind === 'goods' && d.slot === i)); }
@@ -785,7 +807,7 @@ export function clearSlot(s, i, now) {
 export function bringSinger(s, uid, now) {
   const r = repairOf(s);
   if (caught(r)) return { ok: false };
-  if (!s.birds.some(b => b.uid === uid)) return { ok: false, reason: '找不到這隻鳥' };
+  if (!s.birds.some(b => b.uid === uid)) return { ok: false, reason: '找不到這隻鳥耶' };
   r.singer = uid;
   if (r.nextAt == null && !r.visit && alienSlots(r).length) r.nextAt = now + REPAIR_T.first;
   return { ok: true };
@@ -872,10 +894,11 @@ export function simulatePlanet(s, now) {
   r.lastAt = now;
   return ev;
 }
-// 太空船要飛走：外面的鳥都回船上（坐著的也是；特產留在地上，回來再收）
+// 太空船要飛走：外面的鳥都回船上（坐著的也是；特產留在地上，回來再收）。12-22 AI 玩家試玩：回來看到叢林果 +0 以為壞了 → 記下 calledIn，畫面寫原因；再放鳥出來就清掉
 export function callBirdsIn(s, now) {
   simulatePlanet(s, now);
   const o = outOf(s), n = o.visitors.length;
+  if (o.visitors.some(v => v.seat)) o.calledIn = now;
   o.visitors = [];
   return n;
 }
@@ -898,9 +921,9 @@ export function serialize(state) { return JSON.stringify(state); }
 
 export function deserialize(text) {
   let s;
-  try { s = JSON.parse(text); } catch { return { ok: false, reason: '存檔壞掉了，讀不出來' }; }
+  try { s = JSON.parse(text); } catch { return { ok: false, reason: '存檔壞掉了' }; }
   if (!s || typeof s !== 'object') return { ok: false, reason: '存檔格式不對' };
-  if (s.version > SAVE_VERSION) return { ok: false, reason: '存檔是比較新的版本，請更新遊戲' };
+  if (s.version > SAVE_VERSION) return { ok: false, reason: '存檔比遊戲新，請更新遊戲' };
   for (const k of ['room', 'visitors', 'drops', 'seen', 'log']) if (!(k in s)) return { ok: false, reason: '存檔缺少資料：' + k };
   // 舊格式補齊（以後版本升級也寫在這裡）
   // 12-10：加了「位子」，舊的鳥和羽毛當作第 0 個位子
@@ -918,7 +941,9 @@ export function deserialize(text) {
   if (!s.seeds || typeof s.seeds !== 'object') s.seeds = { millet: +s.seeds || 0 };   // 12-17 種子改成分種類（舊存檔大廳撿的 3 顆＝小米種子）
   if (s.open && s.open.food && s.story) giftMillet(s);   // 12-17 小米穗不能買了：食物已經開放的舊存檔補送
   if (!s.study) s.study = { cur: null, known: {}, tried: {} };   // 12-17 研究室
+  { const p = s.study.paused; if (p && typeof p.id === 'string' && 'left' in p) s.study.paused = { [p.id]: p.left }; }   // 12-22 小樣只停一個 { id, left } → 12-23 可以停好幾個
   if (!s.mem) s.mem = newMem();   // 12-18 記憶
+  { const st = s.story || {}; if (st.tide && st.tide.lit && ((st.coords || {}).snow || (st.landed || {}).snow)) addDream(s, 'launch3', s.lastTick || 0); }   // 12-22 第三個夢改在燈塔紀錄修好那晚：已經修好的舊存檔補做（做過的不會重複）
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
@@ -1000,19 +1025,19 @@ export const moveTime = s => s.docked === STATION_HOME ? MOVE_NEAR : MOVE_FAR;
 // 叫一艘運輸艙載鳥（1～5 隻，要從同一邊出發）
 export function sendPod(s, uids, to, now) {
   simulate(s, now); simulateStation(s, now);
-  if (!s.open.station) return { ok: false, reason: '太空站還沒開放' };
+  if (!s.open.station) return { ok: false, reason: '太空站還沒開放喔' };
   const from = to === 'station' ? 'ship' : 'station', birds = [...new Set(uids)].map(u => s.birds.find(x => x.uid === u));
-  if (!birds.length) return { ok: false, reason: '先選要送的鳥鳥' };
-  if (birds.length > POD_SEATS) return { ok: false, reason: '運輸艙最多坐 ' + POD_SEATS + ' 隻' };
+  if (!birds.length) return { ok: false, reason: '先選要送的鳥鳥喔' };
+  if (birds.length > POD_SEATS) return { ok: false, reason: '運輸艙一次載 ' + POD_SEATS + ' 隻喔' };
   for (const b of birds) {
-    if (!b) return { ok: false, reason: '找不到這隻鳥' };
+    if (!b) return { ok: false, reason: '找不到這隻鳥耶' };
     const at = birdLoc(b);
-    if (at === 'moving') return { ok: false, reason: '牠還在路上' };
-    if (at === 'pod') return { ok: false, reason: '牠還在運輸艙裡，先接牠上船' };
-    if (at !== from) return { ok: false, reason: to === 'station' ? '牠已經住在太空站了' : '牠已經在太空船上了' };
+    if (at === 'moving') return { ok: false, reason: '牠還在路上喔' };
+    if (at === 'pod') return { ok: false, reason: '牠在運輸艙裡，先接牠上船吧' };
+    if (at !== from) return { ok: false, reason: to === 'station' ? '牠已經住在太空站囉' : '牠已經在船上囉' };
   }
-  if (birds.length > podRoom(s, to)) return { ok: false, reason: to === 'station' ? '太空站住滿了（' + STATION_CAP + ' 隻）' : '艙房住滿了' };
-  const pod = freePod(s); if (!pod) return { ok: false, reason: '運輸艙正在使用中' };
+  if (birds.length > podRoom(s, to)) return { ok: false, reason: to === 'station' ? '太空站住滿了耶（' + STATION_CAP + ' 隻）' : '艙房住滿了耶' };
+  const pod = freePod(s); if (!pod) return { ok: false, reason: '運輸艙還沒回來喔' };
   const arriveAt = now + moveTime(s);
   pod.trip = { to, birds: birds.map(b => b.uid), departAt: now, arriveAt };   // departAt：畫進度條用
   if (birds.some(b => birdOutside(s, b.uid))) simulatePlanet(s, now);
@@ -1023,7 +1048,7 @@ export const moveBird = (s, birdUid, to, now) => sendPod(s, [birdUid], to, now);
 // 運輸艙停在太空船：點一隻，牠就上船；全部上船後運輸艙空出來
 export function boardBird(s, birdUid) {
   const b = s.birds.find(x => x.uid === birdUid);
-  if (!b || birdLoc(b) !== 'pod') return { ok: false, reason: '牠不在運輸艙裡' };
+  if (!b || birdLoc(b) !== 'pod') return { ok: false, reason: '牠不在運輸艙裡喔' };
   delete b.loc;
   for (const p of s.pods) if (p.trip) { p.trip.birds = p.trip.birds.filter(u => u !== birdUid); if (!p.trip.birds.length) p.trip = null; }
   return { ok: true };
@@ -1048,7 +1073,7 @@ export function simulateStation(s, now) {
 }
 export function collectStash(s, now) {
   simulateStation(s, now);
-  const n = s.station.stash, sd = s.station.seedStash || 0; if (!n && !sd) return { ok: false, reason: '還沒有撿到羽毛' };
+  const n = s.station.stash, sd = s.station.seedStash || 0; if (!n && !sd) return { ok: false, reason: '還沒撿到羽毛喔' };
   s.feathers += n; s.station.stash = 0; addSeeds(s, seedOf(STATION_HOME), sd); s.station.seedStash = 0;
   return { ok: true, feathers: n, seeds: sd };
 }
@@ -1075,7 +1100,7 @@ export const seatOf = (s, birdUid) => s.visitors.find(v => v.seat && v.birdUid =
 // 一隻坐著的鳥一小時掉幾根（food＝現在盤子上的食物）
 export function seatPerHour(s, v, food = null) {
   const f = s.room.furniture.find(x => x.uid === v.furnitureUid), sp = SPECIES[v.species];
-  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (SEAT.perHour + (f && f.id === sp.favFurniture ? SEAT.favPlus : 0) + (likesFood(v.species, food) ? SEAT.foodPlus : 0));
+  return (sp.stars > 1 ? RULES.rareMultiplier : 1) * (SEAT.perHour + (f && likesFurn(v.species, f.id) ? SEAT.favPlus : 0) + (likesFood(v.species, food) ? SEAT.foodPlus : 0));
 }
 export const seatRate = (s, v, food = null) => seatPerHour(s, v, food) / HOUR;   // 每毫秒
 const furnRate = (s, fuid, food = null) => s.visitors.filter(v => v.seat && v.furnitureUid === fuid).reduce((a, v) => a + seatRate(s, v, food), 0);
@@ -1111,10 +1136,10 @@ function growSeg(s, a, b, food) {
 export function seatBird(s, birdUid, furnitureUid, spot, now) {
   simulate(s, now);
   const b = s.birds.find(x => x.uid === birdUid), f = s.room.furniture.find(x => x.uid === furnitureUid);
-  if (!b) return { ok: false, reason: '找不到這隻鳥' };
-  if (!f || !(spot >= 0 && spot < (FURNITURE[f.id].spots ?? 1))) return { ok: false, reason: '這裡沒有位子' };
-  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在太空船上' };
-  if (!canStand(b.species, f.id, spot)) return { ok: false, reason: '這個位子對牠來說太小了' };
+  if (!b) return { ok: false, reason: '找不到這隻鳥耶' };
+  if (!f || !(spot >= 0 && spot < (FURNITURE[f.id].spots ?? 1))) return { ok: false, reason: '這裡沒位子了耶' };
+  if (birdLoc(b) !== 'ship') return { ok: false, reason: '牠不在船上喔' };
+  if (!canStand(b.species, f.id, spot)) return { ok: false, reason: '位子太小，牠站不上去啦' };
   if (birdOutside(s, birdUid)) { simulatePlanet(s, now); leaveOutside(s, birdUid); }   // 在外面的：叫回來坐
   const old = s.visitors.find(v => v.furnitureUid === f.uid && v.spot === spot);
   if (old && old.seat && old.birdUid === birdUid) return { ok: true, swapped: null };
@@ -1125,7 +1150,7 @@ export function seatBird(s, birdUid, furnitureUid, spot, now) {
 // 叫回艙房（存在家具上的羽毛還在，點了一樣收得到）
 export function unseatBird(s, birdUid, now) {
   simulate(s, now);
-  const v = seatOf(s, birdUid); if (!v) return { ok: false, reason: '牠沒有在家具上' };
+  const v = seatOf(s, birdUid); if (!v) return { ok: false, reason: '牠沒有在家具上喔' };
   s.visitors = s.visitors.filter(x => x !== v);
   return { ok: true };
 }
@@ -1175,10 +1200,10 @@ export function simulate(s, now) {
 // ---------- 玩家操作（都先把時間補到現在） ----------
 // pos＝{ x, y, flip }（畫面先檢查過不會重疊）；不給就放在預設的位置
 export function placeFurniture(s, id, now, pos) {
-  if (!FURNITURE[id]) return { ok: false, reason: '沒有這件家具' };
+  if (!FURNITURE[id]) return { ok: false, reason: '沒有這件家具耶' };
   const place = FURNITURE[id].place;
-  if (placedCount(s) >= ROOM_CAP) return { ok: false, reason: '房間已經放滿了' };
-  if (spareFurniture(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '，商店可以買' };
+  if (placedCount(s) >= ROOM_CAP) return { ok: false, reason: '房間放滿囉' };
+  if (spareFurniture(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '了，去設計室印吧' };
   simulate(s, now);
   const p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : suggestPos(s, place);   // 沒給位置（或給錯）就用建議位置
   const f = { uid: uid(s), id, x: p.x, y: p.y };
@@ -1204,27 +1229,42 @@ export const STUDY = {
   obsFour: { need: { green: 1, crest: 1, snow: 1 }, time: 40 * MIN, gate: 'obs3', record: 'four', name: '小木屋的觀測紀錄' },
   obsRoute: { need: { jungle: 1, tide: 1, snow: 1 }, time: 60 * MIN, gate: 'route', record: 'dune', name: '雨燕號的航線殘片' },   // 12-19 月塵星：船上被刪掉的航線，跟小木屋的半個座標拼起來   // 12-19 雪晶星小木屋：修好只有第四顆星球的一半座標（還去不了）   // 12-19 潮汐星燈塔裡的
 };
+// 12-22 使用者：No.3 的夢（星星被拉成線＝跳躍）改在燈塔的觀測紀錄修好那晚，不用先送走鳥（AI 玩家試玩兩人都沒送鳥，「歸巢」停在 2/3）
+export const RECORD_DREAM = { obsSnow: 'launch3' };
 export const studyName = id => STUDY[id].name || FURNITURE[id].name;
 const studyDone = (s, id) => STUDY[id].record ? recordDone(s, STUDY[id].record) : hasBlueprint(s, id);
 // 研究完過任何一張家具設計圖了沒（12-19 種植的開放條件）
 export const studiedAny = s => Object.keys(STUDY).some(id => !STUDY[id].record && hasBlueprint(s, id) && !!s.study.known[id]);   // known＝真的在研究機研究過（舊存檔送的設計圖不算）
 export const STUDY_SLOTS = 4;
-// 食物類的材料：滋養丸用不完；叢林果＝果實（食物的一種），數量就是收進來的特產。小米穗沒有庫存（放盤子時才買），種植做好後再加
-export const STUDY_FOODS = ['seed', 'jungle'];
+export const STUDY_FAIL_FREE = true;   // 12-22 使用者（AI 玩家試玩：猜錯吃掉稀有材料）：研究猜錯不扣材料
 export const matKind = k => GENES[k] ? 'gene' : 'food';
 export const matName = k => GENES[k] ? GENES[k].name : FOODS[k] ? FOODS[k].name : PLANETS[k] ? PLANETS[k].goods : k;
 export const matFrom = k => GENES[k] ? GENES[k].from : PLANETS[k] ? PLANETS[k].name : null;   // 沒有＝泰拉星／船上
 export function matCount(s, k) {   // -1＝用不完
   if (GENES[k]) return s.genes[k] ?? 0;
-  if (k === 'seed') return -1;
+  if (isBasicFood(k)) return -1;
   return s.goods[k] || 0;
 }
-// 狀態：none 沒有資料／open 資料損毀（可以研究）／busy 研究中／done 研究完成
+// 狀態：none 沒有資料／open 資料損毀（可以研究）／busy 研究中／paused 暫停中（12-23：換研究別的時先停著，自己按繼續）／done 研究完成
 export function studyStatus(s, id) {
   if (studyDone(s, id)) return 'done';
   if (s.study.cur && s.study.cur.id === id) return 'busy';
+  if (s.study.paused && s.study.paused[id] != null) return 'paused';
   const g = STUDY[id].gate;
   return !g || isOpen(s, g) ? 'open' : 'none';
+}
+// 12-23 使用者：每一種研究都能暫停、換研究別的（12-22 原本只讓觀測紀錄插隊，「有點怪」）。
+// study.paused＝{ 家具或紀錄 id: 還剩多久 }，可以停好幾個；做完一個不會自己接，要點暫停中的那個按「繼續研究」（材料已經扣過，不用再放）
+const pauseCur = (s, now) => { const c = s.study.cur; if (!c) return null; (s.study.paused = s.study.paused || {})[c.id] = Math.max(0, c.until - now); s.study.cur = null; return c.id; };
+export function resumeStudy(s, id, now) {
+  studyUpdate(s, now);
+  if (studyStatus(s, id) !== 'paused') return { ok: false, reason: '這件沒有暫停喔' };
+  const left = s.study.paused[id];
+  delete s.study.paused[id];
+  const paused = pauseCur(s, now);
+  if (!Object.keys(s.study.paused).length) delete s.study.paused;
+  s.study.cur = { id, until: now + left };
+  return { ok: true, until: s.study.cur.until, paused };
 }
 // 難的（3 種以上材料）才給提示：答案裡不是泰拉星的材料來自哪裡
 export function studyHint(id) {
@@ -1238,28 +1278,31 @@ export function studyUpdate(s, now) {
   const c = s.study.cur;
   if (!c || now < c.until) return null;
   if (STUDY[c.id].record) storyOf(s, 'coords')[STUDY[c.id].record] = 1; else s.blueprints[c.id] = 1;
-  s.study.cur = null;
+  if (RECORD_DREAM[c.id]) addDream(s, RECORD_DREAM[c.id], now);
+  s.study.cur = null;   // 暫停中的不會自己接著研究（12-23 使用者：要自己按繼續）
   return c.id;
 }
-// mats＝放進去的材料（陣列，每格一份，最多 4 格）。失敗：扣材料，放對的那種在黑影上亮起來；同一組第一次失敗給一點羽毛
+// mats＝放進去的材料（陣列，每格一份，最多 4 格）。失敗：材料不扣（12-22 使用者），放對的那種在黑影上亮起來；同一組第一次失敗給一點羽毛
 export function startStudy(s, id, mats, now) {
   studyUpdate(s, now);
-  if (!STUDY[id]) return { ok: false, reason: '沒有這件家具的資料' };
+  if (!STUDY[id]) return { ok: false, reason: '沒有這件家具的資料耶' };
   const st = studyStatus(s, id);
-  if (st === 'none') return { ok: false, reason: '還沒有資料' };
-  if (st === 'done') return { ok: false, reason: '已經研究完成了' };
-  if (s.study.cur) return { ok: false, reason: '研究機正在研究別的' };
-  if (!mats.length || mats.length > STUDY_SLOTS) return { ok: false, reason: '材料要放 1～' + STUDY_SLOTS + ' 份' };
+  if (st === 'none') return { ok: false, reason: '還沒有資料耶' };
+  if (st === 'done') return { ok: false, reason: '已經研究好囉' };
+  if (st === 'busy') return { ok: false, reason: '正在研究這件喔' };
+  if (st === 'paused') return { ok: false, reason: '按「繼續研究」就好喔' };
+  if (!mats.length || mats.length > STUDY_SLOTS) return { ok: false, reason: '材料要放 1～' + STUDY_SLOTS + ' 份喔' };
   const put = {};
   for (const k of mats) put[k] = (put[k] || 0) + 1;
-  for (const [k, n] of Object.entries(put)) { const have = matCount(s, k); if (have !== -1 && have < n) return { ok: false, reason: matName(k) + '不夠' }; }
-  for (const [k, n] of Object.entries(put)) { if (GENES[k] && s.genes[k] > 0) s.genes[k] -= n; else if (!GENES[k] && matCount(s, k) > 0) s.goods[k] -= n; }   // 成功、失敗都扣（用不完的不扣）
+  for (const [k, n] of Object.entries(put)) { const have = matCount(s, k); if (have !== -1 && have < n) return { ok: false, reason: matName(k) + '不夠耶' }; }
   const need = STUDY[id].need, known = s.study.known[id] = s.study.known[id] || {};
   const win = Object.keys(need).length === Object.keys(put).length && Object.entries(need).every(([k, n]) => put[k] === n);
   if (win) {
+    for (const [k, n] of Object.entries(put)) { if (GENES[k] && s.genes[k] > 0) s.genes[k] -= n; else if (!GENES[k] && matCount(s, k) > 0) s.goods[k] -= n; }   // 猜對才扣（用不完的不扣）
     for (const k in need) known[k] = 1;
+    const paused = pauseCur(s, now);   // 正在研究別的：先暫停，記下還剩多久
     s.study.cur = { id, until: now + STUDY[id].time };
-    return { ok: true, fail: false, until: s.study.cur.until };
+    return { ok: true, fail: false, until: s.study.cur.until, paused };
   }
   const lit = Object.keys(put).filter(k => need[k] && !known[k]);
   for (const k of lit) known[k] = 1;
@@ -1271,19 +1314,19 @@ export function startStudy(s, id, mats, now) {
 
 export function buyFurniture(s, id, now) {
   const f = FURNITURE[id];
-  if (!f) return { ok: false, reason: '沒有這件家具' };
-  if (!f.price) return { ok: false, reason: '還在準備中' };
+  if (!f) return { ok: false, reason: '沒有這件家具耶' };
+  if (!f.price) return { ok: false, reason: '還在準備中喔' };
   simulate(s, now);
-  if (s.feathers < f.price) return { ok: false, reason: '羽毛不夠' };
+  if (s.feathers < f.price) return { ok: false, reason: '羽毛不夠耶' };
   s.feathers -= f.price; s.owned[id] = (s.owned[id] || 0) + 1;
   log(s, now, '買了' + f.name);
   return { ok: true };
 }
 export function expandCabin(s, now) {
   const p = cabinPrice(s);
-  if (p === null) return { ok: false, reason: '艙房已經擴建到最大了' };
+  if (p === null) return { ok: false, reason: '艙房已經最大囉' };
   simulate(s, now);
-  if (s.feathers < p) return { ok: false, reason: '羽毛不夠' };
+  if (s.feathers < p) return { ok: false, reason: '羽毛不夠耶' };
   s.feathers -= p; s.cabin = Math.min(CABIN_MAX, s.cabin + CABIN_STEP);
   log(s, now, '艙房擴建到 ' + s.cabin + ' 隻');
   return { ok: true };
@@ -1292,7 +1335,7 @@ export function expandCabin(s, now) {
 // 移動、翻轉（上面的鳥跟著家具走）
 export function moveFurniture(s, furnitureUid, pos) {
   const f = s.room.furniture.find(x => x.uid === furnitureUid);
-  if (!f) return { ok: false, reason: '找不到這件家具' };
+  if (!f) return { ok: false, reason: '找不到這件家具耶' };
   f.x = pos.x; f.y = pos.y;
   if (pos.flip) f.flip = true; else delete f.flip;
   return { ok: true };
@@ -1301,7 +1344,7 @@ export function moveFurniture(s, furnitureUid, pos) {
 // 收起來：上面的鳥回艙房，存著的羽毛直接收進來
 export function removeFurniture(s, furnitureUid, now) {
   simulate(s, now);
-  if (!s.room.furniture.some(f => f.uid === furnitureUid)) return { ok: false, reason: '找不到這件家具' };
+  if (!s.room.furniture.some(f => f.uid === furnitureUid)) return { ok: false, reason: '找不到這件家具耶' };
   const feathers = trayOf(s, furnitureUid);
   s.feathers += feathers;
   s.drops = s.drops.filter(d => d.furnitureUid !== furnitureUid);
@@ -1313,13 +1356,13 @@ export function removeFurniture(s, furnitureUid, now) {
 // 12-17 使用者：一次只放一種，可以提早換（直接換掉，不疊加）；放滋養丸＝把盤子換回滋養丸（免費、沒有加成）
 export function placeFood(s, id, now) {
   const F = FOODS[id];
-  if (!F) return { ok: false, reason: '沒有這種食物' };
+  if (!F) return { ok: false, reason: '沒有這種食物耶' };
   simulate(s, now);
-  if (s.feathers < F.price) return { ok: false, reason: '羽毛不夠' };
-  if (F.goods && (s.goods[id] || 0) < F.goods) return { ok: false, reason: '沒有' + F.name + '了' };
+  if (s.feathers < F.price) return { ok: false, reason: '羽毛不夠耶' };
+  if (F.goods && (s.goods[id] || 0) < F.goods) return { ok: false, reason: '沒有' + F.name + '了耶' };
   s.feathers -= F.price;
   if (F.goods) s.goods[id] -= F.goods;
-  s.room.foods = id === 'seed' ? [] : [{ uid: uid(s), id, placedAt: now }];
+  s.room.foods = isBasicFood(id) ? [] : [{ uid: uid(s), id, placedAt: now }];
   return { ok: true };
 }
 // 12-17 掉落速度清單（道具類別與研究室.md）：照加成種類列，不照鳥列；都是整數、0 的行不顯示。where＝room／out／station
@@ -1333,7 +1376,7 @@ export function dropRates(s, where, t) {
   }
   const room = where === 'room', vs = room ? s.visitors.filter(v => v.seat) : outOf(s).visitors.filter(v => v.seat);
   const food = room ? foodAt(s, t) : null, B = room ? SEAT : OUT_SEAT, R = room ? null : repairOf(s);
-  const favF = v => { const id = room ? (s.room.furniture.find(x => x.uid === v.furnitureUid) || {}).id : (R.slots[v.slot] || {}).id; return id === SPECIES[v.species].favFurniture; };
+  const favF = v => { const id = room ? (s.room.furniture.find(x => x.uid === v.furnitureUid) || {}).id : (R.slots[v.slot] || {}).id; return likesFurn(v.species, id); };
   const fav = vs.filter(favF), fed = room ? vs.filter(v => likesFood(v.species, food)) : [];
   const one = v => B.perHour + (favF(v) ? B.favPlus : 0) + (room && likesFood(v.species, food) ? SEAT.foodPlus : 0);
   const rare = vs.filter(v => SPECIES[v.species].stars > 1), extra = rare.reduce((a, v) => a + one(v) * (RULES.rareMultiplier - 1), 0);
@@ -1347,7 +1390,7 @@ export function dropRates(s, where, t) {
 export function collectDrop(s, dropUid, now) {
   simulate(s, now);
   const d = s.drops.find(x => x.uid === dropUid);
-  if (!d) return { ok: false, reason: '羽毛已經收過了' };
+  if (!d) return { ok: false, reason: '羽毛已經收過囉' };
   s.drops = s.drops.filter(x => x !== d);
   s.feathers += d.feathers;
   return { ok: true, feathers: d.feathers };
@@ -1364,7 +1407,7 @@ export function collectAll(s, now) {
 // ---------- 孵蛋加料（12-17 使用者定案，doc/系統/道具類別與研究室.md）----------
 // 培育機多一格食物，可放可不放。同一組基因孵出過一次（知道是什麼鳥）才能加，所以加了食物的蛋不會失敗；食物只改變花色。
 // 每種食物只帶一種效果，同一種拿法效果同一類：種植→稀有花色（rare）、撿拾→特定鳥的特定花色（color）、特殊方式→突變（之後）
-export const HATCH_FOODS = ['seed', 'millet', 'jungle', 'carrot'];
+export const HATCH_FOODS = Object.keys(FOODS);   // 12-23 所有食物都能加（原本一個個列）
 export const HATCH_FX = {
   seed: null,                                                        // 滋養丸：沒有特別效果
   millet: { kind: 'rare' },                                          // 小米穗（種植類）：12-17 種出來的才有（教學送 3 根）
@@ -1395,13 +1438,13 @@ function rollWithFood(s, species, food) {
 // 選兩個基因融合：有配方 → 開始孵蛋；沒有配方 → 失敗（第一次給一點羽毛），基因不扣
 export function startIncubation(s, a, b, now, food = null) {
   simulate(s, now);
-  if (s.incubator) return { ok: false, reason: '培育機裡已經有蛋了' };
-  if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了，送幾隻到太空站吧' : '艙房住滿了，先送走一隻吧' };
-  for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因' };
-  if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個' };
+  if (s.incubator) return { ok: false, reason: '培育機裡還有蛋喔' };
+  if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了！送幾隻去太空站吧' : '艙房住滿了！先送走一隻吧' };
+  for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因耶' };
+  if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個耶' };
   const key = recipeKey(a, b), species = RECIPES[key];
-  if (PENDING_RECIPES[key]) return { ok: false, reason: '這個組合還在研究中，基因先收好' };   // 還沒畫好的鳥先不能孵（基因不扣）
-  if (food && !hatchFoodCheck(s, a, b, food).ok) return { ok: false, reason: '這個食物放不進去' };
+  if (PENDING_RECIPES[key]) return { ok: false, reason: '這組還在研究中，先不能孵喔' };   // 還沒畫好的鳥先不能孵（基因不扣）
+  if (food && !hatchFoodCheck(s, a, b, food).ok) return { ok: false, reason: '這個食物放不進去耶' };
   if (!species) {
     const first = s.recipes[key] !== 'fail';
     s.recipes[key] = 'fail';
@@ -1425,8 +1468,8 @@ export const eggReady = (s, now) => !!s.incubator && now >= s.incubator.readyAt;
 // 孵化：蛋好了才能孵；孵出來的鳥加入名單（之後會到房間玩）
 export function hatch(s, now) {
   simulate(s, now);
-  if (!s.incubator) return { ok: false, reason: '培育機是空的' };
-  if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好' };
+  if (!s.incubator) return { ok: false, reason: '培育機是空的喔' };
+  if (now < s.incubator.readyAt) return { ok: false, reason: '還沒孵好喔' };
   const { a, b, species } = s.incubator;
   const bird = { uid: uid(s), species, colors: s.incubator.first ? { ...DEFAULT_COLORS } : rollWithFood(s, species, s.incubator.food), bornAt: now };
   const fx = s.incubator.food && HATCH_FX[s.incubator.food]; if (fx && fx.kind === 'warm') bird.warm = 1;   // 12-19 不怕冷
@@ -1446,11 +1489,11 @@ export const DEPART_WAYS = { home: '找新家', park: '鳥鳥樂園' };
 export const POSTCARD_DELAY = 24 * HOUR;
 export function sendAway(s, birdUid, way, now) {
   simulate(s, now);
-  if (!DEPART_WAYS[way]) return { ok: false, reason: '沒有這種送法' };
+  if (!DEPART_WAYS[way]) return { ok: false, reason: '沒有這種送法耶' };
   const b = s.birds.find(x => x.uid === birdUid);
-  if (!b) return { ok: false, reason: '找不到這隻鳥' };
-  if (birdOutside(s, birdUid)) return { ok: false, reason: '牠在外面玩，等牠回來再送' };
-  if (birdLoc(b) !== 'ship') return { ok: false, reason: '先接回太空船，再送走' };
+  if (!b) return { ok: false, reason: '找不到這隻鳥耶' };
+  if (birdOutside(s, birdUid)) return { ok: false, reason: '牠在外面玩，等牠回來吧' };
+  if (birdLoc(b) !== 'ship') return { ok: false, reason: '先接回船上，再送走喔' };
   leaveRoom(s, birdUid);
   s.birds = s.birds.filter(x => x !== b);
   const d = { ...b, way, at: now };
@@ -1465,7 +1508,7 @@ export const postcards = (s, now) => s.departed.filter(d => d.way === 'home' && 
 export const newPostcards = (s, now) => postcards(s, now).filter(d => !d.read);
 export function readPostcard(s, uid) {
   const d = s.departed.find(x => x.way === 'home' && x.uid === uid);
-  if (!d) return { ok: false, reason: '找不到這張明信片' };
+  if (!d) return { ok: false, reason: '找不到這張明信片耶' };
   d.read = true;
   return { ok: true };
 }
@@ -1507,18 +1550,16 @@ const PC_HABIT = {
 };
 // 照片拍的是什麼（main.js pcScene 畫）。front、sleep、surf、hang、snug 要有那個姿勢的圖（art.js FRONT_ART、SLEEP_ART…，測試會對）
 export const PC_SCENES = {
-  furn: { w: 3, text: '' },   // 在最喜歡的家具上（字照家具寫，PC_FURN_SCENE）
+  furn: { w: 3, text: '' },   // 在喜歡的那類家具上（字照家具類型寫：在＋家具名＋FURN_TYPES.act）
   peek: { w: 2, text: '湊過來看相機' },
-  fly: { w: 2, text: '在家裡飛來飛去', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'sun', 'gcc', 'parrotlet', 'bourke', 'monk', 'lorikeet', 'senegal'] },   // 12-19 新鳥 5 種有飛行圖了（麥耶氏還沒有）
+  fly: { w: 2, text: '在家裡飛來飛去', pose: 'fly' },   // 12-19 新鳥 5 種有飛行圖了（麥耶氏還沒有）
   view: { w: 2, text: '看窗外的星球' },
-  sleep: { w: 2, text: '睡午覺', species: ['tiel', 'budgie', 'love', 'fischer', 'masked', 'caique', 'bhcaique', 'gcc', 'parrotlet', 'bourke', 'monk', 'lorikeet', 'senegal'] },
-  front: { w: 2, text: '盯著鏡頭看', species: ['budgie', 'tiel', 'sun'] },
-  surf: { w: 3, text: '在地上衝浪', species: ['caique', 'bhcaique'] },
-  hang: { w: 3, text: '倒掛著玩', species: ['gcc'] },
-  snug: { w: 3, text: '跟新朋友貼貼', species: ['love', 'fischer', 'masked'] },
+  sleep: { w: 2, text: '睡午覺', pose: 'sleep' },
+  front: { w: 2, text: '盯著鏡頭看', pose: 'front' },
+  surf: { w: 3, text: '在地上衝浪', pose: 'surf' },
+  hang: { w: 3, text: '倒掛著玩', pose: 'hang' },
+  snug: { w: 3, text: '跟新朋友貼貼', pose: 'snug' },
 };
-const PC_FURN_SCENE = { perch: '站在{n}上', swing: '盪{n}', cupcake: '在{n}上玩', teacup: '在{n}邊吃點心', ladder: '爬{n}', bath: '在{n}邊玩水',
-  driftwood: '爬{n}', netbridge: '走{n}', hammock: '窩在{n}裡', coconut: '從{n}探出頭', seaball: '拆{n}', pinestand: '站在{n}頂上', sled: '盪{n}', chime: '撥{n}', cabin: '在{n}門口', pinebox: '在{n}裡翻找' };   // 12-19 星球家具（中型鳥喜歡）
 // 誰寫的、什麼語氣（背面的紙和筆跡也跟著變，main.js .pcb-*）。〔〕＝人的名字（姓、小朋友的名字）：AI 翻譯時不翻，保留外星字（使用者 12-17）
 export const PC_TONES = {
   gentle: { w: 3, lines: ['船長您好：', '{bird}平安到我們家了。', '{habit}', '附上一張牠{scene}的照片。', '{end}'], sign: '{fam}家' },
@@ -1535,15 +1576,18 @@ const PC_END = ['請放心，牠過得很好！', '牠每天都很開心，請�
 // 信裡的鳥名＝花色＋簡稱，不重複：紅太陽＋金太陽 → 紅太陽、淡色黑頭＋黑頭凱克 → 淡色黑頭凱克
 const pcName = (cn, short) => { if (cn === '原色') return short; if (cn.includes(short.slice(-2))) return cn; for (let k = short.length - 1; k > 0; k--) if (cn.endsWith(short.slice(0, k))) return cn + short.slice(k); return cn + short; };
 const pcWeighted = (obj, r) => { const ks = Object.keys(obj), sum = ks.reduce((a, k) => a + obj[k].w, 0); let x = r * sum; for (const k of ks) { x -= obj[k].w; if (x < 0) return k; } return ks[ks.length - 1]; };
-export function postcardOf(d) {
+// poses＝這種鳥畫了哪些姿勢（art.js posesOf；12-23 原本在這裡手列鳥種，跟畫圖的資料重複）。pose 照片只給有畫那個姿勢的鳥
+// 12-23 喜歡的家具改成類型：照片裡的家具從那一類挑一件（牠玩得了的優先），同一隻鳥每次都挑同一件
+const pcFavFurn = (d, r) => { const all = Object.keys(FURNITURE).filter(id => likesFurn(d.species, id)), ok = all.filter(id => Array.from({ length: FURNITURE[id].spots ?? 1 }, (_, i) => canPlay(d.species, id, i)).some(Boolean)), list = ok.length ? ok : all; return list[Math.floor(r * list.length)]; };
+export function postcardOf(d, poses = []) {
   const r = k => postcardRand(d, k), pick = (arr, k) => arr[Math.floor(r(k) * arr.length)];
-  const sp = SPECIES[d.species], cn = colorName(d.species, d.colors), fav = sp.favFurniture;
+  const sp = SPECIES[d.species], cn = colorName(d.species, d.colors), fav = pcFavFurn(d, r(10));
   const station = pick(PC_STATIONS, 1), fam = pick(PC_FAMILY, 2), habit = pick(PC_HABIT[d.species] || PC_HABIT.tiel, 3);
-  const scenes = Object.fromEntries(Object.entries(PC_SCENES).filter(([, v]) => !v.species || v.species.includes(d.species)));
+  const scenes = Object.fromEntries(Object.entries(PC_SCENES).filter(([, v]) => !v.pose || poses.includes(v.pose)));
   const scene = pcWeighted(scenes, r(4)), tone = pcWeighted(PC_TONES, r(5)), style = pick(PC_STYLES, 6);
   const T = PC_TONES[tone], v = {
     bird: pcName(cn, sp.short), short: sp.short, habit, 'habit!': habit.replace(/。$/, '！'), fam: '〔' + fam + '〕', kid: '〔' + pick(PC_KID, 7) + '〕', elder: pick(['阿公', '阿嬤'], 8),
-    scene: scene === 'furn' ? PC_FURN_SCENE[fav].replace('{n}', FURNITURE[fav].name) : PC_SCENES[scene].text, end: pick(PC_END, 9) };
+    scene: scene === 'furn' ? '在' + FURNITURE[fav].name + furnAct(fav) : PC_SCENES[scene].text, end: pick(PC_END, 9) };
   const fill = x => x.replace(/\{([^}]+)\}/g, (_, k) => v[k]);
   return { station, tone, style, scene, fav, lines: T.lines.map(fill), sign: station.name + '　' + fill(T.sign) };
 }
@@ -1568,9 +1612,9 @@ const memOf = s => s.mem || (s.mem = newMem());
 export const memById = id => MEMORIES.find(m => m.id === id);
 // 做了一個夢（之後的星球事件呼叫）：同一個夢只會做一次；回到房間時播
 export function addDream(s, id, now) {
-  if (!DREAMS[id]) return { ok: false, reason: '沒有這個夢' };
+  if (!DREAMS[id]) return { ok: false, reason: '沒有這個夢耶' };
   const m = memOf(s);
-  if (m.dreams[id]) return { ok: false, reason: '已經夢過了' };
+  if (m.dreams[id]) return { ok: false, reason: '已經夢過囉' };
   m.dreams[id] = now; m.queue.push(id);
   return { ok: true };
 }
@@ -1578,9 +1622,9 @@ export const nextDream = s => (s.mem && s.mem.queue[0]) || null;
 export function dreamPlayed(s, id) { const m = memOf(s); m.queue = m.queue.filter(x => x !== id); }
 export function printDream(s, id, now) {
   const m = memOf(s);
-  if (!s.open.dreamPrint) return { ok: false, reason: '還沒有夢境列印機' };
-  if (!m.dreams[id] || m.queue.includes(id)) return { ok: false, reason: '還沒夢到' };
-  if (m.printed[id]) return { ok: false, reason: '已經印過了' };
+  if (!s.open.dreamPrint) return { ok: false, reason: '還沒有夢境列印機耶' };
+  if (!m.dreams[id] || m.queue.includes(id)) return { ok: false, reason: '還沒夢到喔' };
+  if (m.printed[id]) return { ok: false, reason: '已經印過囉' };
   m.printed[id] = now;
   return { ok: true };
 }
@@ -1590,7 +1634,7 @@ export function dreamState(s, id) { const m = memOf(s); return m.found[id] ? 'fo
 // 在太空船某個地方找到線索：要先印出照片才找得到；一段回憶全部找到＝done，fix＝證件修好哪一格
 export function findTrace(s, id, now) {
   const m = memOf(s);
-  if (dreamState(s, id) !== 'photo') return { ok: false, reason: '先把夢印出來' };
+  if (dreamState(s, id) !== 'photo') return { ok: false, reason: '先把夢印出來喔' };
   m.found[id] = now;
   const mem = memById(DREAMS[id].mem), done = memDone(s, mem.id);
   return { ok: true, done, fix: done ? mem.fix : null };

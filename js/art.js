@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261222a';
-import { REGION_ART } from './art-regions.js?v=20261222a';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261223b';
+import { REGION_ART } from './art-regions.js?v=20261223b';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -902,3 +902,7 @@ export async function snuggleFrames(species, w, g, x = 1) {
   job.then(o => tagged(o, 'snuggleFrames', [species, w, g]), () => {});
   return job;
 }
+
+// 12-23 這種鳥畫了哪些姿勢（明信片照片用：只寄有畫的姿勢）。姿勢名＝core PC_SCENES 的 pose；新鳥畫好姿勢就自動會出現，不用另外列名單
+const POSE_ART = () => ({ fly: FLY_ART, sleep: SLEEP_ART, front: FRONT_ART, surf: SURF_ART, hang: HANG_ART, snug: SNUG_ART });
+export const posesOf = species => Object.entries(POSE_ART()).filter(([, t]) => t[species]).map(([k]) => k);
