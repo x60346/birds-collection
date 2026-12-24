@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
+  <!-- 12-23 劇情檢查暫時圖（F11、F12）：日誌卡背面貼的照片。溫溫泡在溫泉裡唱歌（不畫熱氣），12-24 第二輪：角落的拖鞋拿掉（沒人認出來，被看成石頭）。之後換 GPT 圖（待畫清單） -->
+  <rect width="240" height="160" fill="#4a4972"/>
+  <g transform="rotate(-4 120 80)">
+    <rect x="26" y="18" width="188" height="128" rx="3" fill="#fff6d6" stroke="#6b4a5f" stroke-width="2.4"/>
+    <g transform="rotate(5 120 80)">
+      <rect x="40" y="24" width="160" height="114" rx="2" fill="#fbfaf6" stroke="#cfc6b4" stroke-width="1.5"/>
+      <rect x="47" y="31" width="146" height="88" fill="#d9f3ee"/>
+      <!-- 後面的草叢和石頭 -->
+      <path d="M47 31h146v30q-18-10-36-4t-36-2-38 4-36-4z" fill="#a6dc86"/>
+      <path d="M47 61q18-8 36 4t38-4 36 2 36-4v8H47z" fill="#8cc878"/>
+      <ellipse cx="62" cy="74" rx="16" ry="9" fill="#c9c3e6" stroke="#6b4a5f" stroke-width="1.6"/>
+      <ellipse cx="180" cy="72" rx="14" ry="8" fill="#c9c3e6" stroke="#6b4a5f" stroke-width="1.6"/>
+      <!-- 溫泉：一般的藍綠色 -->
+      <ellipse cx="122" cy="98" rx="66" ry="19" fill="#7fd6d0" stroke="#45a693" stroke-width="2"/>
+      <path d="M78 96q10 4 20 0M146 100q10 4 20 0" fill="none" stroke="#e8fbf8" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- 溫溫：水做的小精靈，泡在水裡唱歌 -->
+      <path d="M100 98q-2-24 20-26q22-1 25 18q10-8 18-2q-4 12-18 12q-8 4-24 3q-17 0-21-5z" fill="#e4f8f1" stroke="#45a693" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M104 78q8-10 18-8q10 1 14 9" fill="none" stroke="#7cc46a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M130 72q6-8 12-2q-6 4-12 2z" fill="#a6dc86" stroke="#4e9a54" stroke-width="1.2"/>
+      <circle cx="126" cy="72" r="3.4" fill="#fffbe8" stroke="#d9a03c" stroke-width="1.2"/>
+      <circle cx="113" cy="87" r="2" fill="#3b3a6b"/><circle cx="127" cy="87" r="2" fill="#3b3a6b"/>
+      <ellipse cx="108" cy="92" rx="3.4" ry="2" fill="#f7b8c8"/><ellipse cx="132" cy="92" rx="3.4" ry="2" fill="#f7b8c8"/>
+      <ellipse cx="120" cy="92" rx="2.6" ry="2.2" fill="#e88aa1"/>
+      <path d="M96 102q26 6 52 0" fill="none" stroke="#45a693" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- 頭上的音符 -->
+      <g transform="translate(140 46) rotate(10)" fill="#e88aa1" stroke="#c06a86" stroke-width="1"><ellipse cx="0" cy="12" rx="5" ry="3.8"/><rect x="3.6" y="-6" width="2" height="18"/><path d="M5.6 -6q7 2 9 9q-4-3-9-3z"/></g>
+    </g>
+    <rect x="98" y="12" width="44" height="13" fill="#fff" opacity=".65" transform="rotate(-3 120 18)"/>
+  </g>
+</svg>

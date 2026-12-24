@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261223b">
+<link rel="stylesheet" href="css/game.css?v=20261224a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -245,11 +245,13 @@
         <image href="art/tide-bg.webp" x="0" y="-20" width="780" height="780"/>
         <image class="j-ship" href="art/ship.webp" x="300" y="100" width="120" height="69"/>
         <!-- 12-19 燈塔的光（點亮後 #planet.t-lit）：燈室一團光＋左右掃的光束（橫向縮放＝光在轉） -->
-        <g class="t-lamp"><path class="t-beam" d="M213 147L470 124V170Z" fill="url(#tBeam)"/><circle cx="213" cy="147" r="30" fill="url(#tLampGlow)"/></g>
+        <g class="t-lamp"><path class="t-beam" d="M213 147L470 124V170Z" fill="url(#tBeam)"/><circle cx="213" cy="147" r="30" fill="url(#tLampGlow)"/><ellipse class="t-jelly" cx="625" cy="365" rx="34" ry="22" fill="url(#tLampGlow)"/></g>
+        <!-- 12-23 劇情檢查 F28：點燈以後，光一掃到右邊，潮池的水母跟著閃一下（.t-jelly 跟光束同一個 5 秒、同時開始） -->
         <!-- 12-21 等大潮：燈塔旁邊的小提示窗 -->
         <g class="p-time" id="tideTime"><rect class="sh" rx="5"/><rect rx="5"/><path/><text text-anchor="middle"></text></g>
         <!-- 宇宙郵差（12-19 暫代：遠遠的一團光，降落在燈塔的小島；之後換 GPT 圖） -->
-        <g class="t-post" id="tPost"><circle r="16" fill="url(#tLampGlow)"/><ellipse rx="7" ry="3.4" fill="#fffbe8" stroke="#e8c46a" stroke-width="1.4"/></g>
+        <g class="t-post" id="tPost"><image href="art/tmp-postman.svg" x="-24" y="-22" width="48" height="48"/><circle class="t-plamp" cy="-24" r="9" fill="url(#tLampGlow)"/><circle cy="-24" r="2.6" fill="#fffbe8" stroke="#e8c46a" stroke-width="1"/></g>
+        <!-- 12-23 劇情檢查 F25：郵差（暫時圖 art/tmp-postman.svg，小魟魚）頭上的小燈跟燈塔同一拍閃（main.js postman） -->
         <g class="spots">
           <rect class="spot" data-spot="tSea" x="0" y="205" width="780" height="88"/>
           <rect class="spot" data-spot="tMoon" x="380" y="-20" width="300" height="190"/>
@@ -268,6 +270,8 @@
       </g>
       <g class="pw" data-w="snow">
         <image href="art/snow-bg.webp" x="0" y="-20" width="780" height="780"/>
+        <!-- 12-24 第二輪 bug 5、7：背景圖的窗戶是乾淨的、杯子冒熱氣、跟夢裡的杯子不一樣 → 窗玻璃蓋一層程式畫的（擦窗前是雪，擦完是兩個羽毛杯、不冒煙；暫時圖，main.js SNOW_WIN） -->
+        <g class="s-win" id="sWin"></g>
         <image class="j-ship" href="art/ship.webp" x="300" y="104" width="120" height="69"/>
         <!-- 12-19 小樣：冰洞的雪球（main.js SNOWBALL，之後換 GPT 圖）、不怕冷的鳥在雪地上玩（sPlay） -->
         <g class="s-ball" id="sBall"></g>
@@ -729,6 +733,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261223b"></script>
+<script type="module" src="js/main.js?v=20261224a"></script>
 </body>
 </html>

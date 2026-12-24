@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+  <!-- 12-23 劇情檢查暫時圖（F39、F12）：雪晶星小木屋裡面。架上褪色的相框（兩個人，構圖跟夢的照片「看鏡頭」一樣）、窗台兩個杯子（右邊印歪了）、門邊兩雙拖鞋、桌上一層灰、窗邊桌上的舊機器（觀測紀錄，12-24 第二輪補畫）。之後換 GPT 圖（待畫清單） -->
+  <rect width="240" height="180" fill="#c98e5e"/>
+  <g stroke="#a8724a" stroke-width="2"><path d="M0 30h240M0 62h240M0 94h240M0 126h240"/></g>
+  <rect y="150" width="240" height="30" fill="#8a6a55"/><path d="M0 150h240" stroke="#5c4033" stroke-width="2.4"/>
+  <!-- 門（左） -->
+  <rect x="10" y="44" width="46" height="106" rx="4" fill="#a07a5e" stroke="#5c4033" stroke-width="2.4"/>
+  <rect x="17" y="54" width="32" height="38" rx="3" fill="#b78d6c" stroke="#5c4033" stroke-width="1.6"/>
+  <circle cx="48" cy="104" r="3" fill="#ffd79a" stroke="#5c4033" stroke-width="1.4"/>
+  <!-- 門邊兩雙拖鞋（12-24 第二輪：粉紅、藍 → 薄荷、芥末黃，不分男女） -->
+  <g stroke="#5c4033" stroke-width="1.3" stroke-linejoin="round">
+    <rect x="60" y="154" width="14" height="7" rx="3.5" fill="#9edcc9"/><rect x="76" y="155" width="14" height="7" rx="3.5" fill="#9edcc9"/>
+    <path d="M61.5 157.5h11M77.5 158.5h11" stroke="#fff" stroke-width="1.6"/>
+    <rect x="94" y="157" width="10" height="6" rx="3" fill="#e6c467"/><rect x="106" y="157.5" width="10" height="6" rx="3" fill="#e6c467"/>
+    <path d="M95 160h8M107 160.5h8" stroke="#fff" stroke-width="1.4"/>
+  </g>
+  <!-- 架子和褪色的相框 -->
+  <rect x="66" y="64" width="76" height="7" rx="2" fill="#8a6a55" stroke="#5c4033" stroke-width="2"/>
+  <g transform="rotate(-3 102 42)">
+    <rect x="74" y="20" width="56" height="44" rx="3" fill="#e9d8c0" stroke="#5c4033" stroke-width="2.2"/>
+    <rect x="80" y="26" width="44" height="33" fill="#ece8ef"/>
+    <!-- 構圖跟夢的照片 PHOTO.smile2 一樣（左邊的人、右邊舉手拍照的人、左上閃光），褪色 -->
+    <g transform="translate(80 26) scale(.3667)" opacity=".5">
+      <circle cx="42" cy="48" r="13" fill="#a99fcc"/><path d="M20 90q2 -24 22 -26q20 2 22 26z" fill="#a99fcc"/>
+      <circle cx="74" cy="52" r="12" fill="#9a8db8"/><path d="M84 56q6 3 4 9" stroke="#9a8db8" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M54 90q2 -22 20 -24q18 2 20 24z" fill="#9a8db8"/>
+      <circle cx="30" cy="22" r="20" fill="#fff" opacity=".8"/>
+    </g>
+  </g>
+  <!-- 窗戶和窗台的兩個杯子（右） -->
+  <rect x="152" y="20" width="78" height="66" rx="4" fill="#ffd79a" stroke="#5c4033" stroke-width="2.4"/>
+  <path d="M154 22h74v18q-36 10-74 0z" fill="#fff1d6" opacity=".7"/>
+  <rect x="188" y="20" width="5" height="64" fill="#a07a5e" stroke="#5c4033" stroke-width="1.6"/>
+  <rect x="146" y="84" width="90" height="9" rx="2" fill="#c98e5e" stroke="#5c4033" stroke-width="2"/>
+  <path d="M164 66h18l-2 18h-14z" fill="#fffaf2" stroke="#5c4033" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M181 70c6 0 6 8-1 9" fill="none" stroke="#5c4033" stroke-width="1.8"/>
+  <path d="M168 79c1-5 5-7 7-8c-1 4-3 7-7 8z" fill="#f29bb2"/>
+  <g transform="rotate(-8 208 75)"><path d="M199 66q6-2 20 1l-3 17h-14z" fill="#fffaf2" stroke="#5c4033" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M218 72c7 1 7 9-1 10" fill="none" stroke="#5c4033" stroke-width="1.8"/><path d="M204 80c1-5 5-7 7-8c-1 4-3 7-7 8z" fill="#f29bb2" transform="rotate(30 207 76)"/></g>
+  <!-- 12-24 第二輪 bug 6：窗邊桌上的舊機器（觀測紀錄），也積了灰 -->
+  <g stroke="#5c4033" stroke-width="1.8" stroke-linejoin="round">
+    <rect x="152" y="94" width="40" height="18" rx="3" fill="#b9b3d6"/>
+    <rect x="157" y="98" width="17" height="10" rx="1.5" fill="#3b3a6b"/>
+    <path d="M159 104h3l1.5 -3l2 5l1.5 -2h4" fill="none" stroke="#9edcc9" stroke-width="1.1"/>
+    <circle cx="183" cy="103" r="3" fill="#e6c467"/>
+    <path d="M176 94v-7" fill="none"/><path d="M170 86q6 -7 13 0z" fill="#d9d4ee"/>
+  </g>
+  <path d="M153 94q19 -2 38 0" fill="none" stroke="#e8e4f0" stroke-width="2" opacity=".8"/>
+  <!-- 桌子和灰 -->
+  <rect x="118" y="112" width="96" height="8" rx="2" fill="#a07a5e" stroke="#5c4033" stroke-width="2"/>
+  <path d="M126 120v30M206 120v30" stroke="#5c4033" stroke-width="3" stroke-linecap="round"/>
+  <path d="M122 112q20-4 44 0t44 0" fill="none" stroke="#e8e4f0" stroke-width="2.4" opacity=".8"/>
+  <g fill="#e8e4f0" opacity=".7"><circle cx="140" cy="109" r="1.4"/><circle cx="172" cy="110" r="1.2"/><circle cx="196" cy="109" r="1.4"/></g>
+</svg>

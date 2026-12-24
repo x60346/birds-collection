@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
+  <!-- 12-23 劇情檢查暫時圖（F46）：圓頂筆記的最後一頁（跟 main.js NOTEBOOK 同一本）。左頁寫滿、劃掉；右頁只有一行「差一點就穩定了」。之後換 GPT 圖（待畫清單） -->
+  <rect width="240" height="160" fill="#2a3170"/>
+  <path d="M14 22q52-10 106 4q54-14 106-4v120q-52-10-106 4q-54-14-106-4z" fill="#fffaf0" stroke="#7a5548" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M120 26v120" stroke="#d9c9a8" stroke-width="2"/>
+  <g fill="none" stroke="#a7aed0" stroke-width="2" stroke-linecap="round">
+    <path d="M28 40q10-3 20 0t20 0t20 0t14 0"/><path d="M28 52q10-3 20 0t20 0t20 0t14 0"/><path d="M28 64q10-3 20 0t20 0t20 0t14 0"/>
+    <path d="M28 76q10-3 20 0t20 0t20 0t14 0"/><path d="M28 88q10-3 20 0t20 0t20 0t14 0"/><path d="M28 100q10-3 20 0t20 0t20 0"/>
+  </g>
+  <g stroke="#c9847a" stroke-width="1.8" stroke-linecap="round"><path d="M26 50l78 -8"/><path d="M26 74l78 -6"/><path d="M26 98l60 -4"/></g>
+  <g font-family="PingFang TC, Microsoft JhengHei, sans-serif" font-weight="800" fill="#4a4a7a">
+    <text x="132" y="54" font-size="14" transform="rotate(-3 132 54)">差一點就穩定了</text>
+  </g>
+  <path d="M134 64q30 4 62 -2" fill="none" stroke="#4a4a7a" stroke-width="1.4" stroke-linecap="round"/>
+  <g fill="#c9c3e6"><circle cx="210" cy="128" r="1.4"/><circle cx="200" cy="132" r="1"/></g>
+</svg>

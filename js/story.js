@@ -1,6 +1,6 @@
 // 開場劇情的畫面工具（12-13，新手劇情.md）：對話框、教學指引圈、提示、拖曳箭頭、等條件、黑幕。
 // 劇情順序本身寫在 main.js 最後的「開場劇情」那段；這裡只管畫面元件，不碰遊戲資料
-export function makeStory(phone, { avatar, clear }) {   // clear(el)：圈到東西時，把蓋在上面的跳窗關掉（main.js 給）
+export function makeStory(phone, { avatar, clear, covered }) {   // clear(el)：圈到東西時，把蓋在上面的跳窗關掉（main.js 給）
   const layer = document.createElement('div'); layer.className = 'story'; phone.append(layer);
   const k = () => phone.getBoundingClientRect().width / 390;   // 手機畫面縮放
   // 元素在手機畫面裡的位置（設計稿座標 390×844）
@@ -29,20 +29,31 @@ export function makeStory(phone, { avatar, clear }) {   // clear(el)：圈到東
     const h = who === 'ai' ? l.replace(/（[^（）]*）/g, m => `<small class="aside">${m}</small>`) : l;
     return l.startsWith('・') ? `<span class="li">${h.slice(1)}</span>` : `<span class="ln">${h}</span>`;
   }).join('');
-  // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）、'me'（主角說的話）、'think'（主角心裡話，淡色小字）。對話時整個畫面點哪裡都是下一句
+  // 對話：一句一句點下去。who＝'ai'（AI 小鳥，有頭像）、'me'（主角說出口的話，框底有小尖角）、'think'（主角心裡話，虛線框）。對話時整個畫面點哪裡都是下一句
   // 第三格（可省）＝語氣：'muse'＝AI 若有所思（頭像轉開、字慢慢出來；12-19 燈塔的記號）
-  async function talk(lines) {
+  // 12-23 劇情檢查：第四格（可省）＝這一句的演出 { pre: 先收起對話框停幾毫秒（或一段 async 演出）, hold: 至少幾毫秒才能點, fx: 這句出現時要做的事 }
+  // opt.min＝每一句至少幾毫秒才能點（記憶的收尾 800）
+  // opt.stop＝等的事情發生了就整段收起來（回傳 null）。12-23 小安 #15：AI 說「等大潮來了，我再叫你！」還開著，大潮就來了
+  async function talk(lines, opt = {}) {
     let last = null;   // 最後一下點在哪（回傳給呼叫的人：例如 AI 說「在螢幕裡」時玩家直接點螢幕）
     const catcher = document.createElement('div'); catcher.className = 'st-catch';
     const t = document.createElement('div'); t.className = 'st-talk';
     layer.append(catcher, t);
-    for (const [who, text, mood] of lines) {
+    for (const [who, text, mood, x = {}] of lines) {
+      if (x.pre) { t.classList.remove('in'); await (typeof x.pre === 'function' ? x.pre() : wait(x.pre)); }   // pre 也可以是一段演出（等它做完）
       t.className = 'st-talk ' + who + (mood ? ' ' + mood : '');
       t.innerHTML = (who === 'ai' ? '<svg class="ava"></svg>' : '') + `<p>${fmt(who, text)}</p><i class="more">▼</i>`;
       if (who === 'ai') avatar(t.querySelector('.ava'));
       t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
-      await wait(350);   // 太快點會跳過還沒看到的句子
-      last = await new Promise(ok => catcher.addEventListener('click', ok, { once: true }));
+      if (x.fx) x.fx(t);
+      await wait(x.hold || opt.min || 350);   // 太快點會跳過還沒看到的句子
+      let iv;
+      last = await new Promise(ok => {
+        catcher.addEventListener('click', ok, { once: true });
+        if (opt.stop) iv = setInterval(() => { if (opt.stop()) ok(null); }, 250);
+      });
+      clearInterval(iv);
+      if (last === null) break;
     }
     catcher.remove(); t.remove();
     return last;
@@ -68,14 +79,22 @@ export function makeStory(phone, { avatar, clear }) {   // clear(el)：圈到東
   function coach(target, text, place = 'above', lock = true, showRing = true) {
     const ring = document.createElement('div'); ring.className = 'st-ring';
     const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;
+    // 12-23 小圓卡在設計室：點的是提示的字（「按這裡列印」），不是上面的按鈕 → 點提示也算點圈住的東西
+    // 12-24 第三位小圓：點了「摸摸看」的字沒反應（圈住的是 svg 圖，svg 沒有 .click()）→ 圖就送一個會往上傳的點擊
+    tip.addEventListener('click', () => { const el = typeof target === 'function' ? target() : target; if (!el || !el.isConnected) return; if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     layer.append(ring, tip);
     const walls = lock ? [block(), block(), block(), block()] : [];
+    // 12-24 新小圓：按到被擋住的地方沒反應、也沒說明（以為壞掉）→ 提示牌跳一下，告訴玩家現在該點哪裡
+    const nudge = () => { if (tip.hidden) return; tip.classList.remove('nudge'); void tip.offsetWidth; tip.classList.add('nudge'); };
+    for (const w of walls) w.addEventListener('pointerdown', nudge);
     let shown = false;
     const put = () => {
       const el = typeof target === 'function' ? target() : target;
-      const ok = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+      // 12-24 第二輪 bug 3：圈到之後才打開的跳窗蓋住了圈的東西（信箱）→ 圈和提示先藏起來，跳窗關掉再出現
+      const vis = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+      const off = vis && shown && covered && covered(el), ok = vis && !off;   // off：被跳窗蓋著（不算重新出現，不再清跳窗）
       ring.hidden = !ok || !showRing; tip.hidden = !ok || !text; for (const w of walls) w.hidden = !ok;
-      if (!ok) { shown = false; return; }
+      if (!ok) { if (!off) shown = false; return; }
       // 12-19 使用者：教學時要把多餘的跳窗關掉（手錶開著時溫溫來了，「現在！」圈在手錶後面，× 又被擋住，卡住）→ 圈到的那一刻先清掉
       if (!shown) { shown = true; if (clear) clear(el); }
       reveal(el);

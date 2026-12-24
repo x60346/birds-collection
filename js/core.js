@@ -224,7 +224,10 @@ export const GENES = {
   moon:  { name: '月塵', from: '月塵星', look: { c: '#cfd8ea', pattern: 'sparkle', emblem: 'moon' } },   // 主線稀有基因（需求 C5）：太空站大廳撿到一管，灰銀淡藍。12-19 月塵星的沙沙會再給（去月塵星之前，來源顯示「廢棄太空站」：geneFrom）
 };
 // 基因庫分段用的來源：月塵在去月塵星之前，只知道是太空站大廳撿到的（不能先洩漏星球名字）
-export const geneFrom = (s, k) => k === 'moon' && !storyOf(s, 'landed').dune ? '廢棄太空站' : GENES[k].from;
+// 12-23 小安 #13：叢林星的名字要等通電那段才知道（同 main.js wiped）；月塵的分組跟著太空站現在的名字
+export const jungleNamed = s => !!(s.story.named || s.open.station);
+export const geneFrom = (s, k) => k === 'moon' && !storyOf(s, 'landed').dune ? (jungleNamed(s) ? '叢林星太空站' : '廢棄太空站')
+  : k === PLANETS[STATION_HOME].gene && !jungleNamed(s) ? '這顆星球' : GENES[k].from;
 // 地球基因無限用（-1）；星球基因用一次少一個
 export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 配方：兩個基因（不分順序）→ 孵出什麼。沒寫的組合＝失敗。照真實長相配：小鸚＝綠身體＋蜜桃色臉、費氏牡丹＝蜜桃色臉＋冠羽的黃、黃領牡丹＝綠身體＋黃領
@@ -885,7 +888,7 @@ export function simulatePlanet(s, now) {
     } else if (k === 'bLeave') {
       o.visitors = o.visitors.filter(x => x !== v);   // 自己出來玩的：不帶東西
       log(s, t, SPECIES[v.species].name + '玩完回船上了');
-      say(t, { type: 'bLeft', species: v.species });
+      say(t, { type: 'bLeft', species: v.species, birdUid: v.birdUid });   // 12-23 小安 #5：toast 要叫得出小毛球
     } else {
       o.nextCheck = filled(r).length ? t + randInt(s, SEAT.freeMin, SEAT.freeMax) : null;
       if (outdoorCheck(s, t)) say(t, { type: 'bCame' });
@@ -1087,6 +1090,17 @@ export function freeSpots(s) {
   const used = new Set(s.visitors.map(v => v.furnitureUid + ':' + v.spot)), out = [];
   for (const f of s.room.furniture) for (let i = 0; i < (FURNITURE[f.id].spots ?? 1); i++) if (!used.has(f.uid + ':' + i)) out.push({ f, spot: i });
   return out;
+}
+// 12-24 第二輪 bug 1：劇情要講到剛孵出來的鳥 → 先飛到一個空位子（棚架優先），像自己出來玩一樣（會自己走）；已經在房間、沒位子就不動
+export function hopIn(s, birdUid, now) {
+  const b = s.birds.find(x => x.uid === birdUid); if (!b) return { ok: false };
+  if (s.visitors.some(v => v.birdUid === birdUid)) return { ok: true, already: true };
+  if (birdLoc(b) !== 'ship' || birdOutside(s, birdUid)) return { ok: false };
+  const spots = freeSpots(s).filter(x => canStand(b.species, x.f.id, x.spot)).sort((p, q) => (q.f.id === 'perch') - (p.f.id === 'perch'));
+  if (!spots.length) return { ok: false };
+  const { f, spot } = spots[0];
+  s.visitors.push({ uid: uid(s), birdUid, species: b.species, furnitureUid: f.uid, spot, arrivedAt: now, leaveAt: now + SEAT.freeStayMax });
+  return { ok: true };
 }
 export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[f.id].spots ?? 1), 0);
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="80" viewBox="-34 -58 68 80">
+  <!-- 12-23 劇情檢查暫時圖（F52）：沙沙的背影，坐著抬頭看大行星（跟 main.js SASA 同一套：拿掉臉，耳朵往上、尾巴蓬蓬）。之後換 GPT 圖（待畫清單） -->
+  <ellipse cx="0" cy="18" rx="20" ry="5" fill="#7470ad" opacity=".35"/>
+  <path d="M10 12q22 2 22-16q0-12-10-14q2 10-4 14q-6 5-10 8z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M22 -16q5 3 5 10" fill="none" stroke="#fff6e0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M-11-17Q-25-36-19-54Q-5-44-2-22Z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M11-17Q25-36 19-54Q5-44 2-22Z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="-19" cy="-52" r="6" fill="#bfe6ff" opacity=".5"/><circle cx="-19" cy="-52" r="3.4" fill="#e6f6ff"/>
+  <circle cx="19" cy="-52" r="6" fill="#bfe6ff" opacity=".5"/><circle cx="19" cy="-52" r="3.4" fill="#e6f6ff"/>
+  <ellipse cx="0" cy="6" rx="15" ry="13" fill="#f6e3bd" stroke="#7a5548" stroke-width="2"/>
+  <circle cx="0" cy="-11" r="11.5" fill="#f6e3bd" stroke="#7a5548" stroke-width="2"/>
+  <path d="M-6-16q6-4 12 0" fill="none" stroke="#e7cfa2" stroke-width="2" stroke-linecap="round"/>
+  <path d="M-8 4q8 4 16 0" fill="none" stroke="#e7cfa2" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="-6" cy="17" rx="4.5" ry="2.6" fill="#f6e3bd" stroke="#7a5548" stroke-width="1.6"/><ellipse cx="6" cy="17" rx="4.5" ry="2.6" fill="#f6e3bd" stroke="#7a5548" stroke-width="1.6"/>
+</svg>
