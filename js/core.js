@@ -722,7 +722,7 @@ export const ALIEN_T = { gapMin: 15 * MIN, gapMax: 45 * MIN, playMin: 5 * MIN, p
 export const GENE_GROUND_MAX = 3;
 export const OUT_FIRST = 2 * MIN;   // 第一次放家具後，多久檢查一次有沒有鳥出來玩（之後照 SEAT.freeMin～freeMax）
 // 12-17 掉落速度清單要整數：一小時 1 個、喜歡的家具 +1（原本 45 分一個，換算不是整數），★★ 以上 ×2
-export const OUT_SEAT = { perHour: 1, favPlus: 1 };
+export const OUT_SEAT = { perHour: 3, favPlus: 3 };   // 12-24 使用者：太慢（家具少→鳥放不出來→羽毛少→印不了家具）→ 掉落五倍（叢林果研究只用 1～2 顆，三倍就夠）
 export const goodsName = (planet = STATION_HOME) => PLANETS[planet].goods;
 export const seedName = (planet = STATION_HOME) => SEEDS[seedOf(planet)].name;   // 12-19 提示寫「小米種子×1」
 export const outSpotCount = id => FURNITURE[id].outSpots ?? FURNITURE[id].spots ?? 1;   // 戶外能坐幾隻
@@ -1012,7 +1012,7 @@ export function deserialize(text) {
 export const STATION_CAP = 25;
 export const STATION_HOME = 'jungle';            // 太空站在叢林星
 export const MOVE_NEAR = 1 * MIN, MOVE_FAR = 10 * MIN;   // 太空船停在叢林星＝近；在別處、航行中＝遠（之後有更多星球再照距離算）
-export const STATION_RATE = 60 * MIN;            // 住太空站的鳥，每隻每 60 分鐘掉一根羽毛給小機器人撿（12-15 分配制：太空站沒家具，比房間慢）
+export const STATION_RATE = 12 * MIN;            // 住太空站的鳥，每隻每 12 分鐘掉一根羽毛（12-24 五倍，原本 60 分鐘）給小機器人撿（12-15 分配制：太空站沒家具，比房間慢）
 export const STASH_MAX = 300;                    // 小機器人最多幫你收著幾根
 // 12-15 運輸艙（獨立系統，太空船、太空站都能叫）：一開始 1 艘、一艘坐 5 隻。出發時就定好要飛多久，之後太空船移動也不變。
 // 使用中（在路上，或停在太空船等玩家接鳥）不能再叫同一艘。在運輸艙裡的鳥不吃飼料、不掉羽毛。
@@ -1108,7 +1108,7 @@ export const totalSpots = s => s.room.furniture.reduce((n, f) => n + (FURNITURE[
 // 玩家把船上的鳥放到家具的座位上（visitor.seat＝true、leaveAt＝null，不會自己走），坐著的鳥照時間把羽毛存在家具上，
 // 每件家具最多存 8 小時的份量，點了才收。沒分配的鳥偶爾自己跳到空位子玩一下（不掉東西，給玩家拍照）。
 // 食物不是條件：沒放也照常掉。12-17：一小時 3 根、喜歡的家具 +1、喜歡的食物（標籤對得上）+1，★★ 以上 ×2（掉落速度清單都是整數）
-export const SEAT = { perHour: 3, favPlus: 1, foodPlus: 1, trayMax: 8 * HOUR,
+export const SEAT = { perHour: 15, favPlus: 5, foodPlus: 5, trayMax: 8 * HOUR,   // 12-24 使用者：五倍（原本 3／+1／+1）
   freeMin: 30 * MIN, freeMax: 90 * MIN, freeWeights: [50, 40, 10], freeStayMin: 10 * MIN, freeStayMax: 20 * MIN };
 export const seatOf = (s, birdUid) => s.visitors.find(v => v.seat && v.birdUid === birdUid);
 // 一隻坐著的鳥一小時掉幾根（food＝現在盤子上的食物）

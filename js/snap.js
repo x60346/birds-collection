@@ -120,4 +120,5 @@ export const album = {
   add: p => run('readwrite', s => s.add(p)),
   all: async () => (await run('readonly', s => s.getAll())).sort((a, b) => b.at - a.at),   // 新拍的在前面
   del: id => run('readwrite', s => s.delete(id)),
+  clear: () => run('readwrite', s => s.clear()),   // 12-24 使用者：重設存檔要連照片一起清
 };

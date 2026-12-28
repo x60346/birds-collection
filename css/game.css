@@ -2063,18 +2063,17 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* ================= 12-21 畫面放大、拍照、相簿 ================= */
 /* 放大：場景那層（.world／.pworld／.lb-world）用 scale 放大，外面的框上下左右都能滑 */
 .scroller.zoomed, .pscroll.zoomed, .lb-scroll.zoomed { overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; }
-.cam-btn { position: absolute; right: 10px; top: 62px; z-index: 30; }
-.zoom-back { position: absolute; right: 10px; top: 112px; z-index: 30; height: 34px; padding: 0 13px 0 9px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 5px;
+/* 12-24 使用者手機截圖：右上角手錶的倒數牌子壓到相機鈕、相機鈕又蓋到叢林星的太空船 → 相機移到左下角，跟右下的外出／回船上一樣高（拍照模式的 × 也在左下）；放大時「還原」在相機上面 */
+.cam-btn { position: absolute; left: 14px; bottom: 128px; z-index: 30; }
+.zoom-back { position: absolute; left: 14px; bottom: 180px; z-index: 30; height: 34px; padding: 0 13px 0 9px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 5px;
   background: var(--plate); box-shadow: var(--candy); color: var(--navy); font-size: 13px; font-weight: 800; }
-.phone:has(.veil.show) .cam-btn, .phone:has(.veil.show) .zoom-back { display: none; }   /* 名單、手錶、圖鑑打開時 */
-.phone:has(#lobby:not([hidden])) .cam-btn { top: 134px; }   /* 太空站大廳：上面那條（外出、運輸艙）下面 */
-.phone:has(#lobby:not([hidden])):not(.snap) .zoom-back { top: 184px; }
+.phone:has(.veil.show) .cam-btn, .phone:has(.veil.show) .zoom-back, .phone:has(.pinfo.show) .cam-btn, .phone:has(.pinfo.show) .zoom-back { display: none; }   /* 名單、手錶、圖鑑打開時；星球的說明卡也在左下（12-24 相機移到左下後） */
 .cam-btn[hidden], .zoom-back[hidden], .snap-ui[hidden], .snap-last[hidden] { display: none; }
 .cam-btn:active, .zoom-back:active, .snap-x:active { transform: translateY(2px); }
 /* 拍照模式：只留場景（按鈕、選單、提示都收起來）；拍到的就是現在看到的 */
 .phone.snap > :not(#scroller):not(#planet):not(#snapUi):not(#zoomBack):not(#photoView):not(#toast):not(#aiSide), .phone.snap:not(.in-room) #scroller, .phone.snap #planet > :not(#pscroll):not(#lobby),
 .phone.snap #lobby > :not(#lbScroll), .phone.snap .p-time, .phone.snap .spot-tw, .phone.snap .perch-ring, .phone.snap .pslot, .phone.snap .monitor.new::after { display: none; }
-.phone.snap .zoom-back { right: auto; left: 50%; top: auto; bottom: 128px; translate: -50% 0; }   /* 快門上面（跟手機相機一樣） */
+.phone.snap .zoom-back { left: 50%; bottom: 128px; translate: -50% 0; }   /* 快門上面（跟手機相機一樣） */
 .snap-ui { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
 .snap-ui button { pointer-events: auto; }
 .snap-frame { position: absolute; }   /* 拍得到的範圍（main.js 對齊場景） */

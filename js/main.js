@@ -1,8 +1,8 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261224a';
-import { makeStory } from './story.js?v=20261224a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261224a';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261224a';
+import * as G from './core.js?v=20261228a';
+import { makeStory } from './story.js?v=20261228a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261228a';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261228a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -139,7 +139,8 @@ const thumbOf = (id, w = 76, h = Math.round(w * 1.15)) => OBS_PIC[id] ? OBS_SVG(
 // 進度清空（12-12、12-14 使用者要求）：每台裝置第一次打開這一版時清掉舊存檔，只清一次。之後要再清就換 RESET_TAG
 const RESET_TAG = '20261214c', RESET_KEY = 'birds-collection-reset';
 if (localStorage.getItem(RESET_KEY) !== RESET_TAG) {
-  for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', 'birds-roster-seen']) localStorage.removeItem(k);
+  for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', 'birds-roster-seen', 'birds-photo-tip', 'birds-holo-look']) localStorage.removeItem(k);
+  album.clear().catch(() => {});   // 12-24：照片也一起清（同 DEV 的重設存檔）
   localStorage.setItem(RESET_KEY, RESET_TAG);
 }
 
@@ -1083,6 +1084,19 @@ function favPop(u, at) {
     const q = new DOMPoint(g.X(p.ix), g.Y(p.iy) - 30).matrixTransform(pworld.getScreenCTM()); x = q.x; y = q.y; }
   popAt('fav-pop', '♥', x, y, 1800);
   if (!state.favFound[b.species]) { state.favFound[b.species] = 1; save(); }
+  favTalk(b);
+}
+// 12-24 使用者：第一次把鳥放到喜歡的家具上，聊一下（玩得更開心、來找大家喜歡什麼）；開場教學還沒完、正在演別的劇情，就等下一次冒愛心
+const FAV_TALK = (n, t) => [['me', `咦，${n}頭上冒出愛心了。`], ['ai', `${n}好像很喜歡這種${t}耶！\n在喜歡的家具上，玩得更開心了。`],
+  ['me', '那其他鳥鳥，喜歡什麼家具呢？'], ['ai', '我們來找找看吧！\n找到了，我幫你記在圖鑑裡。']];
+const storyShown = () => [...ST.layer.children].some(e => !e.matches('.fav-pop, .st-pop'));   // 愛心、心裡話這種冒一下的字不算
+async function favTalk(b) {
+  if (state.story.favTalk || state.story.step !== 'free' || storyBusy || storyShown()) return;
+  storyBusy = true;
+  try { await ST.wait(1100); if (storyShown()) return;
+    state.story.favTalk = 1; save();
+    await ST.talk(FAV_TALK(callName(b), G.FURN_TYPES[G.SPECIES[b.species].favType].name));
+  } finally { storyBusy = false; }
 }
 $('seatTake').onclick = () => {   // 戶外：收回家具（坐著的鳥回船上，存的特產直接收）
   if (!seatAt || !seatAt.out) return;
@@ -1667,6 +1681,8 @@ function waitTick() {
 }
 setInterval(waitTick, 500);
 // 12-17 使用者選 B：手冊上面釘「目前任務」（照主線進度算，做完打勾）＋下面紀錄。d：true＝做完、'q'＝還不知道在哪
+// 外面第一件家具的叫法（點心盤＝作戰時那個；收回了、還沒擺就叫「家具」）
+const outName = (it = rp().slots.find(Boolean)) => !it ? '家具' : it.id === 'teacup' ? '點心盤' : G.FURNITURE[it.id].name;
 function curTask() {
   const R = rp(), f = r9(), lv = G.chargeLevel(state, now()), got = state.lobby ? Object.keys(state.lobby).length : 0;
   const fixList = () => [['太陽能板：印支架，裝上去', !!R.fixed.panel], ['圓頂：印玻璃片，補上破洞', !!R.fixed.dome],
@@ -1684,7 +1700,7 @@ function curTask() {
   if (lv < 1) return { t: '太空站充電中', w: { t: '充電中', until: G.chargeEnd(state), p: 'meter' }, a: [['等電池充飽', false, 1]] };
   if (!f.power) return { t: '太空站充飽電了', a: [[`到${jungleName()}外面看看`, false]] };
   if (!G.isOpen(state, 'station')) return { t: '叫醒太空站', a: [['進太空站的大廳看看', false]] };
-  const a = [['找一隻鳥搬去太空站，陪小管家', G.stationCount(state) > 0], ['讓鳥到空地的家具上玩', !!f.outSeat]];
+  const a = [['找一隻鳥搬去太空站，陪小管家', G.stationCount(state) > 0], ['帶一隻鳥到外面的' + outName() + '上玩', !!f.outSeat]];
   const store = f.storeroom ? [['小管家在整理倉庫……', 'q']] : [];   // 12-24：叫醒小管家時埋的問題，拿到觀測紀錄前一直掛著
   if (!a.every(x => x[1] === true)) return { t: '讓叢林星熱鬧起來', a: [...a, ...store] };
   // 12-19 之後的主線：觀測紀錄 → 潮汐星 → 燈塔 → 雪晶星
@@ -3180,7 +3196,11 @@ if (DEV) {
     bar.append(b);
   }
   const reset = document.createElement('button'); reset.textContent = '重設存檔';
-  reset.onclick = () => { if (confirm('清掉存檔重新開始？')) { resetting = true; localStorage.removeItem(G.SAVE_KEY); localStorage.removeItem(OFFSET_KEY); location.reload(); } };
+  // 12-24 使用者手機截圖：重設存檔後相簿還留著舊照片 → 照片（IndexedDB）和跟著進度的小紀錄（名單看過幾隻、拍照提示、AI 造型）一起清；關燈設定是手機的偏好，不清
+  reset.onclick = async () => { if (!confirm('清掉存檔重新開始？\n相簿的照片也會一起刪掉。')) return; resetting = true;
+    for (const k of [G.SAVE_KEY, G.SAVE_KEY + '-broken', OFFSET_KEY, 'birds-roster-seen', 'birds-photo-tip', LOOK_KEY]) localStorage.removeItem(k);
+    try { await album.clear(); } catch {}   // 相簿打不開也照樣重來
+    location.reload(); };
   const fill = document.createElement('button'); fill.textContent = '站滿';
   fill.onclick = () => {   // 每個空位都放一隻（只給測試排版用）
     const t = now(), ids = Object.keys(G.SPECIES).filter(id => !G.SPECIES[id].later);   // 圖還沒畫的鳥不放
@@ -3923,7 +3943,8 @@ function slotCard(i) {
     return showCard(`<b>空位</b><small>放熱熱的點心，溫溫也許會過來。</small><div class="fx-acts">${n > 0 ? `<button class="fx-btn" data-put="${i}" data-id="teacup">放暖暖點心盤（有 ${n} 件）</button>` : '<button class="fx-btn ghost" data-go="shop">去設計室印點心盤</button>'}</div>`, 'slot:' + i); }
   // 12-15 使用者：戶外什麼地上家具都能擺（掛牆的不行）
   const ids = Object.keys(G.FURNITURE).filter(id => G.outdoorOk(state, id) && ART[id] && G.planetSpare(state, id) > 0);
-  showCard(`<b>空位</b><small>擺家具，鳥鳥和溫溫就會來玩。</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">去設計室印地上家具</button></div>'}`, 'slot:' + i);
+  const room = rp().slots.find((x, k) => x && G.outdoorVisitors(state).filter(v => v.seat && v.slot === k).length < G.outSpotCount(x.id));   // 12-24 使用者：只看到「去設計室印」會以為要等羽毛
+  showCard(`<b>空位</b><small>擺家具，鳥鳥和溫溫就會來玩。${!ids.length && room ? `<br>${outName(room)}上還有位子喔。` : ''}</small>${ids.length ? `<div class="tgrid">${ids.map(id => `<button class="tcard pick" data-put="${i}" data-id="${id}"><span class="n">${G.planetSpare(state, id)}</span><div class="pic">${thumbOf(id, 64, 46)}</div><b>${G.FURNITURE[id].name}</b></button>`).join('')}</div>` : '<div class="fx-acts"><button class="fx-btn ghost" data-go="shop">去設計室印地上家具</button></div>'}`, 'slot:' + i);
 }
 // 畫面：空位上的家具、來玩的溫溫、掉的東西、太空站修好的部分
 const pLayer = document.createElementNS(SVGNS, 'g'); pLayer.id = 'pLayer'; pworld.querySelector('.pw[data-w="jungle"]').append(pLayer, $('plateTime'));   // 戶外的鳥、家具只在叢林星（12-21 點心盤的倒數放最上面）
@@ -5218,7 +5239,9 @@ function singBad(box, n) {
       if (++k >= n) { c.onclick = null; stop(); setTimeout(() => { c.remove(); ok(); }, 700); } }; });
 }
 // 修理途中的提醒：每件事只說一次（state.story.r9）
+let outLater = false, outRoomSaid = false, outGuideAt = 0;   // 教放鳥出來玩：這次出來教過了／房間提醒過了（每次打開遊戲一次）／上次在外面圈家具的時間
 function repairNudge() {
+  if (view !== 'planet') outLater = false;
   if (!G.lobbyDone(state) || storyBusy) return;
   const f = r9(), R = rp(), lv = G.chargeLevel(state, now());
   const once = (k, lines) => { f[k] = 1; save(); storyBusy = true; ST.talk(lines).then(() => storyBusy = false); };
@@ -5257,32 +5280,40 @@ function repairNudge() {
   const atHome = state.docked === G.STATION_HOME;   // 12-19 空地、溫溫只在叢林星：停在別顆星球時不講這兩段
   if (G.isOpen(state, 'station') && !G.isOpen(state, 'outdoor') && view === 'planet' && atHome && $('lobby').hidden) {   // 12-15 第 11 段：溫溫的事結束 → 戶外什麼家具都能擺，船上的鳥會出來玩
     storyBusy = true;
-    ST.talk([['ai', '船長，溫溫好像把我們當朋友了！'], ['ai', '外面那片空地好大喔，要不要搬些家具出去？鳥鳥就能跟溫溫一起玩了。']])
-      .then(() => { openSys('outdoor'); renderSlots(); const i = rp().slots.findIndex(x => !x); if (i >= 0) return ST.guide(() => seePlanet(document.querySelectorAll('.pslot')[i]), '點空地', () => pcard != null || view !== 'planet', 'above', false); })
+    // 12-24 使用者：叢林星卡住（不看手錶、以為要等羽毛印新家具、沒想到點心盤能放鳥）→ 不指空地，直接說點心盤；接著下一段教放鳥
+    ST.talk([['ai', '船長，溫溫好像把我們當朋友了！'], ['ai', '點心盤還擺在外面耶。\n鳥鳥也坐得上去喔！']])
+      .then(() => { openSys('outdoor'); renderSlots(); })
       .finally(() => storyBusy = false);
     return;
   }
-  if (G.isOpen(state, 'outdoor') && !f.outSeat && view === 'planet' && atHome && $('lobby').hidden && $('seatPick').hidden && pcard == null) {   // 12-15 分配制：第一次擺好戶外家具 → 教選鳥出來玩
+  // 12-15 分配制：教選鳥出來玩。12-24 使用者（叢林星卡住）：作戰時的點心盤也算（小安 #14 那句「家具擺好了！」只在玩家自己擺新家具時說）；
+  // 大家都在房間玩時不叫玩家「等」（鳥不會自己下來）→ 說可以再孵一隻、或從房間帶一隻（12-16 使用者：教學不替玩家選在玩的鳥，手指只指閒著的）；
+  // 這次沒放完（取消、走開）先不催（outLater），下次出來只再圈家具、不重講
+  if (G.isOpen(state, 'outdoor') && !f.outSeat && view === 'planet' && atHome && $('lobby').hidden && $('seatPick').hidden && pcard == null && !outLater) {
     if (G.outdoorVisitors(state).some(v => v.seat)) { f.outSeat = 1; save(); return; }   // 自己已經會了
-    const i = (f.outPut || 0) - 1; if (i < 0 || !rp().slots[i]) return;   // 12-23 小安 #14：等玩家自己擺好（作戰時的點心盤不算）
-    if (!idleBirds().length) {   // 12-16：大家都在房間玩，不搶。12-23 小安 #14：不算教過，等有鳥閒下來再教（這段每擺一次只講一次）
-      if (f.outIdle === f.outPut) return;
-      f.outIdle = f.outPut; save(); storyBusy = true;
-      ST.talk([['ai', '家具擺好了！\n可是大家都在房間玩耶。'], ['ai', '等有鳥鳥閒下來，再帶牠出來吧。']]).finally(() => storyBusy = false);
-      return;
-    }
-    storyBusy = true;
+    const S = rp().slots, i = f.outPut && S[f.outPut - 1] ? f.outPut - 1 : S.findIndex(Boolean); if (i < 0) return;   // 點心盤收回了、也還沒擺別的：等擺好
+    const mine = i === f.outPut - 1, idle = idleBirds().length > 0;
+    outLater = true; outGuideAt = Date.now(); storyBusy = true;
     (async () => {
-      await ST.talk([['ai', f.outIdle ? '有鳥鳥閒下來了！\n船長，想帶誰出來玩？' : '家具擺好了！\n船長，想帶誰出來玩？'], ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]);
-      await ST.guide(() => seePlanet(pLayer.querySelectorAll('.p-furn')[rp().slots.slice(0, i).filter(Boolean).length]), '點家具', () => !$('seatPick').hidden || view !== 'planet', 'above', false);
+      if (!f.outAsk) { f.outAsk = 1; save();
+        await ST.talk([['ai', mine ? '家具擺好了！\n船長，想帶誰出來玩？' : '船長，想帶誰出來，跟溫溫一起玩？'],
+          ...(idle ? [] : [['ai', '大家都在房間玩耶。\n再孵一隻，或從房間帶一隻出來都行喔。']]),
+          ['ai', `在外面玩的鳥鳥，會帶回叢林星的特產「${G.goodsName()}」。`]]); }
+      await ST.guide(() => seePlanet(pLayer.querySelectorAll('.p-furn')[S.slice(0, i).filter(Boolean).length]), S[i].id === 'teacup' ? '點點心盤' : '點家具', () => !$('seatPick').hidden || view !== 'planet' || !$('lobby').hidden, 'above', false);   // 12-28 走進太空站大廳也收掉（手指圈會留在大廳空的地方）
       if ($('seatPick').hidden) return;
-      await ST.guide(() => idleCard($('seatGrid')), '選一隻', () => seatDraft.some(u => u != null) || $('seatPick').hidden, 'below', false);
+      const picked = () => seatDraft.some(u => u != null) || $('seatPick').hidden;
+      if (idleCard($('seatGrid'))) await ST.guide(() => idleCard($('seatGrid')), '選一隻', picked, 'below', false); else await ST.until(picked);
       if ($('seatPick').hidden) return;
       await ST.guide($('seatClose'), '按「完成」', () => $('seatPick').hidden, 'above', false);
-      if (!G.outdoorVisitors(state).some(v => v.seat)) return;   // 按了取消：下次擺好家具再教
+      if (!G.outdoorVisitors(state).some(v => v.seat)) return;   // 按了取消：下次出來再圈
       f.outSeat = 1; save();
       await ST.talk([['ai', `玩一陣子，牠們就會帶${G.goodsName()}回來，跟羽毛一樣放在家具旁，記得來收喔。`], ['ai', '先存著喔，實驗室會用得到！']]);   // 12-22 AI 玩家試玩：原本說「之後整理太空站的房間用得到」，沒有這個用途；下一段就是帶叢林果回實驗室
     })().finally(() => storyBusy = false);
+    return;
+  }
+  if (G.isOpen(state, 'outdoor') && !f.outSeat && !outRoomSaid && view === 'room' && atHome && !arranging && labIdle() && $('seatPick').hidden && rp().slots.some(Boolean) && Date.now() - outGuideAt > 60000) {   // 12-24 使用者：在房間等羽毛的人不會出門
+    outRoomSaid = true; storyBusy = true;
+    (async () => { await ST.talk([['ai', `${outName()}上還空著耶，\n帶鳥鳥出去找溫溫玩吧？`]]); await ST.guide($('outBtn'), '外出', () => view !== 'room', 'above', false); })().finally(() => storyBusy = false);
     return;
   }
   if (f.power && !G.isOpen(state, 'station') && lv === 1 && view === 'planet' && $('lobby').hidden) {   // 第 10 段：圈太空站，進去看看
