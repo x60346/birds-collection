@@ -118,6 +118,7 @@
   .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
   .pill:has(> .plus.gated) { padding-right: 12px; }   /* 還沒有＋鈕時，右邊留白跟左邊一樣 */
   .pill.goods { padding: 0 11px 0 7px; gap: 3px; flex-shrink: 0; }   /* 星球特產：沒有＋鈕 */
+  .pill.goods .ic { display: flex; }
   .pill.goods.gated { display: none; }
   .plus { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 30px;
     background: linear-gradient(var(--lav), var(--lav-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 #8a7bc8; }
@@ -231,10 +232,11 @@ html, body { height: 100%; overflow: hidden; }
 body { display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .phone { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--lav-l); transform-origin: 50% 50%; flex: none; }
 .bird { position: absolute; transform-origin: var(--foot, 50% 97%); animation: breathe 2.8s ease-in-out infinite; pointer-events: none; }
-#birds .bird { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; user-select: none; }   /* 12-16 房間的鳥可以點、長按帶著走 */
-.bwrap.carried { z-index: 5; }
+#birds { isolation: isolate; }   /* 鳥前後的順序（main.js standAt 的 z-index）只在鳥這一層裡比（戶外那層有 transform，本來就是） */
+#birds .bird, .out-birds .bird { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; user-select: none; }   /* 12-16 鳥可以點、長按帶著走（12-28 戶外也是） */
+.bwrap.carried, .bwrap.aloft { z-index: 2000; }   /* 手上的、正在飛的在最前面 */
 .bwrap.carried .bird { animation: none; filter: drop-shadow(0 6px 4px rgba(36, 35, 74, .25)); }
-.perch-ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px dashed #fff; background: rgba(127, 240, 220, .25); pointer-events: none; animation: ringPulse 1s ease-in-out infinite; }   /* 帶著鳥時：空著的位子 */
+.perch-ring { position: absolute; z-index: 1900; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px dashed #fff; background: rgba(127, 240, 220, .25); pointer-events: none; animation: ringPulse 1s ease-in-out infinite; }   /* 帶著鳥時：空著的位子 */
 .perch-ring.on { border-style: solid; background: rgba(127, 240, 220, .55); transform: scale(1.25); }
 @keyframes ringPulse { 50% { opacity: .55; } }
 .bird .body { position: relative; transform-origin: var(--foot, 50% 97%); }
@@ -312,7 +314,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 家具上的玩法（main.js PLAY）：--fx＝面向（往右時 -1），點頭、甩水才會跟著轉 */
 .bird.face-r { --fx: -1; }
 .bwrap { position: absolute; left: 0; top: 0; }
-.bwrap.swinging, .thing.swinging { animation: swingK 2.6s ease-in-out; }   /* 鞦韆和鳥一起從掛勾晃 */
+.p-furn { transform-box: fill-box; cursor: pointer; }
+.bwrap.swinging, .thing.swinging, .p-furn.swinging { animation: swingK 2.6s ease-in-out; }   /* 鞦韆和鳥一起從掛勾晃 */
 @keyframes swingK { 15% { rotate: 7deg; } 35% { rotate: -6deg; } 55% { rotate: 4deg; } 75% { rotate: -2deg; } }
 .bird.hang .body { transform: scaleY(-1); }   /* 倒掛：以腳為中心上下翻 */
 .bird.hang.face-r .body { transform: scale(-1, -1); }
@@ -347,7 +350,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes peck { 25%, 60% { transform: scaleX(var(--fx, 1)) rotate(-26deg); } 42% { transform: scaleX(var(--fx, 1)) rotate(-16deg); } 0%, 100% { transform: scaleX(var(--fx, 1)); } }
 .bird.splash .body { animation: splash 1.2s ease-in-out; }
 @keyframes splash { 0%, 100% { transform: scaleX(var(--fx, 1)); } 15%, 45% { transform: scaleX(var(--fx, 1)) scale(1.08, 1.05) rotate(-7deg); } 30%, 60% { transform: scaleX(var(--fx, 1)) scale(1.08, 1.05) rotate(7deg); } 78% { transform: scaleX(var(--fx, 1)) rotate(-3deg); } }
-.fx { position: absolute; pointer-events: none; animation: fxfly .9s ease-out both; }
+.fx { position: absolute; z-index: 2200; pointer-events: none; animation: fxfly .9s ease-out both; }
 .fx-seed { width: 6px; height: 4px; margin: -2px; border-radius: 50%; background: #e9c98f; border: 1px solid var(--line, #8a5a44); }
 .fx-drop { width: 5px; height: 5px; margin: -2px; border-radius: 50%; background: #9fd8ff; border: 1px solid #fff; }
 .fx-note { font: 900 13px/1 system-ui; color: var(--lav-d); margin: -6px; }
@@ -528,7 +531,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .result { position: absolute; left: 50%; top: 16px; z-index: 2; min-width: 46px; height: 30px; padding: 0 10px; transform: translateX(-50%); border-radius: 10px; display: grid; place-items: center;
   font-weight: 800; font-size: 18px; color: var(--glow); background: rgba(30,29,67,.55); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6); text-shadow: 0 0 6px rgba(127,240,220,.8); }
 .result.known { font-size: 13px; color: #fff; box-shadow: inset 0 0 0 1.5px var(--butter-d), 0 0 12px rgba(255,229,154,.45); text-shadow: none; }
-.result.known .chip { flex-direction: row; gap: 4px; }
+.result.known .chip, .crew-info .chip { flex-direction: row; gap: 4px; }
 .result.fail { color: var(--pink); box-shadow: inset 0 0 0 1.5px var(--pink); text-shadow: none; }
 .has-egg .result { display: none; }
 .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; } .chip .vial { display: block; } .chip .spark { color: var(--butter); font-size: 18px; line-height: 22px; }
@@ -1174,7 +1177,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 四個注入格（跟培育的格子同一種）＋管線接到底座 */
 .rmix { gap: 8px; }
 .rmix .gslot { width: 62px; height: 66px; }
-.rmix .chip svg { max-height: 30px; width: auto; }
+.rmix .chip svg, .crew-info .chip svg { max-height: 30px; width: auto; }
 .sil { filter: brightness(0) invert(1); opacity: .3; }   /* 暗底上的黑影＝淡白剪影（目標清單） */
 .st-unk { font: 900 26px/1 ui-monospace, monospace; color: #fff; opacity: .35; }
 /* 換目標的跳窗：照狀態分段（能研究／研究好了／還沒有資料），跟基因庫同一種格子 */
@@ -1477,6 +1480,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pscroll { position: absolute; left: 0; right: 0; top: 0; bottom: 96px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .pscroll::-webkit-scrollbar { display: none; }
 .pworld { display: block; }
+/* 12-28 星球畫面的三層：背景 svg → 鳥 → 前景 svg。鳥用房間的大小畫，整層縮成 .56（main.js OUT_K），線條跟著變細 */
+.pl-scene { position: relative; width: 780px; height: 748px; }
+.out-birds { position: absolute; left: 0; top: 0; width: 1393px; height: 1336px; transform: scale(.56); transform-origin: 0 0; pointer-events: none; }
+.out-birds .perch-ring { width: 58px; height: 58px; margin: -29px 0 0 -29px; border-width: 5px; }
+.pfront { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pfront .p-drop { pointer-events: auto; }
 .onplanet .hud .readout { top: 64px; }
 .onplanet > .tagplate { top: 60px; background: linear-gradient(#8fdccb, var(--mint-d)); filter: drop-shadow(0 3px 0 var(--mint-dd)); }
 .onplanet .sway { animation: sway 5s ease-in-out infinite; }
@@ -1498,7 +1507,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @media (prefers-reduced-motion: reduce) { .alien .orbit, .alien .face, .alien .nap-img { animation: none; } }
 @keyframes alienBob { 50% { transform: translateY(3px); } }
 .pslot { cursor: pointer; }
-.pslot.off { display: none; }   /* 12-17：還不能放東西的空地不出現 */
+.pslot.off { display: none; }   /* 12-17：還不能放東西的、已經擺了家具的空地不出現 */
 .pslot ellipse { fill: rgba(255,255,255,.45); stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 6; animation: slotpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pslot path { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
 /* 12-19 三顆星球共用一個畫面：只顯示停靠的那顆（#planet data-pl）；修理太空站的小膠囊只在叢林星 */
@@ -1643,7 +1652,6 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .p-alien.sing { animation-duration: 1.4s; }
 .p-alien.hover { animation: alienHover 7s ease-in-out infinite; }   /* 12-15 在家具旁邊盤旋 */
 @keyframes alienHover { 25% { transform: translate(-10px, -9px); } 50% { transform: translate(0, -16px); } 75% { transform: translate(10px, -7px); } }
-.p-bird { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 2.8s ease-in-out infinite; cursor: pointer; }   /* 在外面玩的鳥 */
 @keyframes alienHop { 50% { transform: translateY(-5px) scale(1.03, .97); } }
 .alien.away { display: none; }
 .p-leave { pointer-events: none; transform-box: fill-box; transform-origin: center; }   /* 12-24 第二輪：溫溫離開的動畫（main.js wenwenLeave） */
