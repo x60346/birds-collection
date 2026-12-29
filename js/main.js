@@ -1,9 +1,9 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261229b';
-import { makeStory } from './story.js?v=20261229b';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229b';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229b';
-import { makeCast, HX, HY } from './cast.js?v=20261229b';
+import * as G from './core.js?v=20261229c';
+import { makeStory } from './story.js?v=20261229c';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229c';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229c';
+import { makeCast, HX, HY } from './cast.js?v=20261229c';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1432,7 +1432,8 @@ const geneColor = id => ((G.GENES[id] || {}).look || {}).c || '#ddd';
 const lab = $('lab');
 let roomVisit = 0, dreamVisit = -1, dreamEnd = 0, lookAskAt = 0;   // 12-24 第二輪：夢一次回房間播一個、挑造型時先不播（dreamCheck）
 let mix = [null, null], view = 'room', labMode = 'hatch', studySel = 'rack';   // labMode：實驗室的培育／研究（12-17）
-let mixFood = null, foodSel = null;   // 12-17 孵蛋加料：放進食物格的食物／加料跳窗裡點選的食物
+let mixFood = null;   // 12-17 孵蛋加料：放進食物格的食物
+const bankCat = { hatch: 'gene', study: 'all' };   // 12-29 選擇區現在看哪一類
 function showView(v) {
   snapOff(); zoomOff();   // 12-21 換畫面：拍照模式收起來、縮回原大小
   if (v === 'room' && view !== 'room') roomVisit++;   // 12-24 第二輪：一次回房間只播一個夢（dreamCheck）
@@ -1578,32 +1579,39 @@ const geneChip = id => `<span class="chip">${vialSVG(id, 22)}${G.GENES[id].name}
 const birdChip = sp => `<span class="chip"><b class="spark">✦</b>${G.SPECIES[sp].short}</span>`;
 const fmtMinSec = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };   // 12-21 培養液：一律分:秒（剛開始寫 60:00，不會跳成 1:00:00）
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return h ? h + ':' + mm + ':' + ss : mm + ':' + ss; };
-// 12-16 使用者選 B：依來源分段（泰拉星、叢林星…），一排 5 格、上下滑。有基因的段才有標題（一開始沒基因時什麼都不顯示）。
-// 下面還有就切到一點、底部淡出，看得出能往下滑
-function renderGenes() {
-  const box = $('genes'), groups = new Map();
-  for (const [id, g] of Object.entries(G.GENES)) {
-    const n = state.genes[id]; if (!(n === -1 || n > 0)) continue;
-    const k = G.geneFrom(state, id) || '泰拉星'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([id, n]);
-  }
-  // 遊戲每次更新都會叫到這裡：基因沒變就不重畫，不然正在滑的時候會被打斷
-  const sig = JSON.stringify([...groups]); if (box.dataset.sig === sig) { genesMore(); return; }
-  box.dataset.sig = sig; const top = box.scrollTop; box.innerHTML = '';
-  for (const [from, list] of groups) {
-    const sec = document.createElement('div'); sec.className = 'gsec'; sec.textContent = from;
-    const grid = document.createElement('div'); grid.className = 'ggrid';
-    for (const [id, n] of list) {
-      const b = document.createElement('button'); b.className = 'gene';
-      b.innerHTML = `${vialSVG(id, 22)}${G.GENES[id].name}<span class="n">${n === -1 ? '∞' : '×' + n}</span>`;
-      b.onclick = () => {
-        if (state.incubator) { toast('培育機裡還有蛋喔'); return; }
-        mix[mix[0] ? 1 : 0] = id; renderLab();   // 先填第 1 格，再填（或換掉）第 2 格
-      };
-      grid.append(b);
-    }
-    box.append(sec, grid);
-  }
+// ---------- 選擇區（培育、研究、種植共用） ----------
+// 12-29 使用者：一顆星球最多三個基因，照星球分沒意義 → 照種類分（一排按鈕）；基因照星球的順序排，左上角的小星球＝從哪裡來。
+// 一排 5 格、上下滑；下面還有就切到一點、底部淡出。空的位置畫淡淡的格子
+const BANK_CATS = { all: '全部', gene: '基因', food: '食物', goods: '特產', seed: '種子' }, BANK_MIN = 20;
+const fromPlanet = k => G.PLANETS[k] ? k : !G.GENES[k] ? null : G.GENES[k].from ? Object.keys(G.PLANETS).find(p => G.PLANETS[p].name === G.geneFrom(state, k) || (p === G.STATION_HOME && G.PLANETS[p].gene === k)) : 'terra';   // 月塵在去月塵星之前不知道從哪來（不畫）
+function matCell([k, n, cls = '']) {
+  if (G.SEEDS[k] && labMode === 'plant') return `<button class="gene${cls}" data-k="${k}">${SEED_BIG()}${G.SEEDS[k].name}<span class="n">×${n}</span></button>`;
+  const from = fromPlanet(k);
+  return `<button class="gene${cls}" data-k="${k}">${from ? `<span class="from">${planetSVG(from, 16)}</span>` : ''}${G.matKind(k) === 'gene' ? vialSVG(k, 22) : matIcon(k, true)}${G.matName(k)}<span class="n">${n === -1 ? '∞' : '×' + n}</span></button>`;
+}
+const genesHave = () => Object.keys(G.GENES).filter(k => state.genes[k] === -1 || state.genes[k] > 0);
+// groups＝[[種類, [[id, 數量, class], …]]]；cat＝現在看哪一類。遊戲每次更新都會叫到這裡：內容沒變就不重畫，不然正在滑的時候會被打斷
+function renderBank(groups, cat, pick, none = '') {
+  const box = $('genes'), tabs = $('bankCat'), ids = [...(labMode === 'study' ? ['all'] : []), ...groups.map(([id]) => id)];
+  if (!ids.includes(cat)) cat = ids[0];
+  const cells = groups.filter(([id]) => cat === 'all' || id === cat).flatMap(([, c]) => c), sig = JSON.stringify([labMode, cat, ids, cells.map(c => [...c, fromPlanet(c[0])])]);
+  if (box.dataset.sig === sig) { genesMore(); return; }
+  const top = box.dataset.cat === labMode + cat ? box.scrollTop : 0; box.dataset.sig = sig; box.dataset.cat = labMode + cat;
+  tabs.innerHTML = ids.map(id => `<button data-c="${id}"${id === cat ? ' class="on"' : ''}>${BANK_CATS[id]}</button>`).join('');
+  for (const b of tabs.children) b.onclick = () => { bankCat[labMode] = b.dataset.c; renderLab(); };
+  const blank = Math.max(BANK_MIN, Math.ceil(cells.length / 5) * 5) - cells.length;
+  box.innerHTML = !cells.length && none ? `<p class="bank-none">${none}</p>` : `<div class="ggrid">${cells.map(matCell).join('')}${'<i class="gene-ph"></i>'.repeat(blank)}</div>`;
+  for (const b of box.querySelectorAll('.gene')) b.onclick = () => pick(b.dataset.k);
   box.scrollTop = top; genesMore();
+}
+function renderGenes() {
+  const [a, b] = mix, groups = [['gene', genesHave().map(k => [k, state.genes[k]])]];
+  if (state.story.labFood) groups.push(['food', G.foodsHave(state, G.HATCH_FOODS).filter(k => G.HATCH_FX[k]).map(k => [k, G.matCount(state, k), k === mixFood ? ' sel' : G.hatchFoodCheck(state, a, b, k).ok ? '' : ' out'])]);
+  renderBank(groups, bankCat.hatch, k => {
+    if (state.incubator) { toast('培育機裡還有蛋喔'); return; }
+    if (!G.GENES[k]) return foodTry(k);
+    mix[mix[0] ? 1 : 0] = k; renderLab();   // 先填第 1 格，再填（或換掉）第 2 格
+  }, bankCat.hatch === 'food' ? '還沒有能加的食物' : '');
 }
 function genesMore() { const b = $('genes'); b.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2); }
 $('genes').addEventListener('scroll', genesMore, { passive: true });
@@ -1614,7 +1622,7 @@ function renderLab() {
   $('labMode').hidden = !modeOk.study || labMode === 'plant';   // 12-28 種植是主畫面上自己一個地方，切換只剩培育／研究
   for (const b of $('labMode').children) { b.hidden = !modeOk[b.dataset.m]; b.classList.toggle('on', b.dataset.m === labMode); }
   lab.classList.toggle('res', labMode === 'study'); lab.classList.toggle('plant-on', labMode === 'plant');
-  $('bankT').textContent = labMode === 'study' ? 'MATERIAL BANK' : labMode === 'plant' ? 'SEED BANK' : 'CRYO GENE BANK';
+  lab.classList.toggle('egg-on', labMode === 'hatch' && !!state.incubator && !document.querySelector('.bank .mem-spot'));   // 12-29 孵蛋中：選擇區收起來、機器放大（回憶的線索還在選擇區上時不收，不然找不到）
   $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
   $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
   if (labMode === 'study') return renderStudy();
@@ -1640,24 +1648,25 @@ function renderLab() {
     + (state.boostUntil && boost > 0 ? `<em>${fmtMinSec(boost)}</em>` : '');   // 12-21 開始計時後，燈旁邊寫還剩多久（還沒開始＝null、用完＝0 都不寫）
   renderGenes();
 }
-for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; renderLab(); } };
+for (const [i, id] of [[0, 'slotA'], [1, 'slotB']]) $(id).onclick = () => { if (!state.incubator) { mix[i] = null; bankCat.hatch = 'gene'; renderLab(); } };
 // ---------- 12-17 孵蛋加料（doc/系統/道具類別與研究室.md）：食物只改變花色；孵過的組合才能放 ----------
-const PH_FOOD = '<svg class="ph" width="26" height="26" viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>';
+const PH_FOOD = '<svg class="ph" width="28" height="28" viewBox="0 0 40 40"><use href="#fruit" width="40" height="40"/></svg>';
+const foodLocked = () => !(mix[0] && mix[1]) || G.hatchFoodCheck(state, mix[0], mix[1], G.BASIC_FOOD).why === 'unknown';
 function renderFoodSlot(inc, a, b) {
-  const el = $('slotF'); el.hidden = !state.story.labFood;   // 主角改造過培育機才有（stFoodSlot）
+  const el = $('slotF');
   if (!inc && mixFood && !G.hatchFoodCheck(state, a, b, mixFood).ok) mixFood = null;   // 換了基因、這組放不了 → 拿出來
-  const k = inc ? inc.food : mixFood;
-  el.innerHTML = k ? matIcon(k) : PH_FOOD;
+  const k = inc ? inc.food : mixFood, lock = !inc && foodLocked();
+  el.hidden = !state.story.labFood || (inc && !k);   // 主角改造過培育機才有（stFoodSlot）；孵蛋中沒加食物就不用看
+  el.innerHTML = `<span class="ic">${k ? matIcon(k) : PH_FOOD}</span><span>${k ? `<b>${G.matName(k)}</b><small>${foodEffect(k)}</small>` : lock ? '<b>食物</b><small>孵過的組合才能加</small>' : '<b>＋食物</b>'}</span>`;
   el.classList.toggle('on', !!k);
-  el.classList.toggle('lock', !inc && !(a && b && G.hatchFoodCheck(state, a, b, G.BASIC_FOOD).why !== 'unknown'));
+  el.classList.toggle('lock', lock);
 }
-// 食物說明：照效果類別寫（同一類別同一種說法），不照名字
+// 食物的效果：照效果類別寫（同一類別同一種說法），不照名字
 function foodEffect(k) {
-  const fx = G.HATCH_FX[k]; if (!fx) return '沒有特別的效果';
-  if (fx.kind === 'rare') return '孵出稀有花色的機會變高';
-  if (fx.kind === 'warm') return '孵出來的鳥不怕冷';   // 12-19 叢林果
-  const sp = G.SPECIES[fx.species], c = G.COLOR_GENES[fx.species].body.find(x => x.id === fx.set.body);
-  return `${sp.short}孵出「${c.name}」的機會變高`;
+  const fx = G.HATCH_FX[k];
+  if (fx.kind === 'rare') return '容易有稀有花色';
+  if (fx.kind === 'warm') return '孵出來不怕冷';   // 12-19 叢林果
+  return `容易有「${G.COLOR_GENES[fx.species].body.find(x => x.id === fx.set.body).name}」`;
 }
 function foodWhy(k, r) {
   if (r.why === 'empty') return G.HATCH_FX[k].kind === 'rare' ? (plantOpen() ? (k in state.goods ? G.matName(k) + '用完了' : '還沒有' + G.matName(k)) + '，去「種植」種一些' : '還沒有') : G.matName(k) + '用完了';   // 12-19 還沒收成過＝還沒有（不是用完了）   // 種植類（稀有花色）
@@ -1665,36 +1674,23 @@ function foodWhy(k, r) {
   if (r.why === 'other') return '只對' + G.SPECIES[G.HATCH_FX[k].species].short + '有用';
   return '';
 }
-// 分兩段：這組能加的在上面；其他的變灰在下面（點了看原因）。一排 4 格，再多也只是往下捲
-function renderFoodPick() {
-  const [a, b] = mix, ok = k => G.hatchFoodCheck(state, a, b, k).ok;
-  const cell = k => { const n = G.matCount(state, k);
-    return `<button class="gene${ok(k) ? '' : ' out'}" data-k="${k}"><span class="ic">${matIcon(k, true)}</span>${G.matName(k)}<span class="n">${n === -1 ? '∞' : n}</span></button>`; };
-  const list = G.foodsHave(state, G.HATCH_FOODS);   // 12-19 沒拿過的食物不列
-  const secs = [['這組能加', list.filter(ok)], ['其他', list.filter(k => !ok(k))]].filter(([, l]) => l.length);
-  $('foodList').innerHTML = secs.map(([h, l]) => `<div class="gsec">${h}</div><div class="ggrid">${l.map(cell).join('')}</div>`).join('');
-  for (const el of $('foodList').querySelectorAll('.gene')) el.onclick = () => { foodSel = el.dataset.k; foodInfo(); };
-  $('foodList').scrollTop = 0; foodInfo();
-}
-function foodInfo() {
-  const [a, b] = mix;
-  for (const el of $('foodList').querySelectorAll('.gene')) el.classList.toggle('sel', el.dataset.k === foodSel);
-  const r = foodSel && G.hatchFoodCheck(state, a, b, foodSel), why = r && !r.ok && foodWhy(foodSel, r);
-  $('foodInfo').innerHTML = foodSel ? `<b>${G.matName(foodSel)}</b>${foodEffect(foodSel)}${why ? `<span class="why">${why}</span>` : ''}` : '<b>放一點食物</b>選一種看看';
-  $('foodGo').disabled = !(r && r.ok);
+const foodLockMsg = () => toast(mix[0] && mix[1] ? '這組孵出過才能加食物喔' : '先放兩個基因喔');
+// 點選擇區的食物：放進去（效果寫在食物格上）；再點一次＝拿出來
+function foodTry(k) {
+  if (k === mixFood) mixFood = null;
+  else {
+    if (foodLocked()) return foodLockMsg();
+    const r = G.hatchFoodCheck(state, mix[0], mix[1], k); if (!r.ok) return toast(foodWhy(k, r));
+    mixFood = k;
+  }
+  renderLab();
 }
 $('slotF').onclick = () => {
   if (state.incubator) return;
-  if (mixFood) { mixFood = null; renderLab(); return; }   // 跟基因格一樣：點放了東西的格子＝拿出來
-  const [a, b] = mix;
-  if (!(a && b)) { toast('先放兩個基因喔'); return; }
-  if (G.hatchFoodCheck(state, a, b, G.BASIC_FOOD).why === 'unknown') { toast('這組孵出過才能加食物喔'); return; }
-  foodSel = G.HATCH_FOODS.find(k => G.hatchFoodCheck(state, a, b, k).ok) || null;   // 先選好第一個放得進去的
-  renderFoodPick(); $('foodPick').hidden = false;
+  if (mixFood) mixFood = null;   // 跟基因格一樣：點放了東西的格子＝拿出來
+  else if (foodLocked()) return foodLockMsg();
+  bankCat.hatch = 'food'; renderLab();
 };
-$('foodGo').onclick = () => { mixFood = foodSel; $('foodPick').hidden = true; renderLab(); };
-$('foodClose').onclick = () => { $('foodPick').hidden = true; };
-$('foodPick').onclick = e => { if (e.target === $('foodPick')) $('foodPick').hidden = true; };
 let lastHatch = null;   // 剛孵出來的鳥（孵化卡按「放進房間」時用）
 // 12-17 使用者手機：按「孵化」後要等鳥的圖畫好（一兩秒）才跳孵化卡，這段空檔劇情開始 → 教學跟孵化卡疊在一起。孵化中劇情不開始
 let hatching = false;
@@ -1723,7 +1719,7 @@ $('labGo').onclick = async () => {
   if (r.fail) {   // 12-23 使用者：失敗不扣基因，跟研究一樣留在格子裡（原本清空，看起來像用掉了）
     lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回實驗室會再晃一次
     toast('沒反應耶，基因都還在', r.feathers && '獲得羽毛×' + r.feathers + '！');
-  } else { mix = [null, null]; mixFood = null; toast(r.boosted ? '開始孵蛋囉！培養液加速中' : '開始孵蛋囉！'); }
+  } else { mix = [null, null]; mixFood = null; bankCat.hatch = 'gene'; toast(r.boosted ? '開始孵蛋囉！培養液加速中' : '開始孵蛋囉！'); }
   save(); renderLab(); renderHud();
 };
 // 艙房名單：每隻鳥一張卡；「送走」→ 選找新家或鳥鳥樂園（需求 C4）。送去星球要等居住地（需求 C2，做星球時再加）
@@ -3152,12 +3148,7 @@ function plotTap(i) {
 }
 const SEED_BIG = () => SEED_IC.replace('width="26" height="26"', 'width="32" height="32"');   // 種子庫的格子跟材料庫一樣大
 function renderSeedBank() {
-  const box = $('genes'), ids = Object.keys(G.SEEDS).filter(k => k in state.seeds);
-  const sig = 'plant' + ids.map(k => k + state.seeds[k]).join(); if (box.dataset.sig === sig) { genesMore(); return; }
-  box.dataset.sig = sig;
-  box.innerHTML = ids.length ? `<div class="gsec">種子</div><div class="ggrid">${ids.map(k => `<button class="gene${state.seeds[k] ? '' : ' out'}" data-k="${k}">${SEED_BIG()}${G.SEEDS[k].name}<span class="n">×${state.seeds[k]}</span></button>`).join('')}</div>` : '<p class="bank-none">還沒有種子</p>';
-  for (const b of box.querySelectorAll('.gene')) b.onclick = () => plantTry(b.dataset.k);
-  genesMore();
+  renderBank([['seed', Object.keys(G.SEEDS).filter(k => k in state.seeds).map(k => [k, state.seeds[k], state.seeds[k] ? '' : ' out'])]], 'seed', plantTry, '還沒有種子');
 }
 function plantTry(k) {
   const i = G.gardenState(state).plots.findIndex(p => !p);
@@ -3166,18 +3157,8 @@ function plantTry(k) {
   save(); renderPlant(); toast('種好囉！' + fmtLeft(G.SEEDS[k].time) + '後收成');
 }
 function renderMatBank() {
-  const box = $('genes'), secs = new Map(), add = (sec, k) => { if (!secs.has(sec)) secs.set(sec, []); secs.get(sec).push(k); };
-  for (const [id, g] of Object.entries(G.GENES)) { const n = state.genes[id]; if (n === -1 || n > 0) add(G.geneFrom(state, id) || '泰拉星', id); }
-  add('食物', G.BASIC_FOOD);
-  for (const k of G.PLANET_FRUITS) if ((state.goods[k] || 0) > 0) add('果實', k);
-  for (const k of G.PLANET_GOODS) if ((state.goods[k] || 0) > 0) add('特產', k);   // 12-23 照資料分段：海玻璃、冰晶果、月光果……新星球的特產自動列進來
-  const list = [...secs].map(([sec, ks]) => [sec, ks.map(k => [k, matLeft(k)])]);
-  const sig = 'study' + JSON.stringify(list); if (box.dataset.sig === sig) { genesMore(); return; }
-  box.dataset.sig = sig; const top = box.scrollTop;
-  box.innerHTML = list.map(([sec, ks]) => `<div class="gsec">${sec}</div><div class="ggrid">${ks.map(([k, n]) =>
-    `<button class="gene${n === 0 ? ' out' : ''}" data-k="${k}">${G.matKind(k) === 'gene' ? vialSVG(k, 22) : matIcon(k, true)}${G.matName(k)}<span class="n">${n === -1 ? '∞' : '×' + n}</span></button>`).join('')}</div>`).join('');
-  for (const b of box.querySelectorAll('.gene')) b.onclick = () => studyTry(b.dataset.k);
-  box.scrollTop = top; genesMore();
+  const have = k => (state.goods[k] || 0) > 0, cells = ks => ks.map(k => { const n = matLeft(k); return [k, n, n === 0 ? ' out' : '']; }), goods = G.PLANET_GOODS.filter(have);
+  renderBank([['gene', cells(genesHave())], ['food', cells([G.BASIC_FOOD, ...G.PLANET_FRUITS.filter(have)])], ...(goods.length ? [['goods', cells(goods)]] : [])], bankCat.study, studyTry);   // 新星球的果實、特產自動列進來
 }
 // 換目標：名牌（跳窗，照狀態分段）或左右箭頭
 const studyCell = k => { const s = G.studyStatus(state, k);
@@ -4185,7 +4166,7 @@ function dropSum(list) {
 const POP_IDS = () => POPS.map(([id]) => $(id));
 const popOpen = b => !b.hidden && (!b.classList.contains('veil') || b.classList.contains('show'));
 const coveredBy = el => POP_IDS().some(b => popOpen(b) && !b.contains(el));
-const POPS = [['photoView', 'pvClose'], ['pcView', 'pcClose'], ['mailPick', 'mailClose'], ['cargoPick', 'cargoClose'], ['tgtPick', 'tgtClose'], ['roomFood', 'rfClose'], ['foodPick', 'foodClose'], ['sbPick', 'sbPickClose'],
+const POPS = [['photoView', 'pvClose'], ['pcView', 'pcClose'], ['mailPick', 'mailClose'], ['cargoPick', 'cargoClose'], ['tgtPick', 'tgtClose'], ['roomFood', 'rfClose'], ['sbPick', 'sbPickClose'],
     ['seatPick', 'seatCancel'], ['dexVeil', 'dexClose'], ['bookVeil', 'bookClose'], ['rosterVeil', 'rosterClose']];
 function clearPops(el) {
   for (const [id, x] of POPS) {

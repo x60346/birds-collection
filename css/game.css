@@ -529,24 +529,43 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .egg.knock { animation: float 3.6s ease-in-out infinite, knock .55s ease-in-out; }
 .egg-ready .egg.knock { animation: float 3.6s ease-in-out infinite, wobble .6s ease-in-out infinite, knock .55s ease-in-out; }
 @keyframes knock { 20% { rotate: -9deg; } 45% { rotate: 7deg; } 70% { rotate: -4deg; } 100% { rotate: 0deg; } }
-/* 兩個注入口 → 管線 → 培養缸底座；兩格都放了基因，管線流光 */
-.pipes { position: absolute; left: 0; top: 373px; width: 390px; height: 28px; fill: none; stroke: rgba(127,240,220,.3); stroke-width: 3; stroke-linecap: round; }
-.armed .pipes { stroke: var(--glow); stroke-dasharray: 6 8; filter: drop-shadow(0 0 3px var(--glow)); animation: flow .7s linear infinite; }
+/* 12-29 機器（390×420 的一整塊一起縮放）：平常縮小在左邊，孵蛋中（.egg-on）回到中間放大；還沒有分頁時上面多一點空間 → 大一點 */
+.mach { position: absolute; left: 0; top: 0; width: 390px; height: 420px; transform-origin: 0 0; transform: translate(-54px, 93px) scale(.8); pointer-events: none; }
+.lab:has(.lab-mode[hidden]) .mach { transform: translate(-74px, 35px) scale(.92); }
+.lab.egg-on .mach.m-hatch { transform: translate(-97px, 16px) scale(1.5); }
+.lab.egg-on:has(.lab-mode[hidden]) .mach.m-hatch { transform: translate(-127px, -40px) scale(1.65); }
+.mach > .pod, .mach > .rmach { pointer-events: auto; }
+.lab:not(.egg-on) .circ.c2, .rs-cols path:nth-child(n+3) { display: none; }   /* 右半邊的電路、資料流會穿過格子 */
+.lab:not(.egg-on) .result .chip { font-size: 16px; }   /* 機器縮小了，字要跟著補大 */
+.lab:not(.egg-on) .pod .cap .boost em { font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .mach.m-hatch { transition: transform .5s cubic-bezier(.3,.8,.3,1); } }
+/* 注入口 → 機器的管線：平常是格子左邊一小段（.mix::before），孵蛋中是底座下面兩條；兩格都放了基因，管線流光 */
+.pipes { display: none; position: absolute; left: 0; top: 578px; width: 390px; height: 28px; fill: none; stroke: rgba(127,240,220,.3); stroke-width: 3; stroke-linecap: round; }
+.egg-on .pipes { display: block; }
 @keyframes flow { to { stroke-dashoffset: 14; } }
-.mix { position: absolute; left: 0; right: 0; top: 400px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mix { --dot: rgba(127,240,220,.45); --run: paused; position: absolute; right: 14px; top: 176px; width: 162px; height: 216px; display: grid; grid-template-columns: 66px 1fr 66px; align-content: center; align-items: center; justify-items: center; row-gap: 12px; }
+.lab:not(.egg-on):has(.lab-mode[hidden]) .mix { top: 131px; height: 248px; }
+.lab.egg-on .mix { right: 114px; top: 607px; height: auto; }
+/* 格子 → 機器的一排小點：兩格都放了、放了食物才亮起來往機器流 */
+.mix::before, .fslot::before { content: ''; position: absolute; grid-area: 1 / 1 / 2 / 2; left: -36px; width: 32px; height: 4px; background: radial-gradient(circle, var(--dot) 1.7px, transparent 2.1px) 0 0 / 8px 4px; animation: feed .7s linear infinite var(--run); }
+.armed .mix { --dot: var(--glow); --run: running; }
+.egg-on .mix::before, .egg-on .fslot::before { display: none; }
+@keyframes feed { to { background-position: -8px 0; } }   /* 往左流進機器 */
 .mix .op { font-size: 22px; font-weight: 900; color: rgba(127,240,220,.7); }
 .gslot { width: 66px; height: 66px; border-radius: 20px; border: 0; padding: 0; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 13px; }
 .gslot:empty { box-shadow: inset 0 0 0 2px rgba(127,240,220,.4); background: radial-gradient(circle, rgba(127,240,220,.22) 0 5px, transparent 6px), rgba(255,255,255,.04); }
 .gslot:not(:empty) { background: rgba(127,240,220,.12); box-shadow: inset 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.45); }
-/* 12-17 孵蛋加料：右邊的食物格（圓的、比基因格小）；.lock＝這組還沒孵過；.on＝放了食物 */
-.fslot { position: absolute; left: calc(50% + 106px); top: 408px; width: 50px; height: 50px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 2px rgba(255,229,154,.45); }
+/* 孵蛋加料：食物一條（.lock＝這組還沒孵過；.on＝放了食物） */
+.fslot { --dot: transparent; position: relative; grid-column: 1 / -1; width: 100%; height: 52px; border: 0; padding: 0 10px 0 8px; border-radius: 18px; display: flex; align-items: center; gap: 8px; text-align: left; color: rgba(255,240,196,.9);
+  background: rgba(255,229,154,.06); box-shadow: inset 0 0 0 2px rgba(255,229,154,.4); }
 .fslot[hidden] { display: none; }
-.fslot::before { content: '+'; position: absolute; left: -16px; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 900; color: rgba(255,229,154,.6); }
-.fslot::after { content: '食物'; position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; line-height: 12px; color: rgba(255,229,154,.8); white-space: nowrap; }
-.fslot .ph { opacity: .3; filter: grayscale(1) brightness(1.8); }   /* 空的：灰白的果實剪影 */
-.fslot.lock { opacity: .4; }
-.fslot.on { background: rgba(255,229,154,.14); box-shadow: inset 0 0 0 2px var(--butter), 0 0 14px rgba(255,229,154,.45); }
+.fslot .ic { flex: none; width: 34px; display: grid; place-items: center; }
+.fslot b { display: block; font-size: 13px; line-height: 17px; font-weight: 800; }
+.fslot small { display: block; font-size: 11px; line-height: 14px; font-weight: 700; color: rgba(255,240,196,.75); white-space: nowrap; }
+.fslot .ph { opacity: .35; filter: grayscale(1) brightness(1.8); }   /* 空的：灰白的果實剪影 */
+.fslot.lock { background: none; box-shadow: inset 0 0 0 1.5px rgba(255,229,154,.22); color: rgba(255,240,196,.6); }
+.fslot.on { --dot: var(--butter); --run: running; background: rgba(255,229,154,.14); box-shadow: inset 0 0 0 2px var(--butter), 0 0 14px rgba(255,229,154,.45); color: #fff; }
+.fslot:active { transform: translateY(2px); }
 .fslot.reveal { animation: fslotIn .9s ease-out; }   /* 改造好、第一次出現 */
 @keyframes fslotIn { 0% { opacity: 0; scale: 0; } 55% { opacity: 1; scale: 1.25; box-shadow: inset 0 0 0 2px var(--butter), 0 0 26px rgba(255,229,154,.9); } 100% { scale: 1; } }
 /* 12-17 改造培育機的劇情：主角叮叮噹噹（聲音字）＋格子那排跟著抖 */
@@ -560,22 +579,23 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .result.fail { color: var(--pink); box-shadow: inset 0 0 0 1.5px var(--pink); text-shadow: none; }
 .has-egg .result { display: none; }
 .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; } .chip .vial { display: block; } .chip .spark { color: var(--butter); font-size: 18px; line-height: 22px; }
-.lab-go { position: absolute; left: 50%; top: 482px; transform: translateX(-50%); min-width: 170px; height: 46px;
+.lab-go { position: absolute; left: 26px; right: 26px; bottom: 26px; z-index: 1; height: 48px;
   background: linear-gradient(rgba(127,240,220,.35), rgba(95,193,173,.5)); box-shadow: inset 0 0 0 2px var(--glow), 0 0 18px rgba(127,240,220,.5); text-shadow: 0 0 8px rgba(127,240,220,.9); }
-.lab-go:active { transform: translateX(-50%) translateY(2px); }
 .lab-go[disabled] { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); color: rgba(255,255,255,.4); text-shadow: none; }
 .lab-go.ready { background: linear-gradient(#fff1bd, var(--butter-d)); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 0 18px 4px rgba(255,229,154,.9); }
 /* 冷凍基因庫：暗色玻璃抽屜、上緣結霜、冷光 */
-.bank { position: absolute; left: 14px; right: 14px; top: 554px; bottom: 76px; border-radius: 22px; padding: 28px 12px 12px;
+.bank { position: absolute; left: 14px; right: 14px; top: 412px; bottom: 14px; border-radius: 22px; padding: 14px 12px 72px; display: flex; flex-direction: column; gap: 8px;
   background: linear-gradient(rgba(190,225,255,.16), rgba(120,150,230,.08) 30%, rgba(40,38,90,.6)); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.45), inset 0 14px 18px -10px rgba(255,255,255,.55), 0 0 24px rgba(150,200,255,.15); }
-.lab:has(.lab-mode[hidden]) .bank { bottom: 14px; }   /* 沒有「培育／研究」那一排時（種植、研究還沒開）：往下補滿 */
-.bank::before { content: ''; position: absolute; left: 18px; right: 18px; top: 3px; height: 8px; pointer-events: none;
-  background: radial-gradient(circle at 50% 0, #fff 0 2px, transparent 3px) 0 0 / 13px 8px; opacity: .7; }   /* 霜 */
-.bank-t { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 5px 14px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #fff; white-space: nowrap;
-  display: flex; align-items: center; gap: 8px; background: #34336a; box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.6); }
-.bank-t i { width: 6px; height: 6px; border-radius: 50%; background: #bfe4ff; box-shadow: 0 0 6px #bfe4ff; animation: blink 2s infinite; }
-/* 12-16 依來源分段、一排 5 格、上下滑；格子高 70，第二排只露出一部分（看得出還能往下），下面還有時底部淡出 */
-.genes { height: 100%; overflow-y: auto; scrollbar-width: none; }
+.lab.plant-on .bank { top: 472px; padding-bottom: 12px; }   /* 種植沒有大按鈕 */
+.lab.egg-on .bank { display: none; }   /* 孵蛋中不用選材料，位置讓給機器 */
+/* 選擇區的分類（12-29 使用者：一顆星球最多三個基因，照星球分沒意義 → 照種類分） */
+.bank-top { flex: none; display: flex; justify-content: space-between; }
+.lab.res .cabinBtn, .lab.plant-on .cabinBtn { display: none; }   /* 艙房名額：要孵蛋才需要看 */
+.bank-cat { display: flex; gap: 6px; }
+.bank-cat button { min-width: 64px; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: rgba(255,255,255,.09); color: rgba(228,251,246,.8); font-size: 13px; font-weight: 800; }
+.bank-cat .on { background: var(--glow); color: var(--navy); }
+/* 一排 5 格、上下滑；下面還有時底部淡出。格子左上角的小星球＝從哪裡來（研究的提示會寫星球名字） */
+.genes { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .genes::-webkit-scrollbar { display: none; }
 .genes.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .gsec { display: flex; align-items: center; gap: 6px; margin: 0 4px 4px; font-size: 11px; line-height: 14px; font-weight: 800; letter-spacing: 1px; color: var(--glow); }
@@ -586,13 +606,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .gene:active { transform: translateY(2px); }
 .gene .vial { display: block; filter: drop-shadow(0 0 5px rgba(190,230,255,.55)); }
 .gene .n { position: absolute; right: 6px; top: 3px; font-size: 10px; color: #bfe4ff; }
+.gene .from { position: absolute; left: 5px; top: 5px; line-height: 0; }
+.gene-ph { height: 67px; border-radius: 14px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.13); }   /* 還沒有東西的位置 */
 .lab.shake .pod { animation: shake .45s; }
 @keyframes shake { 20%, 60% { transform: translateX(calc(-50% - 8px)); } 40%, 80% { transform: translateX(calc(-50% + 8px)); } }
 .veil { position: absolute; inset: 0; background: rgba(47,46,87,.55); display: none; place-items: center; z-index: 8; }
 .card .stage canvas { position: relative; width: 150px; z-index: 1; animation: breathe 2.8s ease-in-out infinite; transform-origin: 30% 97%; }
 
 /* 艙房名單 */
-.cabinBtn { position: absolute; right: 14px; top: 122px; height: 36px; padding: 0 12px 0 8px; border: 0; border-radius: 18px; display: flex; align-items: center; gap: 4px;
+.cabinBtn { flex: none; height: 34px; padding: 0 12px 0 8px; border: 0; border-radius: 18px; display: flex; align-items: center; gap: 4px;
   background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 15px; color: var(--navy); }
 .cabinBtn.full { box-shadow: inset 0 0 0 2px var(--pink-d), 0 3px 0 var(--pink-dd); color: var(--pink-dd); }
 .cabinBtn:active { transform: translateY(2px); }
@@ -1138,7 +1160,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
    資料修復機：底座的鏡頭往上投影出光柱，損毀的設計圖（家具黑影）浮在光裡、一直閃雜訊；研究中從下往上一點一點修好（上色）。
    上：目標名牌（點了換目標）；底座螢幕：答案的材料（黑影：試管形＝基因、圓形＝食物）／研究倒數；
    中：四個注入格（管線接到底座）；下：材料庫（基因＋食物，點了放進格子，跟培育一樣） */
-.lab-mode { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 46px; }   /* 12-28 搬到底下 */
+.lab-mode { position: absolute; left: 14px; right: 14px; top: 116px; height: 38px; }   /* 12-29 使用者：分頁放上面，跟其他頁一樣 */
 .lab-mode[hidden] { display: none; }   /* .sb-dir 的 display:flex 會蓋掉 hidden（12-17 手機上開場就看得到「研究」） */
 .lab-mode.reveal { animation: fslotIn .9s ease-out; }   /* AI 裝好修復機，第一次出現 */
 .lab.res .m-hatch { display: none; }
@@ -1147,7 +1169,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 名牌：目標名字＋提示，右邊 ⇄＝換目標 */
 .rm-plate { position: absolute; left: 50%; top: 0; z-index: 2; transform: translateX(-50%); min-width: 150px; max-width: 220px; padding: 6px 30px 6px 14px; border: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: rgba(30,29,67,.75); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.6), 0 0 12px rgba(127,240,220,.25); color: #fff; font: 900 15px/1.3 inherit; text-shadow: 0 0 6px rgba(127,240,220,.6); white-space: nowrap; cursor: pointer; }
-.rm-hint { position: absolute; left: 50%; top: 375px; transform: translateX(-50%); padding: 3px 10px; border-radius: 8px; background: #1c1b44; box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); color: rgba(228,251,246,.8); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; }   /* 底座下面、壓在管線上的小提示 */
+.rm-hint { padding: 5px 10px; border-radius: 8px; background: #1c1b44; box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); color: rgba(228,251,246,.85); font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }   /* 只在標點換行，不切開星球名字 */
+.rm-hint[hidden] { display: none; }
 .rm-plate::after { content: '⇄'; position: absolute; right: 9px; top: 50%; translate: 0 -50%; font-size: 14px; color: var(--glow); }
 /* 研究模式自己的背景（12-17 使用者：電路板和兩個光圈是培育的特效，研究換別的）：
    底座下的全息網格地板（一道掃描光往前掃）、兩側往上流的資料流、四散的資料碎片被吸進光柱、光柱裡的對焦框 */
@@ -1168,9 +1191,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rm-ret i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 .rm-ret i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 @keyframes rmRet { 50% { transform: scale(1.05); opacity: .6; } }
-.rm-arrow { position: absolute; top: 118px; z-index: 2; width: 30px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.45); color: var(--glow); font: 900 18px/1 inherit; cursor: pointer; }
-.rm-arrow.l { left: -4px; }
-.rm-arrow.r { right: -4px; }
+.rm-arrow { position: absolute; top: 108px; z-index: 2; width: 38px; height: 56px; padding: 0; border: 0; border-radius: 10px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.45); color: var(--glow); font: 900 22px/1 inherit; cursor: pointer; }
+.rm-arrow.l { left: -14px; }
+.rm-arrow.r { right: -14px; }
 /* 光柱：下窄上寬，從鏡頭往上 */
 .rm-beam { position: absolute; left: 0; top: 46px; width: 220px; height: 166px; animation: rmBeam 3.2s ease-in-out infinite; }
 .rm-motes { position: absolute; left: 0; right: 0; top: 46px; height: 166px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 76% 100%, 24% 100%); }   /* 光柱裡往上飄的光點（跟培養缸同一種） */
@@ -1193,17 +1216,17 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   background: radial-gradient(closest-side, #e9fffa, var(--glow) 45%, rgba(127,240,220,.35) 80%, transparent); box-shadow: 0 0 18px 4px rgba(127,240,220,.5), inset 0 0 0 2px rgba(255,255,255,.5); }
 .rm-body { position: absolute; left: 0; right: 0; top: 12px; bottom: 0; border-radius: 18px 18px 22px 22px; padding: 16px 10px 0; display: flex; justify-content: center;
   background: linear-gradient(#4a4885, #2f2e62); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.45), inset 0 10px 12px -8px rgba(255,255,255,.35), 0 4px 0 #1b1a3c; }
-.rm-screen { height: 38px; min-width: 120px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 4px;
-  background: #1c1b44; box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); color: var(--glow); font: 900 12px/1 ui-monospace, monospace; white-space: nowrap; }
+.rm-screen { height: 40px; min-width: 130px; padding: 0 6px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: #1c1b44; box-shadow: inset 0 0 0 1px rgba(127,240,220,.4); color: var(--glow); font: 900 13px/1 ui-monospace, monospace; white-space: nowrap; }
 .rm-screen .meter { flex: none; width: 90px; }
-.rm-mat { display: inline-flex; align-items: center; gap: 1px; height: 30px; padding: 0 6px 0 3px; border-radius: 8px; color: #e4fbf6; }
+.rm-mat { display: inline-flex; align-items: center; gap: 1px; height: 30px; padding: 0 3px 0 2px; border-radius: 8px; color: #e4fbf6; }
 .rm-mat.lit { animation: rmLit .9s ease-out 2; }
 @keyframes rmLit { 30% { background: rgba(255,229,154,.35); box-shadow: 0 0 0 2px var(--butter), 0 0 12px var(--butter); } }
 .rm-mat svg { display: block; }
 .res .rm-holo.fail { animation: float 3.6s ease-in-out infinite, shiver .18s linear 3; }
-/* 四個注入格（跟培育的格子同一種）＋管線接到底座 */
-.rmix { gap: 8px; }
-.rmix .gslot { width: 62px; height: 66px; }
+/* 四個注入格（跟培育的格子同一種）：兩排兩個，下面是提示 */
+.rside { position: absolute; right: 14px; top: 176px; width: 162px; height: 216px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.rmix { display: grid; grid-template-columns: 66px 66px; gap: 8px; }
 .rmix .chip svg, .crew-info .chip svg { max-height: 30px; width: auto; }
 .sil { filter: brightness(0) invert(1); opacity: .3; }   /* 暗底上的黑影＝淡白剪影（目標清單） */
 .st-unk { font: 900 26px/1 ui-monospace, monospace; color: #fff; opacity: .35; }
@@ -1214,9 +1237,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-17 種植：生長艙（一格時大大的在中間；之後格子變多就兩欄排） */
 .lab.plant-on .m-hatch { display: none; }
 .lab:not(.plant-on) .m-plant { display: none; }
-.garden { position: absolute; left: 88px; right: 88px; top: 112px; height: 410px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; }
+.garden { position: absolute; left: 88px; right: 88px; top: 112px; height: 344px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; }
 .plot { --gh: 216px; --lamp: #f7a8d8; width: 186px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }   /* 長得跟培育機同一套（蓋子、玻璃、底座），燈換成粉紅的生長燈 */
-.plot:not(:only-child) { --gh: 150px; width: calc(50% - 5px); }
+.plot:not(:only-child) { --gh: 118px; width: calc(50% - 5px); }
 .pl-light { position: absolute; inset: 0; background: linear-gradient(rgba(247,168,216,.32), rgba(247,168,216,0) 62%); animation: blink 3.2s infinite; }
 .plot:not(.grow) .pl-light { animation: none; }
 .pl-soil { position: absolute; left: 4px; right: 4px; bottom: 12px; height: 24px; border-radius: 6px; background: radial-gradient(circle, #6b4a3f 1.4px, transparent 2px) 3px 5px / 16px 11px, linear-gradient(#a8744e, #7d5238); box-shadow: inset 0 3px 0 rgba(255,255,255,.2); }
@@ -1247,7 +1270,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-24 第二輪 bug 8：主線要研究的那張（觀測紀錄、航線殘片）右上角一顆金星，名字可以兩行 */
 .scell.main::after { content: '★'; position: absolute; top: 4px; right: 6px; font-size: 12px; line-height: 1; color: var(--gold); }
 .scell.main small { line-height: 1.25; }
-.genes .gene.out { opacity: .4; }   /* 材料庫：放進格子後沒有了 */
+.genes .ggrid { margin-bottom: 0; }
+.genes .gene { height: 67px; }
+.genes .gene.out { opacity: .4; }
+.genes .gene.sel { background: linear-gradient(rgba(255,229,154,.26), rgba(255,229,154,.1)); box-shadow: inset 0 0 0 2px var(--butter); }   /* 放進機器的食物（跟食物格同色） */   /* 材料庫：放進格子後沒有了 */
 .items .ggrid { grid-template-columns: repeat(4, 1fr); }   /* 控制台「貨艙」（12-17 從手冊搬過來）：照類別分段，跟基因庫同一種格子 */
 .items .gene { height: 62px; }
 .items .gene.out { opacity: .4; }
@@ -1255,9 +1281,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .items .gene .ic svg { max-height: 34px; }
 .items .gene.sel { background: linear-gradient(rgba(127,240,220,.28), rgba(127,240,220,.1)); box-shadow: inset 0 0 0 2px var(--glow), 0 0 12px rgba(127,240,220,.45); }
 .items .gene.out.sel { opacity: .75; }   /* 用不了的也看得出選了哪個 */
-.fd-info { min-height: 62px; padding: 10px 12px; border-radius: 10px; background: rgba(127,240,220,.08); box-shadow: inset 0 0 0 1px rgba(127,240,220,.3); font-size: 13px; font-weight: 700; line-height: 20px; }
-.fd-info b { display: block; margin-bottom: 2px; font-size: 14px; color: #fff; }
-.fd-info .why { display: block; margin-top: 4px; color: var(--pink); }
+
 .fd-tag { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 8px; font-size: 11px; line-height: 18px; color: var(--navy); background: var(--glow); }   /* 食物標籤（12-17：穀物、甜的…） */
 .rf-now { display: flex; align-items: center; gap: 6px; margin: 0 4px 10px; font-size: 13px; font-weight: 700; color: #dfe9ff; }   /* 房間的食物：現在盤子上的 */
 .rf-now .ic { display: flex; }
