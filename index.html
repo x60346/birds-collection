@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261229e">
+<link rel="stylesheet" href="css/game.css?v=20261229f">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -30,11 +30,11 @@
   <div class="scroller" id="scroller"><div class="world">
   <div class="wall"></div><div class="ceil"></div><div class="floor"></div><div class="seam"></div><div class="dim"></div>
   <svg class="traces" id="traces" viewBox="0 0 700 844">
-    <path d="M0 560 H120 q10 0 10 -10 V520 q0 -10 10 -10 H300 q10 0 10 10 V540 q0 10 10 10 H520 q10 0 10 -10 V480 q0 -10 10 -10 H700"/>
+    <path d="M0 500 H120 q10 0 10 -10 V460 q0 -10 10 -10 H300 q10 0 10 10 V480 q0 10 10 10 H520 q10 0 10 -10 V430 q0 -10 10 -10 H700"/>
     <path d="M700 390 H610 q-10 0 -10 -10 V262 q0 -10 -10 -10 H548"/>
     <path d="M0 300 H62 q10 0 10 10 V420 q0 10 10 10 H168"/>
     <path d="M0 208 H120 q10 0 10 -10 V140 q0 -10 10 -10 H330"/>
-    <path d="M90 600 V636 q0 10 10 10 H600 q10 0 10 -10 V600"/>
+    <path d="M90 540 V586 q0 10 10 10 H600 q10 0 10 -10 V540"/>
     <path d="M0 812 H280 q10 0 10 -10 V790 q0 -10 10 -10 H700"/>
     <circle cx="548" cy="252" r="4"/><circle cx="168" cy="430" r="4"/><circle cx="330" cy="130" r="4"/>
   </svg>
@@ -61,8 +61,7 @@
   <svg class="circuit" id="circuit"><path class="trace" d="M302 238 C 302 272, 334 276, 334 312"/><path class="run" d="M302 238 C 302 272, 334 276, 334 312"/><path class="node" d="M334 306 l2.4 4.4 4.4 2.4 -4.4 2.4 -2.4 4.4 -2.4 -4.4 -4.4 -2.4 4.4 -2.4z"/><circle class="node" cx="302" cy="240" r="3.5"/></svg>
   
   <!-- 家具、鳥、羽毛由程式放 -->
-  <div id="furniture"></div>
-  <div id="birds"></div>
+  <div id="play"><div id="furniture"></div><div id="birds"></div></div>
   <div id="drops"></div>
   <div class="arr-tools" id="arrTools">
     <button id="arrFlip" aria-label="左右翻轉"><svg viewBox="0 0 24 24" fill="none" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 3 17h6z"/><path d="M15 7l6 10h-6z" fill="#4a4a7a"/></svg></button>
@@ -755,6 +754,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261229e"></script>
+<script type="module" src="js/main.js?v=20261229f"></script>
 </body>
 </html>

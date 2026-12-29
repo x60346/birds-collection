@@ -155,8 +155,8 @@ export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 400 * (1 + Math.rou
 export const spareFurniture = (s, id) => (s.owned[id] || 0) - s.room.furniture.filter(f => f.id === id).length - slotsOut(s, id);   // 12-28 擺在星球上的也算擺出來了
 // 房間自由擺放（12-11 使用者選，規則在 房間擺放.md）：家具記 x,y（房間座標：畫面中間那塊 390 寬的左上角是 0,0；
 // 整個房間 x 從 -155 到 545），flip＝左右翻轉。能不能放（重疊、蓋到舷窗）要看圖，由畫面那邊檢查；這裡只管數量上限。
-// 12-19 使用者「照十件做」：牆上加地上共 10 件（地上的空間本來就只放得下 2～4 件，剩下的額度給牆上；牆上不設限會塞到 20 個鞦韆）
-export const ROOM_CAP = 10;
+// 牆上加地上共 15 件（12-29 使用者：地板加深、地上家具只算底盤，隨手擺就放得下 15 件；原本 10 件。不設限牆上會塞到 20 個鞦韆）
+export const ROOM_CAP = 15;
 export const placedCount = (s, place) => s.room.furniture.filter(f => FURNITURE[f.id] && (!place || FURNITURE[f.id].place === place)).length;   // 沒給 place＝全部
 // 沒給位置時放的地方（也是舊存檔格子的位置）；畫面讀檔後會把重疊的挪開
 const SUGGEST = { w1: [292, 330], w2: [100, 548], w3: [248, 470], w4: [-78, 300], w5: [468, 300], f1: [200, 740], f2: [66, 715], f3: [330, 715], f4: [-78, 730], f5: [468, 730] };

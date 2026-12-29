@@ -24,7 +24,7 @@
 
   /* ================= 船艙 ================= */
   /* 牆：光滑珍珠面＋很淡的點陣＋兩條細光帶（12-11：使用者要高科技、不要工業風，拿掉一塊塊板子、鉚釘、通風口；顏色不變） */
-  .wall { position: absolute; inset: 0 0 250px 0;
+  .wall { position: absolute; inset: 0 0 calc(var(--floor-h) + 4px) 0;
     background:
       linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 42%, transparent 54%),
       radial-gradient(circle, rgba(169,154,224,.28) 1.1px, transparent 1.6px) 0 0 / 22px 22px,
@@ -39,12 +39,12 @@
   .wall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
     background: linear-gradient(#e9e3fc, #d9cff6); border-top: 2px solid #fff; box-shadow: inset 0 -3px 0 rgba(127,240,220,.45); }
   /* 牆和地板交界的發光線 */
-  .seam { position: absolute; left: 0; right: 0; bottom: 246px; height: 3px; background: var(--glow);
+  .seam { position: absolute; left: 0; right: 0; bottom: var(--floor-h); height: 3px; background: var(--glow);
     box-shadow: 0 0 6px 1px var(--glow), 0 0 18px 4px rgba(127,240,220,.45); }
   /* 地板：光滑亮面＋倒影光＋很淡的長光線（不分塊） */
-  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 246px;
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor-h);
     background:
-      linear-gradient(transparent 58px, rgba(255,255,255,.55) 58px 60px, transparent 60px 130px, rgba(255,255,255,.4) 130px 132px, transparent 132px),
+      linear-gradient(transparent 72px, rgba(255,255,255,.55) 72px 74px, transparent 74px 160px, rgba(255,255,255,.4) 160px 162px, transparent 162px),
       linear-gradient(#d9f3ec, #c7ebe2); }
   .floor::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 0%, rgba(255,255,255,.75), transparent 60%); }
   .floor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.35) 32%, transparent 44%, transparent 62%, rgba(255,255,255,.25) 70%, transparent 78%); }
@@ -253,7 +253,7 @@ html, body { height: 100%; overflow: hidden; }
 body { display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .phone { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--lav-l); transform-origin: 50% 50%; flex: none; }
 .bird { position: absolute; transform-origin: var(--foot, 50% 97%); animation: breathe 2.8s ease-in-out infinite; pointer-events: none; }
-#birds { isolation: isolate; }   /* 鳥前後的順序（main.js standAt 的 z-index）只在鳥這一層裡比（戶外那層有 transform，本來就是） */
+#play { isolation: isolate; }   /* 家具和鳥的前後（main.js depthOf 的 z-index）在同一層裡比：後排的鳥會被前排家具遮住（戶外的鳥那層有 transform，自己一層） */
 #birds .bird, .out-birds .bird { pointer-events: auto; cursor: pointer; -webkit-touch-callout: none; user-select: none; }   /* 12-16 鳥可以點、長按帶著走（12-28 戶外也是） */
 .bwrap.carried, .bwrap.aloft { z-index: 2000; }   /* 手上的、正在飛的在最前面 */
 .bwrap.carried .bird { animation: none; filter: drop-shadow(0 6px 4px rgba(36, 35, 74, .25)); }
@@ -398,7 +398,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
    world 寬 700：中間 390 是原本的畫面（.inner，座標照設計稿），左右各多 155 */
 .scroller { position: absolute; inset: 0; transform-origin: 50% 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .scroller::-webkit-scrollbar { display: none; }
-.world { position: relative; width: 700px; height: 844px; }
+.world { position: relative; width: 700px; height: 844px; overflow-x: clip; --floor-h: 304px; }   /* 地板的高（12-29 使用者：加深，家具能擺前後兩排）；main.js 的 WALL、FLOOR 跟著它 */
 .inner { position: absolute; left: 155px; top: 0; width: 390px; height: 844px; }
 /* 還能往哪邊滑：邊緣的小箭頭 */
 .edge { position: absolute; top: 398px; width: 36px; height: 48px; padding: 0; border: 0; background: none; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; cursor: pointer; }   /* 兩邊還能滑的箭頭；點了往那邊滑 */
@@ -1286,10 +1286,10 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* ================= 擺設（自由擺放，房間擺放.md）================= */
 /* 房間縮小成整個看完：700×844 → 390 寬，放在上方標題下面；下面是家具盒 */
 /* 擺設：整間縮小到一個畫面寬；只顯示能擺的範圍（房間 y 96～770，上面天花板、下面地板前緣都不能放），省下來的高度給家具盒 */
-.arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(674px * 390 / 700); touch-action: none; }
-.arranging .world { transform: scale(calc(390 / 700)) translateY(-96px); transform-origin: 0 0; }
+.arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(690px * 390 / 700); touch-action: none; }
+.arranging .world { transform: scale(calc(390 / 700)) translateY(-104px); transform-origin: 0 0; }   /* 看得到房間 y 104～794 */
 .arranging .side, .arranging > .tagplate, .arranging .zoom-back, .arranging .brk, .arranging .edge, .arranging .top { display: none; }
-.arranging #birds { opacity: .45; pointer-events: none; }
+.arranging #birds .bwrap { opacity: .45; }
 .arranging #birds .bird { pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
 .arranging #drops { opacity: 0; pointer-events: none; }
 .arranging #furniture > * { cursor: grab; touch-action: none; }
@@ -1300,7 +1300,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .arr-head .cap { font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 99px; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--lav-d); }
 .arr-head .cap.full { color: var(--pink-dd); }
 .arr-done { border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 800; font-size: 15px; color: #fff; background: var(--navy); box-shadow: 0 3px 0 #23224a; }
-.arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: calc(64px + 674px * 390 / 700); padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
+.arranging .tray { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: calc(64px + 690px * 390 / 700); padding: 14px 12px 18px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 0 var(--lav), 0 -10px 20px rgba(59,58,107,.12); z-index: 6; overflow-y: auto; }
 .tray h3 { margin: 2px 4px 10px; font-size: 15px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
 .tray h3 small { font-size: 12px; font-weight: 600; color: var(--sub); }
 .tray.drop { background: #fff4f7; box-shadow: 0 -4px 0 var(--pink-d), inset 0 0 0 3px var(--pink-d); }
@@ -1325,6 +1325,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .arr-box.bad { border-color: #ff4d6d; background: rgba(255,77,109,.12); }
 #furniture .lift { opacity: .92; }
 #furniture .bad { filter: sepia(1) saturate(6) hue-rotate(-40deg) brightness(.95) opacity(.85); }
+.arr-base { position: absolute; border: 3px dashed rgba(59,58,107,.4); border-radius: 8px; pointer-events: none; z-index: 3; }
 .arr-sel { position: absolute; border: 4px dashed var(--lav-d); border-radius: 12px; pointer-events: none; z-index: 4; }
 .arr-tools { position: absolute; display: none; flex-direction: column; gap: 16px; z-index: 5; }
 .arr-tools.show { display: flex; }
@@ -1367,7 +1368,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .lights-off .dim { opacity: .62; }
   .lights-off .traces path, .lights-off .traces circle { stroke: rgba(127,240,220,.22); }
   .lights-off .traces .flow { opacity: 1; stroke-width: 3.5; }
-  .lights-off #furniture > .thing, .lights-off #birds, .lights-off #furniture > .rack { filter: brightness(.62) saturate(.85); }   /* 浮光棲架本身會發光，不調暗 */
+  .lights-off #furniture > .thing, .lights-off #birds > .bwrap, .lights-off #furniture > .rack { filter: brightness(.62) saturate(.85); }   /* 浮光棲架本身會發光，不調暗 */
   .lights-off .port, .lights-off .monitor { box-shadow: var(--wall-shade), 0 0 18px rgba(127,240,220,.35); }
   .ceil, .ceil::after, .wall::before { transition: opacity .8s; }
   .lights-off .ceil::after, .lights-off .wall::before { opacity: .15; }

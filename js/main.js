@@ -1,9 +1,9 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261229e';
-import { makeStory } from './story.js?v=20261229e';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229e';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229e';
-import { makeCast, HX, HY } from './cast.js?v=20261229e';
+import * as G from './core.js?v=20261229f';
+import { makeStory } from './story.js?v=20261229f';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229f';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229f';
+import { makeCast, HX, HY } from './cast.js?v=20261229f';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -41,9 +41,11 @@ let offset = DEV ? Number(localStorage.getItem(OFFSET_KEY) || 0) : 0;
 const now = () => Date.now() + offset;
 
 // ---------- 房間自由擺放的範圍（房間座標：中間 390 寬那塊左上角＝0,0；整個房間 x 從 -155 到 545）----------
-// 規則在 房間擺放.md：牆上家具整個在牆面（含牆和地板中間的接縫）；地上家具底部落在地板；不能蓋到舷窗、螢幕、試管架
-const ROOM = { l: -155, r: 545 }, WALL = { top: 110, bottom: 600 }, FLOOR = { top: 625, bottom: 740 }, GRID = 10;
-const BANS = [[20, 150, 175, 305], [235, 155, 370, 235]];   // 舷窗、溫度螢幕   // 舷窗、溫度螢幕、基因試管架
+// 規則在 doc/系統/房間與家具.md：牆上家具整個在牆面，不能重疊、不能蓋到舷窗和螢幕；
+// 地上家具只算底盤（12-29 使用者）：底盤整個在地板上、底盤不互相重疊就能放，上半身可以遮到後面
+const ROOM = { l: -155, r: 545 }, WALL = { top: 110, bottom: 540 }, FLOOR = { top: 540, bottom: 770 }, GRID = 10;   // 540＝牆和地板的接縫（css --floor-h）；770 以下是按鈕
+const BANS = [[20, 150, 175, 305], [235, 155, 370, 235]];   // 牆上家具不能蓋到的：舷窗、溫度螢幕
+const BASE_DEPTH = .3;   // 底盤的深＝寬的幾倍（家具圖都是從同一個斜上方看，量過盤子和台子的橢圓）
 const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻鳥的空間，鳥才不會疊到別的家具
 // 家具的樣子：每個位子鳥腳踩的點。
 // 沒有 img（棚架）：相對格子的 dx,dy。有 img：用原圖像素標（ix,iy），size＝畫面寬，anchor＝原圖哪一點對齊格子（預設底部中間）。
@@ -51,28 +53,29 @@ const BIRD_ROOM = { w: 70, h: 52 };   // 碰撞時每個站點上方多算一隻
 //   nest 鑽窩（門洞形狀）、swing 跟鞦韆晃／倒掛（pivot 掛勾、bell 鈴鐺、hang 橫桿下緣）、climb 爬梯子（rungs 由上到下）、
 //   eat 低頭吃（seeds 種子殼飛出來的地方）、bath 泡在水裡（腳點＝水面）。量法寫在 家具規劃.md
 // solid＝圖不透明部分的外框（原圖像素，量好的），碰撞用長方形算（使用者 12-11 指定）
+// base＝地上家具底盤的左右（原圖像素，量貼地的那一圈），碰撞只算這裡（使用者 12-29）
 const ART = {
   perch:   { box: { w: 140, h: 16 }, birds: [{ dx: -34, dy: 1, w: 64, faceR: true, walk: [[-56, 1], [-45, 1], [-34, 1], [-23, 1], [-12, 1]] },   // 各走自己那半邊，不會撞在一起
                                             { dx: 34, dy: 1, w: 64, faceR: false, walk: [[12, 1], [23, 1], [34, 1], [45, 1], [56, 1]] }] },
-  cupcake: { src: 'art/02-cupcake-house.webp', img: { w: 1312, h: 1141 }, size: 230, solid: [199, 61, 1050, 1095],
+  cupcake: { src: 'art/02-cupcake-house.webp', img: { w: 1312, h: 1141 }, size: 230, solid: [199, 61, 1050, 1095], base: [290, 1000],
     birds: [{ ix: 925, iy: 388, w: 72, faceR: false,                                                // 屋頂奶油上；walk＝可以走的路（奶油上緣往下約 28px，量過）
               walk: [[300, 478], [370, 410], [440, 345], [520, 273], [800, 292], [860, 331], [925, 388], [985, 458]], leap: [3, 4] },   // 3↔4 中間是櫻桃：跳過去
             { ix: 485, iy: 1015, w: 64, faceR: false, play: 'nest', // 門洞裡面深色的部分（量過，不含門框線和左邊木頭側面），底下切在前面的墊料，鳥看起來坐在墊料裡
               nest: [[486, 915], [486, 860], [492, 825], [503, 798], [520, 774], [543, 756], [568, 745], [592, 742], [618, 747], [642, 760], [662, 782], [676, 810], [684, 845], [687, 880], [687, 915]] }] },   // 門口站棍 ↔ 窩裡
   swing:   { src: 'art/03-donut-swing.webp', img: { w: 1312, h: 1199 }, size: 130, anchor: [650, 822], solid: [210, 18, 1080, 1098], mount: [660, 45], pivot: [660, 25], bell: [1000, 985],
     birds: [{ ix: 650, iy: 822, w: 62, faceR: false, play: 'swing', hang: 872 }] },
-  teacup:  { src: 'art/04-teacup-bowl.webp', img: { w: 1536, h: 956 }, size: 200, anchor: [758, 893], solid: [270, 42, 1246, 907],
+  teacup:  { src: 'art/04-teacup-bowl.webp', img: { w: 1536, h: 956 }, size: 200, anchor: [758, 893], solid: [270, 42, 1246, 907], base: [300, 1220],
     birds: [{ ix: 350, iy: 512, w: 60, faceR: true, play: 'eat', seeds: [500, 540] },             // 盤緣左邊，面向鬆餅
             { ix: 1165, iy: 510, w: 58, faceR: false, play: 'eat', seeds: [1000, 640] }] },        // 盤緣右邊，面向藍莓
   ladder:  { src: 'art/05-biscuit-ladder.webp', img: { w: 1024, h: 1536 }, size: 140, anchor: [482, 802], solid: [127, 65, 826, 1405],
     birds: [{ ix: 432, iy: 1030, w: 58, faceR: false, play: 'climb', rungs: [[585, 356], [525, 574], [482, 802], [432, 1030]] }] },
   rack:    { box: { w: 120, h: 92 }, html: '<span class="tube" style="--c:#f7a8bb;--h:30px"></span><span class="tube" style="--c:#7ff0dc;--h:40px;animation-delay:-1s"></span><span class="tube" style="--c:#ffe59a;--h:22px"></span>', birds: [] },
-  bath:    { src: 'art/06-jelly-bath.webp', img: { w: 1536, h: 950 }, size: 240, anchor: [760, 895], solid: [219, 67, 1302, 908],
+  bath:    { src: 'art/06-jelly-bath.webp', img: { w: 1536, h: 950 }, size: 240, anchor: [760, 895], solid: [219, 67, 1302, 908], base: [290, 1245],
     birds: [{ ix: 345, iy: 378, w: 62, faceR: true,                                                 // 盆邊；walk＝沿前面的盆緣走（盆緣中線，量過）
               walk: [[345, 378], [380, 430], [460, 507], [580, 540], [700, 554], [820, 555], [940, 543], [1060, 513], [1130, 480]] },
             { ix: 760, iy: 450, w: 58, faceR: false, play: 'bath' }] },                              // 盆裡（腳點＝水面）
   // 12-19 小樣：潮汐星、雪晶星的家具（ai-art/62～76 去光暈、切邊後的像素量；腳點＝上緣往下約 12～20px，雪上的多沉一點）
-  driftwood: { src: 'art/80-driftwood.webp', img: { w: 1069, h: 1227 }, size: 260, solid: [4, 4, 1064, 1222],
+  driftwood: { src: 'art/80-driftwood.webp', img: { w: 1069, h: 1227 }, size: 260, solid: [4, 4, 1064, 1222], base: [175, 820],
     birds: [{ ix: 920, iy: 244, w: 62, faceR: false, walk: [[860, 246], [920, 244], [970, 228]] },                  // 右上粗枝（繩圈右邊）
             { ix: 250, iy: 589, w: 62, faceR: true, walk: [[100, 572], [170, 587], [250, 589], [330, 584]] },     // 左邊粗枝
             { ix: 780, iy: 566, w: 56, faceR: true }] },                                                         // 右邊細枝（只有小鳥）
@@ -82,12 +85,12 @@ const ART = {
   hammock:   { src: 'art/82-hammock.webp', img: { w: 1016, h: 1205 }, size: 170, solid: [4, 4, 1011, 1200],
     birds: [{ ix: 330, iy: 990, w: 58, faceR: true },                                                           // 前面的橫桿
             { ix: 640, iy: 976, w: 58, faceR: false, play: 'sit' }] },                                          // 窩在軟墊裡（腳點＝橫桿上緣，以下不畫）
-  coconut:   { src: 'art/83-coconut.webp', img: { w: 1043, h: 1149 }, size: 230, solid: [4, 4, 1038, 1144],
+  coconut:   { src: 'art/83-coconut.webp', img: { w: 1043, h: 1149 }, size: 230, solid: [4, 4, 1038, 1144], base: [63, 971],
     birds: [{ ix: 700, iy: 188, w: 62, faceR: false },                                                          // 右邊葉子屋頂
             { ix: 410, iy: 902, w: 62, faceR: true, play: 'nest', nest: [[259, 888], [253, 819], [253, 749], [262, 694], [287, 644], [326, 605], [376, 580], [431, 571], [486, 580], [536, 605], [575, 644], [600, 694], [609, 749], [609, 819], [603, 888]] }] },   // 門口棍子 ↔ 大洞口（大鳥）
   seaball:   { src: 'art/84-seaball.webp', img: { w: 582, h: 1213 }, size: 90, solid: [4, 4, 577, 1208],
     birds: [{ ix: 390, iy: 468, w: 54, faceR: false, play: 'eat', seeds: [300, 620] }] },                       // 站在球上面啄紙捲
-  pinestand: { src: 'art/85-pinestand.webp', img: { w: 868, h: 1193 }, size: 240, solid: [4, 4, 863, 1188],
+  pinestand: { src: 'art/85-pinestand.webp', img: { w: 868, h: 1193 }, size: 240, solid: [4, 4, 863, 1188], base: [94, 786],
     birds: [{ ix: 260, iy: 62, w: 62, faceR: true, walk: [[180, 85], [260, 62], [330, 54]] },                    // 頂端平台（積雪上）左半
             { ix: 620, iy: 46, w: 62, faceR: false, walk: [[560, 38], [620, 46], [690, 74]] },                   // 右半
             { ix: 140, iy: 570, w: 58, faceR: false },                                                          // 左邊樹枝
@@ -97,10 +100,10 @@ const ART = {
   chime:     { src: 'art/87-chime.webp', img: { w: 882, h: 1183 }, size: 150, solid: [4, 4, 877, 1178],
     birds: [{ ix: 340, iy: 450, w: 54, faceR: true, walk: [[300, 456], [340, 450], [380, 459]] },                // 橫桿上的雪
             { ix: 580, iy: 533, w: 54, faceR: false, walk: [[540, 535], [580, 533], [620, 492]] }] },
-  cabin:     { src: 'art/88-cabin.webp', img: { w: 1155, h: 1113 }, size: 250, solid: [4, 4, 1150, 1108],
+  cabin:     { src: 'art/88-cabin.webp', img: { w: 1155, h: 1113 }, size: 250, solid: [4, 4, 1150, 1108], base: [58, 1106],
     birds: [{ ix: 500, iy: 137, w: 62, faceR: false, walk: [[400, 172], [460, 150], [530, 136], [590, 134]] },   // 雪屋頂
             { ix: 545, iy: 976, w: 62, faceR: false, play: 'nest', nest: [[293, 966], [287, 865], [287, 763], [295, 710], [320, 662], [358, 624], [406, 599], [459, 591], [512, 599], [560, 624], [598, 662], [623, 710], [631, 763], [631, 865], [625, 966]] }] },  // 門口棍子 ↔ 屋裡（大鳥）
-  pinebox:   { src: 'art/89-pinebox.webp', img: { w: 1104, h: 852 }, size: 200, solid: [4, 4, 1099, 847],
+  pinebox:   { src: 'art/89-pinebox.webp', img: { w: 1104, h: 852 }, size: 200, solid: [4, 4, 1099, 847], base: [40, 1064],
     birds: [{ ix: 330, iy: 468, w: 60, faceR: true, play: 'eat', seeds: [430, 380] },                            // 前面的圓木上，低頭翻松果
             { ix: 790, iy: 468, w: 60, faceR: false, play: 'eat', seeds: [690, 400] }] },
   // 12-19 小樣：月塵星的家具（程式畫的 SVG 暫代，style-mockups 的 moon-art 腳本產生；之後換 GPT 圖要重量座標）
@@ -111,11 +114,11 @@ const ART = {
   puffbasket: { src: 'art/92-puffbasket.svg', img: { w: 560, h: 720 }, size: 160, solid: [70, 8, 490, 704],
     birds: [{ ix: 170, iy: 540, w: 56, faceR: true },                                                             // 前面的金色橫桿
             { ix: 340, iy: 538, w: 56, faceR: false, play: 'sit' }] },                                          // 窩在花裡的軟墊（腳點＝橫桿上緣）
-  cactus:    { src: 'art/93-cactus.svg', img: { w: 460, h: 1000 }, size: 150, solid: [56, 70, 404, 996],
+  cactus:    { src: 'art/93-cactus.svg', img: { w: 460, h: 1000 }, size: 150, solid: [56, 70, 404, 996], base: [115, 345],
     birds: [{ ix: 250, iy: 112, w: 62, faceR: false },                                                            // 頂端（花旁邊）
             { ix: 96, iy: 406, w: 56, faceR: true },                                                              // 左手
             { ix: 364, iy: 280, w: 56, faceR: false }] },                                                         // 右手
-  glassdome: { src: 'art/94-glassdome.svg', img: { w: 600, h: 520 }, size: 160, solid: [28, 220, 572, 516],
+  glassdome: { src: 'art/94-glassdome.svg', img: { w: 600, h: 520 }, size: 160, solid: [28, 220, 572, 516], base: [30, 570],
     birds: [{ ix: 300, iy: 226, w: 58, faceR: false },                                                            // 圓頂上面
             { ix: 300, iy: 452, w: 56, faceR: true, play: 'nest', nest: [[228,452],[228,410],[228,380],[232,358],[242,338],[258,322],[278,312],[300,308],[322,312],[342,322],[358,338],[368,358],[372,380],[372,410],[372,452]] }] },   // 拱門 ↔ 裡面
 };
@@ -488,7 +491,7 @@ $('pvSave').onclick = () => {   // iPhone：分享選單（裡面有「儲存影
 
 // ---------- 家具 ----------
 // 家具 f＝{ id, x, y, flip }。有圖的：原圖像素 → 房間座標（anchor 對齊 x,y；翻轉就左右鏡像）。
-// 回傳 rect＝碰撞長方形（圖的外框＋每個站點上方鳥的空間）
+// 回傳 rect＝整件的長方形（圖的外框＋每個站點上方鳥的空間；牆上家具用它算碰撞）、base＝底盤的長方形（只有地上家具有，用它算碰撞）
 function geo(f) {
   const A = ART[f.id]; if (!A) return null;
   const m = f.flip ? -1 : 1, grow = (r, x, y) => { r.l = Math.min(r.l, x - BIRD_ROOM.w / 2); r.r = Math.max(r.r, x + BIRD_ROOM.w / 2); r.t = Math.min(r.t, y - BIRD_ROOM.h); };
@@ -501,18 +504,18 @@ function geo(f) {
   const X = ix => f.x + (ix - ax) * s * m, Y = iy => f.y + (iy - ay) * s, S = A.solid;
   const body = { l: Math.min(X(S[0]), X(S[2])), r: Math.max(X(S[0]), X(S[2])), t: Y(S[1]), b: Y(S[3]) }, rect = { ...body };
   for (const p of A.birds) grow(rect, X(p.ix), Y(p.iy));
-  return { A, m, s, X, Y, rect, body, left: Math.min(X(0), X(A.img.w)), top: Y(0) };
+  const base = A.base && { l: Math.min(X(A.base[0]), X(A.base[1])), r: Math.max(X(A.base[0]), X(A.base[1])), t: body.b - (A.base[1] - A.base[0]) * s * BASE_DEPTH, b: body.b };
+  return { A, m, s, X, Y, rect, body, base, left: Math.min(X(0), X(A.img.w)), top: Y(0) };
 }
 const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 // 這個位置能不能放（不能就回傳 true）；ignore＝自己（移動時不跟自己比）
 function blocked(f, ignore) {
   const g = geo(f); if (!g) return true;
-  const r = g.rect, place = G.FURNITURE[f.id].place;
-  if (r.l < ROOM.l || r.r > ROOM.r || r.t < WALL.top) return true;
-  if (place === 'wall' && g.body.b > WALL.bottom) return true;
-  if (place === 'floor' && (f.y < FLOOR.top || f.y > FLOOR.bottom)) return true;
-  if (BANS.some(([l, t, rr, b]) => hit(r, { l, t, r: rr, b }))) return true;
-  return state.room.furniture.some(o => o.uid !== ignore && o !== f && ART[o.id] && hit(r, geo(o).rect));
+  const r = g.rect, q = g.base, others = state.room.furniture.filter(o => o.uid !== ignore && o !== f && ART[o.id]).map(geo);
+  if (r.l < ROOM.l || r.r > ROOM.r) return true;   // 左右超出房間會被切掉
+  if (q) return q.t < FLOOR.top || q.b > FLOOR.bottom || others.some(o => o.base && hit(q, o.base));
+  if (r.t < WALL.top || g.body.b > WALL.bottom || BANS.some(([l, t, rr, b]) => hit(r, { l, t, r: rr, b }))) return true;
+  return others.some(o => !o.base && hit(r, o.rect));
 }
 // 讀檔時：重疊或放錯地方的（舊格子換過來的）挪到最近能放的地方
 function settleFurniture() {
@@ -531,9 +534,10 @@ function settleFurniture() {
   }
   if (moved) save();
 }
+const depthOf = f => G.FURNITURE[f.id].place === 'wall' ? 0 : f.y;   // 前後順序：牆上的最後面，地上的越靠前越上面；鳥跟站著的家具同一個數字（同一層裡比，css #play）
 const zOrder = list => [...list].sort((a, b) => (G.FURNITURE[a.id].place === 'floor') - (G.FURNITURE[b.id].place === 'floor') || a.y - b.y);   // 牆上在後，地上越前面（越低）越上面
 function furnitureEl(f) {
-  const g = geo(f), { A } = g, d = document.createElement('div'); d.dataset.uid = f.uid;
+  const g = geo(f), { A } = g, d = document.createElement('div'); d.dataset.uid = f.uid; d.style.zIndex = depthOf(f);
   if (A.html) { d.className = 'rack'; d.innerHTML = A.html; d.style.left = g.rect.l + 'px'; d.style.top = f.y + 'px'; }
   else if (!A.img) { d.className = 'shelf'; d.style.left = g.rect.l + 'px'; d.style.top = f.y + 'px'; }
   else {
@@ -544,6 +548,21 @@ function furnitureEl(f) {
   }
   return d;
 }
+// 點到誰（回傳鳥或家具的元素）：前後兩排會互相遮，圖的四角又是透明的 → 點在前面那件透明的地方，算後面露出來的那一件（或那隻鳥）。都透明就算最前面那件
+const MASK = {};   // 家具 id → 縮小的透明度圖
+function solidAt(el, e) {
+  const f = state.room.furniture.find(x => x.uid === +el.dataset.uid), A = f && ART[f.id], im = el.querySelector('img'); if (!A || !A.base || !im || !im.complete || !im.naturalWidth) return true;
+  const w = 64, h = Math.round(64 * A.img.h / A.img.w);
+  if (!MASK[f.id]) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); MASK[f.id] = x.getImageData(0, 0, w, h).data; }
+  const r = im.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height, px = Math.floor((f.flip ? 1 - u : u) * w), py = Math.floor(v * h);
+  return px >= 0 && py >= 0 && px < w && py < h && MASK[f.id][(py * w + px) * 4 + 3] > 40;
+}
+function pick(e) {
+  const mine = t => t && t.closest('.bird, #furniture > [data-uid]');
+  if (!e.clientX && !e.clientY) return mine(e.target);   // 程式點的，沒有位置
+  const all = [...new Set(document.elementsFromPoint(e.clientX, e.clientY).map(mine).filter(Boolean))];
+  return all.find(el => el.classList.contains('bird') || solidAt(el, e)) || all[0] || mine(e.target);
+}
 function renderFurniture() {
   const box = $('furniture'); box.innerHTML = ''; drawCircuit();
   for (const f of zOrder(state.room.furniture)) if (ART[f.id]) box.append(furnitureEl(f));
@@ -553,7 +572,7 @@ function renderFurniture() {
 const BIRD_W = 62;   // 12-28 每個位子的鳥一樣大（原本 54～72 不一樣，飛過去會忽大忽小）
 function perchOf(f, spot) {
   const g = f && geo(f), p = g && (g.A.birds[spot] || g.A.birds[0]); if (!p) return null;
-  const { A, m } = g, faceR = m < 0 ? !p.faceR : p.faceR, base = { faceR, fuid: f.uid, id: f.id, z: G.FURNITURE[f.id].place === 'wall' ? 0 : f.y };
+  const { A, m } = g, faceR = m < 0 ? !p.faceR : p.faceR, base = { faceR, fuid: f.uid, id: f.id, z: depthOf(f) };
   if (!A.img) return { ...base, x: f.x + p.dx * m, y: f.y + p.dy, walk: p.walk && p.walk.map(([dx, dy]) => [f.x + dx * m, f.y + dy]) };
   const P = q => q && [g.X(q[0]), g.Y(q[1])];
   return { ...base, x: g.X(p.ix), y: g.Y(p.iy), flip: m < 0, play: p.play,
@@ -572,29 +591,30 @@ const planetNow = () => state.docked || G.STATION_HOME;
 // 星球畫面的座標（780×748）：三塊空地、沒有家具時特產堆在哪、鳥在地上能走的範圍 [左, 右, 最後面, 最前面]
 const SLOT_XY = { jungle: [[450, 612], [656, 532], [262, 448]], tide: [[362, 518], [502, 568], [650, 500]], snow: [[362, 500], [502, 566], [650, 520]], dune: [[362, 500], [502, 566], [650, 520]] };   // 最寬的家具 140；左邊那塊要避開 AI 小鳥（x 249～287）
 const PILE_XY = { jungle: [420, 596], tide: [430, 560], snow: [420, 540], dune: [420, 540] };
-const GROUND = { room: [-125, 515, 694, 728], jungle: [345, 585, 610, 690], tide: [285, 590, 560, 684], snow: [250, 590, 450, 684], dune: [250, 590, 450, 684] };
+const GROUND = { room: [-125, 515, 590, 752], jungle: [345, 585, 610, 690], tide: [285, 590, 560, 684], snow: [250, 590, 450, 684], dune: [250, 590, 450, 684] };
 const slotXY = i => i < 0 ? PILE_XY[planetNow()] : SLOT_XY[planetNow()][i];
 const outItem = i => { const it = G.landOf(state, planetNow()).slots[i]; if (!it || !ART[it.id]) return null; const [x, y] = slotXY(i); return { uid: 'out' + i, id: it.id, x: x / OUT_K, y: (y + 12) / OUT_K }; };
 const SC = {
-  room: { key: 'room', box: $('birds'), birds: () => state.visitors, at: v => v.furnitureUid, seen: () => view === 'room', items: () => state.room.furniture, item: uid => state.room.furniture.find(f => f.uid === uid),
+  room: { key: 'room', box: $('birds'), tap: $('play'), birds: () => state.visitors, at: v => v.furnitureUid, seen: () => view === 'room', items: () => state.room.furniture, item: uid => state.room.furniture.find(f => f.uid === uid),
     ground: () => GROUND.room, furn: uid => $('furniture').querySelector(`[data-uid="${uid}"]`), point: e => toRoom(e), near: 44 },
-  out: { key: 'out', box: $('outBirds'), birds: () => G.outdoorVisitors(state), at: v => v.slot, seen: () => view === 'planet' && $('lobby').hidden, items: () => [0, 1, 2].map(outItem).filter(Boolean), item: outItem,
+  out: { key: 'out', box: $('outBirds'), tap: $('outBirds'), birds: () => G.outdoorVisitors(state), at: v => v.slot, seen: () => view === 'planet' && $('lobby').hidden, items: () => [0, 1, 2].map(outItem).filter(Boolean), item: outItem,
     ground: () => GROUND[planetNow()].map(n => n / OUT_K), furn: uid => $('pLayer').querySelector(`[data-uid="${uid}"]`), near: 78,
     point: e => { const r = $('outBirds').getBoundingClientRect(), k = r.width / $('outBirds').offsetWidth; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; } },
 };
 const spotKey = (sc, v) => (sc.item(sc.at(v)) ? sc.at(v) + ':' + v.spot : '');   // 站在哪個位子；在地上＝''
-// visitor 站的點；在地上的：核心給 0～1 的 gx、gy，這裡換成地板上的位置。站在家具前面（不疊在家具上），離別的鳥遠一點
+// visitor 站的點；在地上的：核心給 0～1 的 gx、gy，這裡換成地板上的位置。不疊在家具上：站在家具前面，或露得出來的後面；離別的鳥遠一點
 function pointOf(sc, v) {
   const f = sc.item(sc.at(v)), p = perchOf(f, v.spot); if (p) return { ...p, play: p.play && G.canPlay(v.species, f.id, v.spot) ? p.play : null };   // 體型不合：只站著
   const [l, r, t, b] = sc.ground(), W = r - l, bodies = sc.items().filter(i => ART[i.id] && G.FURNITURE[i.id].place === 'floor').map(i => ({ ...geo(i).body, y: i.y }));
-  const front = x => bodies.reduce((y, q) => x > q.l - 26 && x < q.r + 26 ? Math.max(y, q.y + 6) : y, 0);
+  const near = (x, q) => x > q.l - 26 && x < q.r + 26, front = x => bodies.reduce((y, q) => near(x, q) ? Math.max(y, q.y + 6) : y, 0);
+  const onFurn = (x, y) => bodies.some(q => near(x, q) && y > q.t && y < q.y + 6);   // 這一點在某件家具的圖裡（站在上面，或整隻被擋住）
   const others = [...birdEls.values()].filter(o => o.sc === sc && o.p.ground && o.birdUid !== v.birdUid).map(o => o.p); let best = null;
   for (let i = 0; i < 14; i++) {
-    const x = l + ((v.gx ?? .5) * W + i * 71) % W, y = Math.max(t + ((v.gy ?? .5) + i * .37) % 1 * (b - t), front(x)); if (y > b && best) continue;
+    const x = l + ((v.gx ?? .5) * W + i * 71) % W, y0 = t + ((v.gy ?? .5) + i * .37) % 1 * (b - t), y = onFurn(x, y0) ? front(x) : y0; if (y > b && best) continue;
     const gap = y > b ? 0 : others.reduce((n, o) => Math.min(n, Math.hypot(o.x - x, (o.y - y) * 2)), 999);
     if (!best || gap > best.gap) best = { x, y: Math.min(y, b), gap }; if (gap > 74) break;
   }
-  const { x, y } = best, walk = [[x, y]]; for (const s of [-1, 1]) for (let i = 1; i < 3; i++) { const q = x + s * i * 20; if (q < l || q > r || front(q) > y) break; if (s < 0) walk.unshift([q, y]); else walk.push([q, y]); }
+  const { x, y } = best, walk = [[x, y]]; for (const s of [-1, 1]) for (let i = 1; i < 3; i++) { const q = x + s * i * 20; if (q < l || q > r || onFurn(q, y)) break; if (s < 0) walk.unshift([q, y]); else walk.push([q, y]); }
   return { x, y, z: y, faceR: Math.random() < .5, fuid: null, ground: true, walk: walk.length > 1 ? walk : null };
 }
 
@@ -931,17 +951,17 @@ function pokeBird(b) {
 }
 // 空著、這隻鳥站得上去的家具位子
 const freeSpots = b => G.openSpots(state, b.sc.key, b.species).map(o => { const p = perchOf(b.sc.item(o.at), o.spot); return p && { at: o.at, k: o.spot, x: p.x, y: p.y }; }).filter(Boolean);
-let press = null, carry = null;
+let press = null, carry = null, onBird = false;   // onBird＝這次按下去的是鳥
 const LONG_PRESS = 420;
-for (const { box } of Object.values(SC)) {
+for (const { tap: box } of Object.values(SC)) {
   box.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.bird'); if (!el || arranging || carry || snapping) return;
+    const el = pick(e)?.closest('.bird'); onBird = !!el; if (!el || arranging || carry || snapping) return;
     const b = birdEls.get(+el.dataset.vuid); if (!b || !b.ratio || b.wrap.classList.contains('aloft')) return;
     press = { b, sx: e.clientX, sy: e.clientY };
     press.timer = setTimeout(() => { press = null; startCarry(b, e); }, LONG_PRESS);
   });
-  box.addEventListener('contextmenu', e => { if (e.target.closest('.bird')) e.preventDefault(); });   // 手機長按不要跳出選單
-  box.addEventListener('click', e => e.stopPropagation());   // 點鳥不要連底下的東西一起點
+  box.addEventListener('contextmenu', e => { if (pick(e)?.closest('.bird')) e.preventDefault(); });   // 手機長按不要跳出選單
+  box.addEventListener('click', e => { if (e.detail && onBird) e.stopImmediatePropagation(); }, true);   // 按下去的是鳥：放開時不要連底下的家具一起點（帶到家具上放開也是）。detail 0＝程式點的
 }
 addEventListener('pointermove', e => {
   if (press && Math.hypot(e.clientX - press.sx, e.clientY - press.sy) > 8) { clearTimeout(press.timer); press = null; }   // 手指在滑房間，不是要摸鳥
@@ -952,6 +972,7 @@ addEventListener('pointerup', e => {
   if (carry) endCarry(e);
 });
 addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; } if (carry) endCarry(null); });
+addEventListener('dragstart', e => e.preventDefault());   // 不要變成瀏覽器的「拖圖片」：會把帶鳥、拖家具中斷
 addEventListener('touchmove', e => { if (carry) e.preventDefault(); }, { passive: false });   // 帶著鳥的時候房間不要跟著滑
 function startCarry(b, e) {
   if (!birdEls.has(b.uid) || !b.sc.seen() || arranging || !(b.sc === SC.out ? G.isOpen(state, 'outdoor') : G.storyAt(state, 'seat'))) return pokeBird(b);
@@ -1172,7 +1193,7 @@ $('seatTake').onclick = () => {   // 戶外：收回家具（旁邊的特產直�
   const pl = planetNow(); closeSeat(); afterSeat();
   toast('收回囉！', r.goods && `獲得${G.goodsName(pl)}×${r.goods}` + (r.seeds ? `、${G.seedName(pl)}×${r.seeds}` : '') + '！');
 };
-$('furniture').addEventListener('click', e => { if (arranging || !G.storyAt(state, 'seat')) return; const el = e.target.closest('[data-uid]'); if (el) openSeat({ out: false, id: Number(el.dataset.uid) }); });
+$('play').addEventListener('click', e => { if (arranging || !G.storyAt(state, 'seat')) return; const el = pick(e); if (el && el.matches('[data-uid]')) openSeat({ out: false, id: Number(el.dataset.uid) }); });
 
 // ---------- 上方羽毛數、食物剩多久 ----------
 function fmtLeft(ms) { const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + 'h' : m + 'm'; }
@@ -1293,11 +1314,11 @@ const snap = v => Math.round(v / GRID) * GRID;
 const overTray = e => e.clientY > tray.getBoundingClientRect().top;
 const elOf = uid => $('furniture').querySelector(`[data-uid="${uid}"]`);
 function renderArrange() {
-  for (const x of world.querySelectorAll('.arr-box, .arr-sel')) x.remove();
+  for (const x of world.querySelectorAll('.arr-box, .arr-base, .arr-sel')) x.remove();
   $('arrTools').classList.remove('show');
   if (!arranging) return;
-  { const n = G.placedCount(state), el = $('capN'); el.textContent = '家具 ' + n + '/' + G.ROOM_CAP; el.classList.toggle('full', n >= G.ROOM_CAP); }   // 12-19：牆上加地上共 10 件
-  for (const d of $('furniture').children) d.onpointerdown = e => startMove(e, Number(d.dataset.uid));
+  { const n = G.placedCount(state), el = $('capN'); el.textContent = '家具 ' + n + '/' + G.ROOM_CAP; el.classList.toggle('full', n >= G.ROOM_CAP); }   // 牆上加地上合起來算
+  for (const d of $('furniture').children) d.onpointerdown = e => startMove(e, Number((pick(e) || d).dataset.uid));
   renderTray();
   const f = state.room.furniture.find(x => x.uid === selected); if (!f) return;
   const r = geo(f).rect, sb = document.createElement('div'); sb.className = 'arr-sel';
@@ -1352,13 +1373,15 @@ function dragMove(e) {
   phone.classList.add('arr-dragging');
   const [wx, wy] = toRoom(e), f = adrag.f;
   f.x = snap(wx + adrag.dx); f.y = snap(wy + adrag.dy);
-  if (G.FURNITURE[f.id].place === 'floor') f.y = Math.min(f.y, FLOOR.bottom);   // 地上的往下拖：停在地板最前面，不會整片變紅
-  const bad = blocked(f, adrag.uid), g = geo(f), ot = overTray(e);
+  const h = geo(f).base; if (h) f.y += Math.max(0, Math.ceil((FLOOR.top - h.t) / GRID) * GRID) - Math.max(0, Math.ceil((h.b - FLOOR.bottom) / GRID) * GRID);   // 地上的拖過頭：停在地板最後面、最前面，不會整片變紅
+  const bad = blocked(f, adrag.uid), g = geo(f), q = g.base || g.rect, ot = overTray(e);
   const old = elOf(adrag.uid ?? 'new'), el = furnitureEl(f); el.dataset.uid = adrag.uid ?? 'new';
-  el.classList.add('lift'); el.classList.toggle('bad', bad); el.style.visibility = ot ? 'hidden' : '';
+  el.classList.add('lift'); el.classList.toggle('bad', bad); el.style.zIndex = 1800; el.style.visibility = ot ? 'hidden' : '';
   old ? old.replaceWith(el) : $('furniture').append(el); $('furniture').append(el);   // 拖的時候在最上面
   let box = world.querySelector('.arr-box'); if (!box) { box = document.createElement('div'); box.className = 'arr-box'; world.append(box); }
-  Object.assign(box.style, { left: g.rect.l + 155 + 'px', top: g.rect.t + 'px', width: g.rect.r - g.rect.l + 'px', height: g.rect.b - g.rect.t + 'px', visibility: ot ? 'hidden' : '' });
+  const at = b => ({ left: b.l + 155 + 'px', top: b.t + 'px', width: b.r - b.l + 'px', height: b.b - b.t + 'px' });
+  Object.assign(box.style, at(q), { visibility: ot ? 'hidden' : '' });
+  if (g.base && !world.querySelector('.arr-base')) for (const o of state.room.furniture) { const b = o.uid !== adrag.uid && ART[o.id] && geo(o).base; if (!b) continue; const s = document.createElement('div'); s.className = 'arr-base'; Object.assign(s.style, at(b)); world.append(s); }   // 其他家具佔住的底盤
   box.classList.toggle('bad', bad);
   // 拖到家具盒上：房間裡的先藏起來，手指下面跟著一張小圖
   tray.classList.toggle('drop', ot);
