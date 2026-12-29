@@ -454,24 +454,19 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lab .hud .rail, .lab .hud .strip { display: none; }
 .lab > .tagplate { background: linear-gradient(var(--mint), var(--mint-dd)); filter: drop-shadow(0 0 10px rgba(127,240,220,.6)); }
 .lab .cabinBtn { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px rgba(127,240,220,.55); color: #fff; }
-/* 背景的光（12-11 使用者：半環繞的資料流、電路時隱時現）
-   兩個斜斜的環繞著缸：後半在缸後面（暗）、前半在缸前面（亮），光段一直繞、小光點沿著跑；兩側電路各自慢慢浮現又消失，脈衝沿線跑 */
-.lab-fx { position: absolute; left: 0; top: 0; width: 390px; height: 420px; pointer-events: none; fill: none; stroke-linecap: round; }
-.lab-fx .trk { stroke: rgba(127,240,220,.14); stroke-width: 1.5; }
-.lab-fx .flow { stroke: var(--glow); stroke-width: 2.2; stroke-dasharray: 26 60 6 40; filter: drop-shadow(0 0 3px var(--glow)); animation: orbit 4s linear infinite; }
-.lab-fx .r2 .flow { stroke-dasharray: 14 40 26 52; animation-duration: 5.5s; animation-direction: reverse; }
-.lab-fx.back .flow { opacity: .35; }
-.lab-fx .ghost { stroke: none; }
-.lab-fx .pkt { fill: #e9fffa; filter: drop-shadow(0 0 4px var(--glow)); }
-@keyframes orbit { to { stroke-dashoffset: -264; } }   /* 264＝兩個環的光段花樣長度（132）的整數倍，不然每圈結束會跳一下 */
+/* 背景的電路（12-11 使用者：時隱時現）：兩組輪流慢慢浮現又消失，脈衝沿線跑。12-29 使用者：拿掉罐子的兩個圈、電路挪到中間
+   → 選材料時用 m1、m2（罐子右邊到畫面中間，走在格子上下）；孵蛋中罐子放大在中間，用左右對稱的 c1（罐子兩側）、c2（底座下面） */
+.lab-fx { position: absolute; left: 0; top: 0; width: 390px; height: 420px; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
 .circ { opacity: 0; animation: circ 7s ease-in-out infinite; }
-.circ.c2 { animation-duration: 9s; animation-delay: -4s; }   /* 兩邊週期不同：有時只亮一邊、有時兩邊一起 */
+.circ.c2, .circ.m2 { animation-duration: 9s; animation-delay: -4s; }   /* 兩組週期不同：有時只亮一組、有時兩組一起 */
 .circ .wire { stroke: rgba(201,184,255,.5); stroke-width: 1.6; stroke-linejoin: round; }
 .circ .pulse { stroke: var(--glow); stroke-width: 2; stroke-dasharray: 8 120; filter: drop-shadow(0 0 3px var(--glow)); animation: pulse 2.4s linear infinite; }
 .circ .node { fill: #2a2858; stroke: rgba(201,184,255,.8); stroke-width: 1.5; }
+.egg-on .circ .wire, .egg-on .circ .node { stroke-width: 1; }   /* 整塊放大了，線要跟著改細，看起來才跟縮小時一樣 */
+.egg-on .circ .pulse { stroke-width: 1.3; }
 @keyframes circ { 0%, 100% { opacity: 0; } 30%, 65% { opacity: .85; } }
 @keyframes pulse { from { stroke-dashoffset: 128; } to { stroke-dashoffset: 0; } }
-.armed .lab-fx .flow { animation-duration: 1.8s; }
+.armed .circ .pulse { animation-duration: 1.2s; }
 /* 培養缸：蓋子＋玻璃圓柱＋培養液＋底座 */
 .pod { position: absolute; left: 50%; top: 104px; width: 170px; transform: translateX(-50%); }
 .pod .cap, .pl-hood { display: block; position: relative; height: 22px; margin: 0 6px -4px; border-radius: 14px 14px 6px 6px; background: linear-gradient(#e9e4fb, #b9b0e6); box-shadow: inset 0 0 0 2px #3a3968; z-index: 1; }
@@ -535,7 +530,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lab.egg-on .mach.m-hatch { transform: translate(-97px, 16px) scale(1.5); }
 .lab.egg-on:has(.lab-mode[hidden]) .mach.m-hatch { transform: translate(-127px, -40px) scale(1.65); }
 .mach > .pod, .mach > .rmach { pointer-events: auto; }
-.lab:not(.egg-on) .circ.c2, .rs-cols path:nth-child(n+3) { display: none; }   /* 右半邊的電路、資料流會穿過格子 */
+.lab:not(.egg-on) .circ.c1, .lab:not(.egg-on) .circ.c2, .egg-on .circ.m1, .egg-on .circ.m2, .rs-cols path:nth-child(n+3) { display: none; }   /* 資料流右半邊會穿過格子 */
 .lab:not(.egg-on) .result .chip { font-size: 16px; }   /* 機器縮小了，字要跟著補大 */
 .lab:not(.egg-on) .pod .cap .boost em { font-size: 13px; }
 @media (prefers-reduced-motion: no-preference) { .mach.m-hatch { transition: transform .5s cubic-bezier(.3,.8,.3,1); } }
