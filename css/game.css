@@ -116,10 +116,8 @@
   .top { position: absolute; left: 10px; right: 10px; top: 12px; display: flex; align-items: center; gap: 8px; transition: opacity .3s; }
   .phone.cine .top { opacity: 0; pointer-events: none; }   /* 12-23 劇情檢查 F52：拱門那一幕，上面一排（羽毛、名牌、手錶）先淡出 */
   .pill { position: relative; display: flex; align-items: center; height: 38px; padding: 0 4px 0 10px; gap: 6px; border-radius: 19px; background: var(--plate); box-shadow: var(--candy); font-weight: 800; font-size: 17px; }
+  .pill.open { box-shadow: var(--candy), 0 0 0 2.5px var(--glow); }
   .pill:has(> .plus.gated) { padding-right: 12px; }   /* 還沒有＋鈕時，右邊留白跟左邊一樣 */
-  .pill.goods { padding: 0 11px 0 7px; gap: 3px; flex-shrink: 0; }   /* 星球特產：沒有＋鈕 */
-  .pill.goods .ic { display: flex; }
-  .pill.goods.gated { display: none; }
   .plus { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; color: #fff; font-size: 21px; font-weight: 800; line-height: 30px;
     background: linear-gradient(var(--lav), var(--lav-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 #8a7bc8; }
   .dock { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 6px; border: 0; border-radius: 15px; font: inherit; font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; flex-shrink: 0;
@@ -158,8 +156,6 @@
   .phone .gated { display: none; }   /* 還沒開放的系統：按鈕不出現（開場劇情；.phone 提高權重，蓋過各按鈕自己的 display） */
   .tool .disc { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(240,252,249,.82);
     box-shadow: 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.65), inset 0 0 10px rgba(127,240,220,.35); backdrop-filter: blur(2px); }
-  .tool .ring { background: conic-gradient(var(--mint-d) 0 68%, #e3e0f3 68% 100%); }
-  .tool .ring > span { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; }
   .tool label { position: relative; z-index: 1; margin-top: -9px; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; color: #fff; background: rgba(64,63,116,.88); box-shadow: 0 0 0 1.5px var(--glow); white-space: nowrap; }
   /* 投影感（12-12 使用者：不要縱橫格線，要像全息圓環）：泡泡外圍兩圈斷開的細光環，慢慢反方向轉 */
   .tool .disc::before, .tool .disc::after, .holo-bird::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none;
@@ -167,41 +163,66 @@
   .tool .disc::before { --rw: 2px; inset: -6px; background: conic-gradient(var(--glow) 0 24%, transparent 0 31%, var(--glow) 0 46%, transparent 0 62%, var(--glow) 0 88%, transparent 0); animation: spin 14s linear infinite; }
   .tool .disc::after { --rw: 3.5px; inset: -10px; opacity: .5; background: conic-gradient(from 120deg, var(--glow) 0 14%, transparent 0 50%, var(--glow) 0 58%, transparent 0); animation: spin 20s linear infinite reverse; }
 
-  /* ================= 下方選單 ================= */
-  /* 12-11 小樣 v16：底條＝操作面板。上緣一道薄荷光（偶爾有光跑過去）、每顆按鈕坐在凹下去的插槽裡、插槽下一顆指示燈；
-     按鈕保持白色糖果樣式（審查：改深色會失去可愛）。選到的那顆浮起來，插槽往上透出光。 */
-  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; padding: 5px 6px 3px; display: flex; gap: 5px;
-    background: linear-gradient(#5b5a96, #3b3a6b); box-shadow: 0 -3px 0 rgba(127,240,220,.55), 0 -10px 20px rgba(59,58,107,.25); }
-  .nav-run { position: absolute; left: 0; right: 0; top: -3px; height: 3px; overflow: hidden; pointer-events: none; }
-  .nav-run::before { content: ''; position: absolute; top: 0; bottom: 0; width: 90px; left: -90px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: navRun 7s ease-in-out infinite; }
-  @keyframes navRun { 0%, 60% { transform: translateX(0); } 100% { transform: translateX(520px); } }
-  .bay { position: relative; flex: 1; min-width: 0; display: flex; border-radius: 22px; padding: 2px 3px 9px;
-    background: linear-gradient(rgba(25,24,58,.55), rgba(25,24,58,.25)); box-shadow: inset 0 3px 6px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.12); }
-  .bay.dark button, .phone.locked .bay button:not(.on) { filter: grayscale(1) brightness(.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15), 0 4px 0 #2a2950; }   /* 還沒開放（開場劇情）：燈沒亮 */
-  .no-nav .nav { display: none; }
-  .bay .led { position: absolute; left: 50%; bottom: 3px; width: 14px; height: 4px; margin-left: -7px; border-radius: 2px; background: #6d6aa8; box-shadow: inset 0 1px 0 rgba(0,0,0,.3); }
-  .bay:has(.on) .led { background: var(--glow); box-shadow: 0 0 8px var(--glow), 0 0 2px #fff; }
-  .bay:has(.badge:not(.empty)) .led { background: var(--pink); box-shadow: 0 0 8px var(--pink); animation: blink 1.6s infinite; }
-  .bay:has(.on)::before { content: ''; position: absolute; left: 10%; right: 10%; top: -16px; bottom: 6px; border-radius: 16px; pointer-events: none;
-    background: linear-gradient(transparent, rgba(127,240,220,.45)); filter: blur(4px); }
-  .nav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none;
-    background: linear-gradient(90deg, transparent 0 calc(20% - 1px), rgba(255,255,255,.08) calc(20% - 1px) 20%) 0 0 / 100% 100%,
-      radial-gradient(circle, rgba(255,255,255,.12) 1px, transparent 1.5px) 0 0 / 10px 10px; }
-  .nav button { position: relative; flex: 1; min-width: 0; border: 0; border-radius: 18px; padding: 3px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
-    background: linear-gradient(#fff, #ece7fb); box-shadow: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(169,154,224,.3), 0 4px 0 #2a2950; }
-  .nav .ic { width: 44px; height: 42px; display: grid; place-items: center; }
-  .nav .tx { font-size: 13px; font-weight: 800; color: var(--navy); letter-spacing: 1px; }
-  .nav .on { transform: translateY(-14px); background: linear-gradient(#ffd0dc, var(--pink)); box-shadow: inset 0 0 0 2px #fff, inset 0 -4px 0 rgba(210,117,144,.4), 0 4px 0 var(--pink-dd), 0 0 0 4px rgba(127,240,220,.6), 0 4px 0 4px rgba(127,240,220,.6), 0 2px 18px 4px rgba(127,240,220,.5); }
-  .nav .on .tx { color: #fff; text-shadow: 0 1px 0 var(--pink-dd), 1px 0 0 var(--pink-dd), -1px 0 0 var(--pink-dd), 0 -1px 0 var(--pink-dd); }
-  .nav .on::after { content: '✦'; position: absolute; right: 4px; top: 2px; color: var(--butter); font-size: 14px; text-shadow: 0 0 4px #fff; }
-  .nav .badge { --badge: '!'; --badge-bg: var(--pink-d); }
-  .nav .badge.empty { --badge: '+'; --badge-bg: var(--mint-dd); }   /* 12-16 培育機空著 */
-  .nav .badge::before { content: var(--badge); position: absolute; right: 2px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--badge-bg); color: #fff; font-size: 13px; font-weight: 900; line-height: 20px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
-  .nav button:active { transform: translateY(2px); }
-  .nav .on:active { transform: translateY(-12px); }
+  /* ================= 小太空船（12-28）：進到各頁時在右上，點了回主畫面 =================
+     有東西在等（蛋孵好、可以收成…）右上出現記號。z 25＝太空站大廳蓋住上面一排時，這顆還在 */
+  .home { position: relative; z-index: 25; }
+  .home:active { transform: translateY(2px); }
+  .home.badge::after, .hplace.badge .tg::after { content: '!'; position: absolute; right: -4px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--pink-d); color: #fff; font-size: 13px; font-weight: 900; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+  .home.badge.empty::after { content: '+'; background: var(--mint-dd); }   /* 12-16 培育機空著 */
   /* 12-24 第二輪 A3：亂流前，還沒開的控制台閃三下（提醒用粉紅） */
-  .nav button.ping { animation: navPing .8s ease-in-out 3; }
+  .home.ping, .hplace.ping { animation: navPing .8s ease-in-out 3; }
   @keyframes navPing { 50% { filter: brightness(1.15) drop-shadow(0 0 8px var(--pink)); } }
+
+  /* ================= 主畫面（12-28）：太空船從上方斜斜看下來 =================
+     整艘船一張圖，每個東西（.hplace）＝船上的一個地方；門、苗、運輸艙另外蓋上去。去別頁時鏡頭往那個東西推近，回來時拉遠 */
+  .hub-cam { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; }
+  .hub-cam img { position: absolute; }
+  .hub-ship { pointer-events: none; }
+  .hub.wait .hub-cam > :not(.hub-sky) { opacity: 0; }   /* 船的圖還沒到：先只看星空，不讓名牌自己飄著 */
+  /* 船外面的天空（main.js hubSky 換圖）：比畫面大一圈，船晃、鏡頭推近時邊邊不會露出來 */
+  .hub-sky { position: absolute; left: -6px; top: -13px; width: 402px; height: 870px; pointer-events: none; }
+  .hub-sky img { width: 100%; height: 100%; }
+  .hub-sky .fade { animation: skyIn .9s; }
+  @keyframes skyIn { from { opacity: 0; } }
+  /* 航行中：光線從右上往左下（船頭的方向）飛過，引擎噴光 */
+  .hub-rush { position: absolute; inset: 0; pointer-events: none; }
+  .hub-rush i { position: absolute; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(214,226,255,.85)); opacity: 0; animation: hubRush linear infinite; }
+  @keyframes hubRush { 0% { transform: rotate(-59deg) translateX(620px); opacity: 0; } 15%, 80% { opacity: var(--o); } 100% { transform: rotate(-59deg) translateX(-620px); opacity: 0; } }
+  .hub-jet { position: absolute; width: 150px; height: 44px; margin: -22px 0 0 -150px; border-radius: 50%; pointer-events: none; transform-origin: 100% 50%; transform: rotate(-59deg); background: radial-gradient(ellipse at 100% 50%, rgba(190,255,238,.85), rgba(127,240,220,.45) 35%, transparent 70%); animation: hubJet 1.1s ease-in-out infinite alternate; }
+  @keyframes hubJet { to { transform: rotate(-59deg) scaleX(1.18); opacity: .8; } }
+  @media (prefers-reduced-motion: reduce) { .hub-jet { animation: none; } }
+  .hub:not(.rush) .hub-rush, .hub:not(.rush) .hub-jet, .hub.idle .hub-glow { display: none; }   /* 漂流中：引擎沒在推 */
+  .hub-glow { position: absolute; pointer-events: none; left: -40px; top: 540px; width: 320px; height: 190px; background: radial-gradient(circle at 74px 76px, rgba(127,240,220,.75), transparent 46px), radial-gradient(circle at 220px 113px, rgba(127,240,220,.75), transparent 50px); }   /* 兩顆引擎的光 */
+  .hub-planet { position: absolute; left: 60px; top: 640px; width: 330px; height: 204px; padding: 0; border: 0; background: none; clip-path: polygon(0 88%, 30% 62%, 68% 30%, 100% 0, 100% 100%, 0 100%); }   /* 星球畫在天空那張圖裡：這裡只管點得到的範圍 */
+  .hub-planet[hidden] { display: none; }
+  .hplace { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
+  .hplace .hit { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; }   /* 點得到的範圍（房間照形狀切，不會蓋到後面的東西） */
+  .hplace:not(.dark):active .hit { background: radial-gradient(closest-side, rgba(255,255,255,.4), transparent); }
+  /* 有種東西、有蛋才畫；沒停靠＝艙門關著；運輸中＝船外只剩投影 */
+  .h-crop, .h-egg, .hplace.shut .h-open { display: none; }
+  .hplace.crop-in .h-crop, .hplace.egg-in .h-egg { display: block; }
+  .hplace.going .h-pod { filter: grayscale(1) sepia(1) hue-rotate(115deg) saturate(2.4) brightness(1.15) drop-shadow(0 0 5px var(--glow)); mix-blend-mode: screen; animation: holoFlick 3.2s linear infinite; }
+  @keyframes holoFlick { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: .55; } }
+  /* 房間裡的鳥、主角、AI 小鳥（cast.js 畫）；在名牌下面、點不到 */
+  .hub-cast { position: absolute; left: 0; top: 0; isolation: isolate; pointer-events: none; }
+  .hub-cast canvas { position: absolute; }
+  /* 名牌：名字＋在等的東西 */
+  .tg { position: absolute; z-index: 1; pointer-events: auto; cursor: pointer; translate: -50% -50%; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 1px; border-radius: 15px; background: #fff; box-shadow: 0 0 0 2px var(--line), 0 4px 0 rgba(20,18,52,.35);
+    color: var(--navy); font-size: 15px; font-weight: 800; white-space: nowrap; transition: opacity .15s; }
+  .tg small { font-size: 12px; font-weight: 800; color: #7a6fb0; }
+  .tg .ok { color: var(--mint-dd); }
+  #navRoom .tg { height: 36px; padding: 0 18px 1px; border-radius: 19px; font-size: 19px; color: #fff; background: linear-gradient(#ffbfcf, var(--pink-d)); text-shadow: 0 1px 0 var(--pink-dd); }
+  #navRoom .tg small { font-size: 13px; color: #fff; }
+  .hplace.going .tg { background: #2f5a6e; color: #d6fff7; box-shadow: 0 0 0 2px var(--glow), 0 0 12px rgba(127,240,220,.7); }
+  .hplace.going .tg small { color: var(--glow); }
+  /* 還沒開的地方：暗著、只寫「？」 */
+  .hplace.dark .hit { background: radial-gradient(closest-side, rgba(38,34,84,.82) 55%, rgba(38,34,84,0)); }
+  .hplace.dark img { filter: brightness(.36) saturate(.55); }
+  .hplace.dark .tg { height: 22px; padding: 0 11px; background: #5a548c; color: #cfc8f0; box-shadow: 0 0 0 2px var(--space); }
+  .hplace.shut .tg { translate: calc(-50% - 44px) calc(-50% - 10px); }   /* 沒停靠：梯子收起來，名牌靠近艙門 */
+  .hub.moving .tg { opacity: 0; }
+  /* 換頁時的一層顏色（跟要去的地方同一個底色），鏡頭推近的最後接過去 */
+  .hub-shade { position: absolute; inset: 0; z-index: 60; opacity: 0; pointer-events: none; }
 
   /* ================= 孵化卡片 ================= */
   .veil.show { display: grid; animation: fade .25s; }
@@ -363,6 +384,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 
 .toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 20px; width: max-content; max-width: calc(100% - 32px); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px var(--mint-l), 0 3px 0 var(--mint-d), 0 6px 14px rgba(59,58,107,.15); font-size: 14px; font-weight: 800; animation: none; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 78; }   /* 蓋在卡片、名單、運輸艙視窗（75）上面才看得到；劇情圈圈（80）在更上面 ；12-19 太長就換行（原本一行不換，長句左右被切掉），在「、」「：」後面換，不把「小米種子」拆開 */
 .toast.show { opacity: 1; }
+.toast.go.show { pointer-events: auto; box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.6); }
+.toast.go span::after { content: '›'; margin-left: 8px; color: var(--mint-dd); font-weight: 900; }
 
 /* 食物選單（從下面滑上來） */
 
@@ -398,14 +421,16 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
     repeating-linear-gradient(0deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     repeating-linear-gradient(90deg, transparent 0 128px, rgba(255,255,255,.6) 128px 130px, rgba(138,123,200,.1) 130px 131px),
     linear-gradient(var(--tint-a), var(--tint-b) 55%, var(--tint-c)); }
-.in-lab .lab, .in-dex .dex, .in-shop .shop, .in-bridge .bridge, .in-planet .onplanet { display: block; }
+.in-hub .hub, .in-lab .lab, .in-dex .dex, .in-shop .shop, .in-bridge .bridge, .in-planet .onplanet { display: block; }
+.in-hub .side, .in-hub > .tagplate, .in-hub .brk, .in-hub > .edge,
 .in-lab .side, .in-lab > .tagplate, .in-lab .brk, .in-lab > .edge, .in-dex .side, .in-dex > .tagplate, .in-dex .brk, .in-dex > .edge,
 .in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop > .edge,
 .in-bridge .side, .in-bridge > .tagplate, .in-bridge .brk, .in-bridge > .edge,
 .in-planet .side, .in-planet > .tagplate, .in-planet .brk, .in-planet > .edge { display: none; }
-.in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller, .in-planet .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
+.in-hub .scroller, .in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller, .in-planet .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
+.hub { background: linear-gradient(#1b1c5d, #2f3183 50%, #5153ad); }   /* 天空的圖還沒到時的底色 */
 .hud { position: absolute; inset: 0; pointer-events: none; }
-.hud .rail { position: absolute; top: 96px; bottom: 100px; width: 10px; border-radius: 0 6px 6px 0; left: 0;
+.hud .rail { position: absolute; top: 96px; bottom: 0; width: 10px; border-radius: 0 6px 6px 0; left: 0;
   background: radial-gradient(circle, #fff 1.6px, #8a7bc8 2.2px, transparent 2.8px) 50% 0 / 10px 64px, linear-gradient(90deg, #cfc6ef, #e4def8); box-shadow: 1px 0 0 #fff; }
 .hud .rail.r { left: auto; right: 0; border-radius: 6px 0 0 6px; box-shadow: -1px 0 0 #fff; }
 .hud .strip { position: absolute; left: 22px; right: 22px; top: 58px; height: 3px; border-radius: 2px; background: var(--glow);
@@ -541,8 +566,9 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lab-go[disabled] { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); color: rgba(255,255,255,.4); text-shadow: none; }
 .lab-go.ready { background: linear-gradient(#fff1bd, var(--butter-d)); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 0 18px 4px rgba(255,229,154,.9); }
 /* 冷凍基因庫：暗色玻璃抽屜、上緣結霜、冷光 */
-.bank { position: absolute; left: 14px; right: 14px; top: 554px; height: 180px; border-radius: 22px; padding: 28px 12px 12px;
+.bank { position: absolute; left: 14px; right: 14px; top: 554px; bottom: 76px; border-radius: 22px; padding: 28px 12px 12px;
   background: linear-gradient(rgba(190,225,255,.16), rgba(120,150,230,.08) 30%, rgba(40,38,90,.6)); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.45), inset 0 14px 18px -10px rgba(255,255,255,.55), 0 0 24px rgba(150,200,255,.15); }
+.lab:has(.lab-mode[hidden]) .bank { bottom: 14px; }   /* 沒有「培育／研究」那一排時（種植、研究還沒開）：往下補滿 */
 .bank::before { content: ''; position: absolute; left: 18px; right: 18px; top: 3px; height: 8px; pointer-events: none;
   background: radial-gradient(circle at 50% 0, #fff 0 2px, transparent 3px) 0 0 / 13px 8px; opacity: .7; }   /* 霜 */
 .bank-t { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); padding: 5px 14px; border-radius: 12px; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #fff; white-space: nowrap;
@@ -627,10 +653,6 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rcard .pic { width: 100%; height: 60px; display: grid; place-items: center; padding: 0 4px; }
 .rcard canvas { width: 100%; filter: drop-shadow(0 0 4px rgba(127,240,220,.5)); }
 /* 12-21 相簿的照片卡：直的縮圖（照片是手機畫面的比例，縮圖裁成 3:4），下面寫在哪裡、幾點拍的 */
-.rcard.photo { padding: 4px 4px 6px; }
-.rcard.photo .pic { height: auto; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 6px; }
-.rcard .pic img { width: 100%; height: 100%; object-fit: cover; }
-.rcard.photo .nm { min-height: 0; padding-top: 2px; font-size: 11px; line-height: 1.35; }
 .rcard .nm { font-size: 12px; font-weight: 800; color: #fff; text-align: center; line-height: 1.3; min-height: 32px; display: grid; place-items: center; }
 /* 12-16 鳥在哪裡的小標籤（船員名單）：名字下面，不蓋到鳥 */
 .bloc { display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--mint-l); color: var(--mint-dd); text-shadow: none; }
@@ -843,7 +865,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .j-ship { transform-box: fill-box; animation: shipBob 5s ease-in-out infinite; }   /* 停在空中，慢慢上下浮 */
 @keyframes shipBob { 50% { transform: translateY(-3px); } }
 /* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
-.holo-bird.p-ai { left: calc(268px * var(--z, 1) - 32px); top: calc(522px * var(--z, 1) - 60px); transform: scale(calc(.6 * var(--z, 1))); transform-origin: 50% 100%; }   /* 腳底在石頭上 268,522；12-22 放大時跟著倍率（--z 設在 #pscroll） */
+.holo-bird.p-ai { left: calc(268px * var(--pl) * var(--z, 1) - 32px); top: calc(522px * var(--pl) * var(--z, 1) - 60px); transform: scale(calc(.6 * var(--pl) * var(--z, 1))); transform-origin: 50% 100%; }   /* 腳底在石頭上 268,522；12-22 放大時跟著倍率（--z 設在 #pscroll） */
 .spot-tw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
 @keyframes spotTw { 0%, 100% { opacity: .55; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
 .spot-tw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
@@ -902,7 +924,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dex .hud .rail, .dex .hud .strip { display: none; }
 .dex > .tagplate { background: linear-gradient(var(--lav), var(--lav-d)); filter: drop-shadow(0 3px 0 #8a7bc8); }
 /* 外殼：圓角塑膠框，上亮下暗；下巴放電源燈、型號、喇叭孔 */
-.pc { position: absolute; left: 10px; right: 10px; top: 108px; bottom: 116px; display: flex; flex-direction: column; padding: 12px 12px 0; border-radius: 26px;
+.pc { position: absolute; left: 10px; right: 10px; top: 108px; bottom: 14px; display: flex; flex-direction: column; padding: 12px 12px 0; border-radius: 26px;
   background: linear-gradient(#fbf9ff, #e2dbf7 60%, #d3caf0); box-shadow: inset 0 2px 0 #fff, inset 0 0 0 2px #fff, 0 0 0 2px var(--line), 0 5px 0 #b3a6e0, 0 10px 18px rgba(74,74,122,.18); }
 .pc-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; position: relative;
   background: linear-gradient(var(--scr), var(--scr-2)); box-shadow: inset 0 0 0 2px var(--line), inset 0 3px 10px rgba(74,74,122,.25); }
@@ -959,6 +981,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .dcard .lv { position: absolute; right: 12px; top: 9px; font-size: 9px; line-height: 1; color: #d9a12b; letter-spacing: -1px; }   /* 配出難度 ★ */
 .dex .dsec { grid-column: 1 / -1; padding: 8px 4px 2px; font: 700 12px/1.4 ui-monospace, monospace; color: var(--scr-dim); letter-spacing: 1px; }   /* 產地分段 */
 .dex .dsec::before { content: '> '; }
+.dcard.photo { padding: 5px 5px 8px; }   /* 12-28 相簿 */
+.dcard.photo::before { content: none; }
+.dcard.photo .pic { height: auto; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; }
+.dcard.photo img { width: 100%; height: 100%; object-fit: cover; }
+.dcard.photo .nm { padding: 2px 0 0; font-size: 11px; text-align: center; }
 .dcard small { font-size: 10px; color: var(--scr-dim); font-weight: 700; font-family: ui-monospace, monospace; }
 .dcard.unseen { color: var(--scr-dim); opacity: .85; }
 .dcard .unk-shape { width: 64px; fill: #3b3a6b; opacity: .85; margin-bottom: 4px; }
@@ -1085,7 +1112,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .sinfo b { font-size: 17px; font-weight: 900; color: var(--navy); }
 .sinfo small { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
 .padbuy { position: absolute; z-index: 1; left: 0; right: 0; bottom: -22px; display: flex; justify-content: center; gap: 10px; }
-.catalog { position: absolute; left: 14px; right: 14px; top: 440px; bottom: 104px; display: flex; flex-direction: column; gap: 8px; }
+.catalog { position: absolute; left: 14px; right: 14px; top: 440px; bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
 .shop .dtabs button { height: 34px; }
 .shop .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px 2px 10px; }
 .scard { border: 0; border-radius: 16px; padding: 6px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -1111,7 +1138,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
    資料修復機：底座的鏡頭往上投影出光柱，損毀的設計圖（家具黑影）浮在光裡、一直閃雜訊；研究中從下往上一點一點修好（上色）。
    上：目標名牌（點了換目標）；底座螢幕：答案的材料（黑影：試管形＝基因、圓形＝食物）／研究倒數；
    中：四個注入格（管線接到底座）；下：材料庫（基因＋食物，點了放進格子，跟培育一樣） */
-.lab-mode { position: absolute; left: 14px; top: 122px; width: 66px; flex-direction: column; }   /* 左邊直排（中間是機器，右邊是艙房按鈕） */
+.lab-mode { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 46px; }   /* 12-28 搬到底下 */
 .lab-mode[hidden] { display: none; }   /* .sb-dir 的 display:flex 會蓋掉 hidden（12-17 手機上開場就看得到「研究」） */
 .lab-mode.reveal { animation: fslotIn .9s ease-out; }   /* AI 裝好修復機，第一次出現 */
 .lab.res .m-hatch { display: none; }
@@ -1242,7 +1269,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 擺設：整間縮小到一個畫面寬；只顯示能擺的範圍（房間 y 96～770，上面天花板、下面地板前緣都不能放），省下來的高度給家具盒 */
 .arranging .scroller { overflow: hidden; top: 64px; bottom: auto; height: calc(674px * 390 / 700); touch-action: none; }
 .arranging .world { transform: scale(calc(390 / 700)) translateY(-96px); transform-origin: 0 0; }
-.arranging .side, .arranging > .tagplate, .arranging .cam-btn, .arranging .zoom-back, .arranging .brk, .arranging .edge, .arranging .nav, .arranging .top { display: none; }
+.arranging .side, .arranging > .tagplate, .arranging .zoom-back, .arranging .brk, .arranging .edge, .arranging .top { display: none; }
 .arranging #birds { opacity: .45; pointer-events: none; }
 .arranging #birds .bird { pointer-events: none; }   /* 鳥淡淡的看得到：才知道哪件家具上有鳥 */
 .arranging #drops { opacity: 0; pointer-events: none; }
@@ -1417,7 +1444,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   -webkit-mask: radial-gradient(circle, transparent 8%, #000 40%); mask: radial-gradient(circle, transparent 8%, #000 40%); }
 
 /* 大螢幕：星圖（全息浮在操作台上） */
-.starmap { position: absolute; left: 22px; right: 22px; top: 356px; bottom: 156px; border-radius: 18px; overflow: hidden;
+.starmap { position: absolute; left: 22px; right: 22px; top: 356px; bottom: 90px; border-radius: 18px; overflow: hidden;
   background: radial-gradient(80% 60% at 50% 45%, rgba(127,240,220,.16), transparent 70%), linear-gradient(#34335f, #403f74);
   box-shadow: 0 0 0 2.5px var(--line), 0 0 0 7px #f6f3ff, 0 0 0 9.5px var(--line), 0 0 22px 8px rgba(127,240,220,.35); }
 .sm-head { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: 1.5px; color: var(--glow); border-bottom: 1px solid rgba(127,240,220,.3); }
@@ -1449,40 +1476,38 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .pcard .go { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: inherit; font-size: 15px; font-weight: 900; color: #fff;
   background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 var(--mint-dd); }
 .pcard .go:disabled { background: #e3e0f3; color: #9b95bd; box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 #c9c3e6; }
-/* 操作台桌緣：只是裝飾 */
-.desk-c { position: absolute; left: 0; right: 0; bottom: 96px; height: 46px; background: linear-gradient(#f6f3ff, #dcd2f7); border-top: 2.5px solid var(--line); }
-.desk-c i { position: absolute; top: 12px; }
-.desk-c .knob { left: 28px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #cfc3f2); box-shadow: 0 0 0 2px var(--line); }
-.desk-c .knob.r { left: auto; right: 28px; }
-.desk-c .keys { left: 70px; width: 90px; height: 14px; top: 16px; border-radius: 7px; box-shadow: 0 0 0 2px var(--line);
-  background: radial-gradient(circle, var(--pink) 3px, transparent 3.5px) 4px 50% / 18px 100%, #fff; }
-.desk-btn { position: absolute; right: 62px; top: 5px; width: 96px; height: 34px; border: 0; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+/* 操作台桌緣（12-28 移到最底下）：信箱、貨艙排中間 */
+.desk-c { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; justify-content: center; gap: 12px; padding-top: 14px; background: linear-gradient(#f6f3ff, #dcd2f7); border-top: 2.5px solid var(--line); }
+.desk-btn { position: relative; width: 150px; height: 42px; border: 0; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
   font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); background: linear-gradient(#fff, #ece6fb); box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--lav-d); cursor: pointer; }
 .desk-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--lav-d); }
-.desk-btn.mail { right: auto; left: 62px; }   /* 12-17 信箱：跟貨艙左右對稱，出現時蓋掉裝飾鍵 */
-.desk-c.has-mail .keys { display: none; }
+.desk-btn[hidden] { display: none; }
+.desk-btn.mail { order: -1; }   /* 12-17 信箱：在貨艙左邊 */
 .desk-n { position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--pink-d); color: #fff; font: 900 12px/20px inherit; box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(232,138,161,.8); }
 .desk-n[hidden] { display: none; }
-.desk-c .lever { left: 50%; width: 30px; height: 10px; margin-left: -15px; top: 18px; border-radius: 5px; background: var(--butter); box-shadow: 0 0 0 2px var(--line); }
-/* 房間的「外出」艙門按鈕（右下角，選單上方）；只在房間、不在擺設時出現；還沒停靠時灰掉 */
-.out-btn { position: absolute; right: 12px; bottom: 110px; z-index: 25; width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
-.out-btn .hatch { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.55); }
-.out-btn b { position: relative; z-index: 1; margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
-.out-btn.off .hatch { filter: grayscale(.8); opacity: .6; box-shadow: var(--candy); }
-.out-btn.off b { background: #b8b3d6; box-shadow: 0 2px 0 #9b95bd; }
-.phone:is(.in-lab, .in-dex, .in-shop, .in-bridge, .in-planet, .arranging) .out-btn:not(.back) { display: none; }
-#phone:has(.veil.show, .look.show) .out-btn { display: none; }   /* 打開名單、圖鑑、孵化卡片、造型時先收起來，免得誤觸 */
-#phone:has(.st-talk) .out-btn { visibility: hidden; }   /* 12-15 對話時也收起來（會從對話框底下透出來） */
+/* 房間右下的按鈕：食物、擺設、拍照（戶外只有拍照）；擺設、看名單、選造型時收起來 */
+.room-acts { position: absolute; right: 10px; bottom: 10px; z-index: 30; display: none; gap: 2px; }
+.in-room .room-acts, .in-planet .room-acts { display: flex; }
+/* 上面一排：主畫面、開場（no-nav＝走到實驗室之前）是星球名牌，其他頁是小太空船 */
+.in-hub .home, .no-nav .home, .phone:not(.in-hub):not(.no-nav) .dock, .arranging .room-acts, .in-planet .in-only { display: none; }
+#phone:has(.lobby:not([hidden])) .home { position: absolute; right: 0; top: 0; }   /* 大廳裡上面只有這一顆：靠右上角 */
+#phone:has(.veil.show) .home, #phone:has(.veil.show) .room-acts, #phone:has(.look.show) .home, #phone:has(.look.show) .room-acts { display: none; }
+.act { width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+.act[hidden] { display: none; }
+.act:active { transform: translateY(2px); }
+.act .disc { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.55); }
+.act .ring > span { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.act b { position: relative; z-index: 1; margin-top: -8px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); }
 
 /* ================= 叢林星（12-11 小樣 v17）：外出後的星球畫面（class 用 .onplanet，.planet 是舷窗裡的星球） =================
    一張 780 寬的場景，左右滑動；粉橘黃昏的天空、帶環月亮、極光；溫泉、發光蘑菇樹、螢火 */
-.onplanet { background: #dff7ec; }
-.pscroll { position: absolute; left: 0; right: 0; top: 0; bottom: 96px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+.onplanet { background: #dff7ec; --pl: 1.1283; }   /* 場景 780×748 → 畫到最底下（844 高）；裡面的座標不變 */
+.pscroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .pscroll::-webkit-scrollbar { display: none; }
-.pworld { display: block; }
+.pworld { display: block; width: 100%; height: 100%; }
 /* 12-28 星球畫面的三層：背景 svg → 鳥 → 前景 svg。鳥用房間的大小畫，整層縮成 .56（main.js OUT_K），線條跟著變細 */
-.pl-scene { position: relative; width: 780px; height: 748px; }
-.out-birds { position: absolute; left: 0; top: 0; width: 1393px; height: 1336px; transform: scale(.56); transform-origin: 0 0; pointer-events: none; }
+.pl-scene { position: relative; width: 880px; height: 844px; }
+.out-birds { position: absolute; left: 0; top: 0; width: 1393px; height: 1336px; transform: scale(calc(.56 * var(--pl))); transform-origin: 0 0; pointer-events: none; }
 .out-birds .perch-ring { width: 58px; height: 58px; margin: -29px 0 0 -29px; border-width: 5px; }
 .pfront { position: absolute; left: 0; top: 0; pointer-events: none; }
 .pfront .p-drop { pointer-events: auto; }
@@ -1560,15 +1585,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .fireflies circle { animation: firefly 6s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff6b0); }
 .fireflies circle:nth-child(2) { animation-delay: -2s; } .fireflies circle:nth-child(3) { animation-delay: -4s; } .fireflies circle:nth-child(4) { animation-delay: -1s; } .fireflies circle:nth-child(5) { animation-delay: -3s; }
 @keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: .3; } 50% { transform: translate(14px, -18px); opacity: 1; } }
-.out-btn.back { bottom: 110px; }
-.out-btn.pod-btn { bottom: 192px; }   /* 12-15 運輸艙，在「外出」上面 */
-.out-btn.pod-btn[hidden] { display: none; }
-.pod-tag { position: absolute; top: -4px; right: -6px; padding: 2px 6px; border-radius: 8px; font: 800 11px/1.2 ui-monospace, monospace; font-style: normal; color: #fff; background: var(--navy); box-shadow: 0 2px 0 #2f2e57; }
-.pod-tag.wait { background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: 0 2px 0 var(--pink-dd); font-family: inherit; animation: podWait 1.2s ease-in-out infinite; }
-@keyframes podWait { 50% { transform: translateY(-3px); } }
-.out-btn.back b { background: linear-gradient(#b3a6e0, #8a7bc8); box-shadow: 0 2px 0 #6f62ad; }
 /* 點太空站、外星動物、空位時，下方浮出一張小卡 */
-.pinfo { position: absolute; left: 14px; right: 86px; bottom: 112px; min-height: 64px; padding: 10px 14px; border-radius: 16px; display: none; flex-direction: column; gap: 4px;
+.pinfo { position: absolute; left: 14px; right: 14px; bottom: 112px; min-height: 64px; padding: 10px 14px; border-radius: 16px; display: none; flex-direction: column; gap: 4px;
   background: rgba(246,243,255,.96); box-shadow: 0 0 0 2px var(--glow), 0 0 14px rgba(127,240,220,.5); }
 .pinfo.show { display: flex; animation: up .25s; }
 .pinfo b { font-size: 15px; font-weight: 900; color: var(--navy); }
@@ -1604,18 +1622,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* 12-17 左上的小標籤直排（修理、掉落速度）：房間、戶外、太空站同一個位置 */
 .pill-col { position: absolute; left: 16px; top: var(--pc-top, 112px); z-index: var(--pc-z, 6); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sb .pill-col { --pc-top: 136px; }
-/* 數量底下的小牌子（跟「回船上」同一種）：房間掛羽毛、戶外掛叢林果；別的畫面不出現 */
-.rate-tag { position: absolute; left: 50%; top: 100%; z-index: 1; transform: translate(-50%, -7px); padding: 2px 8px; border: 0; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1.3; color: #fff; white-space: nowrap; background: linear-gradient(var(--mint), var(--mint-d)); box-shadow: 0 2px 0 var(--mint-dd); cursor: pointer; }
-.rate-tag small { font-size: 10px; opacity: .85; }
-.rate-tag.open { box-shadow: 0 0 0 2px #fff, 0 2px 0 var(--mint-dd); }
-#phone:not(.in-room) #rateRoom, #phone:not(.in-planet) #rateOut, #phone:has(.lobby:not([hidden])) #rateOut { display: none; }
 .rate-pop { position: absolute; left: 10px; top: 66px; z-index: 31; }   /* z 31＝蓋過 AI 小鳥（#aiSide 30） */
 #phone.in-planet:has(.lobby:not([hidden])) .rate-pop { display: none; }   /* 只在太空站裡藏；房間不受大廳影響 */
 .fixpill { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px;
   background: rgba(246,243,255,.95); box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 13px/1 inherit; cursor: pointer; }
 .fixpill[hidden] { display: none; }
 /* 12-20 主線在等的事（等溫溫、充電中…）掛在手錶圖示下面，左邊對齊手錶（置中會碰到房間的招牌）；奶油黃＝等待，跟綠色的產量分開。數字等寬，走的時候不會左右跳 */
-.rate-tag.wait { left: 0; transform: translateY(-7px); color: var(--navy); background: linear-gradient(var(--butter), var(--butter-d)); box-shadow: 0 2px 0 var(--butter-dd); font-variant-numeric: tabular-nums; }
+.wait-tag { position: absolute; left: 0; top: 100%; z-index: 1; transform: translateY(-7px); padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: var(--navy); background: linear-gradient(var(--butter), var(--butter-d)); box-shadow: 0 2px 0 var(--butter-dd); font-variant-numeric: tabular-nums; }
 /* 掉落速度：一小時掉幾個；點了展開加成清單（照加成種類列，0 的不列） */
 .rate-pill { display: flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border: 0; border-radius: 99px; background: rgba(246,243,255,.95);
   box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 3px 0 rgba(74,74,122,.25); color: var(--navy); font: 900 14px/1 inherit; white-space: nowrap; cursor: pointer; }
@@ -1623,8 +1636,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .rate-pill svg { width: 20px; height: 20px; flex: none; }
 .rate-pill small { font-size: 11px; color: var(--ink-soft); }
 .rate-pill.open { box-shadow: 0 0 0 2px var(--glow), 0 3px 0 rgba(74,74,122,.25); }
-.rate-card { min-width: 204px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(246,243,255,.97); box-shadow: 0 6px 18px rgba(20,18,50,.25); color: var(--navy); animation: up .2s; }
-.rate-card h5 { margin: 0 0 4px; font-size: 12px; letter-spacing: 1px; color: var(--ink-soft); }
+.rate-card { min-width: 224px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(246,243,255,.97); box-shadow: 0 6px 18px rgba(20,18,50,.25); color: var(--navy); animation: up .2s; }
+.rate-card h5 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0 6px; font-size: 15px; }
+.rate-card h5 b { flex: 1; text-align: right; font-size: 17px; }
+.rate-card h5 small { font-size: 11px; color: var(--ink-soft); }
+.rate-card h5 .ri { width: 22px; height: 22px; display: grid; place-items: center; flex: none; }
+.rate-card h5 .ri svg { width: 22px; height: 22px; }
+.rate-card section + section { margin-top: 10px; padding-top: 8px; border-top: 2px solid rgba(74,74,122,.16); }
 .rate-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed rgba(74,74,122,.18); font-size: 13px; font-weight: 800; }
 .rate-row .ri { width: 22px; height: 22px; display: grid; place-items: center; flex: none; font-size: 12px; color: var(--pink-d); }
 .rate-row .ri svg { width: 20px; height: 20px; fill: var(--lav-d); }
@@ -1739,7 +1757,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-drag .line { fill: none; stroke: var(--butter); stroke-width: 4; stroke-dasharray: 8 8; stroke-linecap: round; filter: drop-shadow(0 1px 0 rgba(59,58,107,.4)); }
 .st-drag .goal { fill: rgba(255,229,154,.35); stroke: var(--butter); stroke-width: 3; }
 .st-drag .dot { fill: #fff; stroke: var(--butter-d); stroke-width: 3; }
-.st-quake .scroller { animation: stQuake .6s; }   /* 船晃一下（偵測到星球） */
+.st-quake .scroller, .st-quake .hub-cam { animation: stQuake .6s; }   /* 船晃一下（偵測到星球） */
 @keyframes stQuake { 15%, 55% { transform: translate(-5px, 2px); } 35%, 75% { transform: translate(5px, -2px); } }
 
 /* ---------- 第 8 段：廢棄太空站的破大廳（12-14，暫代圖） ---------- */
@@ -2071,13 +2089,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 /* ================= 12-21 畫面放大、拍照、相簿 ================= */
 /* 放大：場景那層（.world／.pworld／.lb-world）用 scale 放大，外面的框上下左右都能滑 */
 .scroller.zoomed, .pscroll.zoomed, .lb-scroll.zoomed { overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; }
-/* 12-24 使用者手機截圖：右上角手錶的倒數牌子壓到相機鈕、相機鈕又蓋到叢林星的太空船 → 相機移到左下角，跟右下的外出／回船上一樣高（拍照模式的 × 也在左下）；放大時「還原」在相機上面 */
-.cam-btn { position: absolute; left: 14px; bottom: 128px; z-index: 30; }
-.zoom-back { position: absolute; left: 14px; bottom: 180px; z-index: 30; height: 34px; padding: 0 13px 0 9px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 5px;
+.zoom-back { position: absolute; left: 14px; bottom: 24px; z-index: 30; height: 34px; padding: 0 13px 0 9px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 5px;
   background: var(--plate); box-shadow: var(--candy); color: var(--navy); font-size: 13px; font-weight: 800; }
-.phone:has(.veil.show) .cam-btn, .phone:has(.veil.show) .zoom-back, .phone:has(.pinfo.show) .cam-btn, .phone:has(.pinfo.show) .zoom-back { display: none; }   /* 名單、手錶、圖鑑打開時；星球的說明卡也在左下（12-24 相機移到左下後） */
-.cam-btn[hidden], .zoom-back[hidden], .snap-ui[hidden], .snap-last[hidden] { display: none; }
-.cam-btn:active, .zoom-back:active, .snap-x:active { transform: translateY(2px); }
+.phone:has(.veil.show) .zoom-back, .phone:has(.pinfo.show) .zoom-back { display: none; }   /* 名單、手錶、圖鑑打開時；星球的說明卡也在左下 */
+.zoom-back[hidden], .snap-ui[hidden], .snap-last[hidden] { display: none; }
+.zoom-back:active, .snap-x:active { transform: translateY(2px); }
 /* 拍照模式：只留場景（按鈕、選單、提示都收起來）；拍到的就是現在看到的 */
 .phone.snap > :not(#scroller):not(#planet):not(#snapUi):not(#zoomBack):not(#photoView):not(#toast):not(#aiSide), .phone.snap:not(.in-room) #scroller, .phone.snap #planet > :not(#pscroll):not(#lobby),
 .phone.snap #lobby > :not(#lbScroll), .phone.snap .p-time, .phone.snap .spot-tw, .phone.snap .perch-ring, .phone.snap .pslot, .phone.snap .monitor.new::after { display: none; }
@@ -2092,13 +2108,6 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .snap-frame .br { right: 12px; bottom: 12px; border-width: 0 3px 3px 0; border-bottom-right-radius: 6px; }
 /* 12-22 相簿入口＝名單桌上的資料平板（桌子 svg 畫的那個，圖不變）：透明按鈕蓋住平板，底下一個小字牌「相簿」；
    看相簿時平板發光、小字牌變亮，左上「‹ 名單」回去 */
-.desk-album { position: absolute; left: 12px; top: 450px; z-index: 1; width: 88px; height: 78px; padding: 0; border: 0; background: none; }
-.desk-album b { position: absolute; left: 22px; top: 55px; height: 17px; padding: 0 9px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1.5px #6b4a5f;
-  color: #6b4a5f; font-size: 12px; line-height: 17px; letter-spacing: 1px; }
-.desk-album:active b { translate: 0 1px; }
-.crew[data-tab="album"] .desk .tablet { filter: drop-shadow(0 0 6px var(--glow)); }
-.crew[data-tab="album"] .desk-album b { background: var(--glow); }
-.crew.list[data-tab="album"] .crew-back { display: block; }
 .snap-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 .snap-flash.on { animation: snapFlash .45s ease-out; }
 @keyframes snapFlash { from { opacity: .9; } to { opacity: 0; } }

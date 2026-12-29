@@ -1,11 +1,13 @@
 // 開場劇情的畫面工具（12-13，新手劇情.md）：對話框、教學指引圈、提示、拖曳箭頭、等條件、黑幕。
 // 劇情順序本身寫在 main.js 最後的「開場劇情」那段；這裡只管畫面元件，不碰遊戲資料
-export function makeStory(phone, { avatar, clear, covered }) {   // clear(el)：圈到東西時，把蓋在上面的跳窗關掉（main.js 給）
+export function makeStory(phone, { avatar, clear, covered, route }) {   // route(el)：東西在主畫面上、人在別頁 → 先指「主畫面」鈕 { el, text }；鏡頭在動＝{}
+    // clear(el)：圈到東西時，把蓋在上面的跳窗關掉（main.js 給）
   const layer = document.createElement('div'); layer.className = 'story'; phone.append(layer);
   const k = () => phone.getBoundingClientRect().width / 390;   // 手機畫面縮放
   // 元素在手機畫面裡的位置（設計稿座標 390×844）
-  const box = el => { const P = phone.getBoundingClientRect(), r = el.getBoundingClientRect(), s = k();
-    return { l: (r.left - P.left) / s, t: (r.top - P.top) / s, w: r.width / s, h: r.height / s }; };
+  const box = el => { const P = phone.getBoundingClientRect(), s = k(), tg = el.querySelector(':scope > .tg');   // 主畫面上的東西：名牌一起圈
+    const R = [el, tg].filter(Boolean).map(e => e.getBoundingClientRect()), l = Math.min(...R.map(r => r.left)), t = Math.min(...R.map(r => r.top));
+    return { l: (l - P.left) / s, t: (t - P.top) / s, w: (Math.max(...R.map(r => r.right)) - l) / s, h: (Math.max(...R.map(r => r.bottom)) - t) / s }; };
   // 12-16 使用者：要圈的東西在畫面外（房間、星球、清單捲走了）就捲過來，不然教學把四周擋住，玩家滑不回去
   let revealAt = 0;
   const reveal = el => {
@@ -81,15 +83,17 @@ export function makeStory(phone, { avatar, clear, covered }) {   // clear(el)：
     const tip = document.createElement('div'); tip.className = 'st-tip ' + place; tip.textContent = text; tip.hidden = !text;
     // 12-23 小圓卡在設計室：點的是提示的字（「按這裡列印」），不是上面的按鈕 → 點提示也算點圈住的東西
     // 12-24 第三位小圓：點了「摸摸看」的字沒反應（圈住的是 svg 圖，svg 沒有 .click()）→ 圖就送一個會往上傳的點擊
-    tip.addEventListener('click', () => { const el = typeof target === 'function' ? target() : target; if (!el || !el.isConnected) return; if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    tip.addEventListener('click', () => { const { el } = aim(); if (!el || !el.isConnected) return; if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     layer.append(ring, tip);
     const walls = lock ? [block(), block(), block(), block()] : [];
     // 12-24 新小圓：按到被擋住的地方沒反應、也沒說明（以為壞掉）→ 提示牌跳一下，告訴玩家現在該點哪裡
     const nudge = () => { if (tip.hidden) return; tip.classList.remove('nudge'); void tip.offsetWidth; tip.classList.add('nudge'); };
     for (const w of walls) w.addEventListener('pointerdown', nudge);
     let shown = false;
+    const aim = () => { const t = typeof target === 'function' ? target() : target, r = t && route && route(t); return r ? r : { el: t, text, place }; };
     const put = () => {
-      const el = typeof target === 'function' ? target() : target;
+      const { el, text: say, place: side } = aim();
+      if (say && tip.textContent !== say) tip.textContent = say; tip.classList.toggle('below', side === 'below');
       // 12-24 第二輪 bug 3：圈到之後才打開的跳窗蓋住了圈的東西（信箱）→ 圈和提示先藏起來，跳窗關掉再出現
       const vis = el && el.isConnected && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
       const off = vis && shown && covered && covered(el), ok = vis && !off;   // off：被跳窗蓋著（不算重新出現，不再清跳窗）
@@ -106,7 +110,7 @@ export function makeStory(phone, { avatar, clear, covered }) {   // clear(el)：
         Object.assign(walls[i].style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' }));
       const tx = Math.min(390 - 90, Math.max(90, b.l + b.w / 2));
       tip.style.left = tx + 'px'; const h = tip.offsetWidth / 2 - 14; tip.style.setProperty('--ax', Math.max(-h, Math.min(h, b.l + b.w / 2 - tx)) + 'px');   // 小尖角對準圈的中間（提示被擠到邊邊時也一樣）
-      tip.style.top = (place === 'above' ? T - 12 : B + 12) + 'px';
+      tip.style.top = (side === 'below' ? B + 12 : T - 12) + 'px';
     };
     put(); const t = setInterval(put, 120);
     return () => { clearInterval(t); ring.remove(); tip.remove(); walls.forEach(w => w.remove()); };

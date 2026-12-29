@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f2e57">
 <title>鸚鵡蒐集</title>
-<link rel="stylesheet" href="css/game.css?v=20261228b">
+<link rel="stylesheet" href="css/game.css?v=20261229a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -85,7 +85,7 @@
     <div class="pc">
       <div class="pc-screen">
         <div class="titlebar"><i></i><i></i><i></i><b>ARCHIVE.db</b><span>BIRD-OS</span></div>
-        <div class="dtabs"><button data-tab="bird" class="on">鸚鵡 <i id="dnBird"></i></button><button data-tab="alien">外星動物</button><button data-tab="furn">家具 <i id="dnFurn"></i></button><button data-tab="planet">星球</button></div>
+        <div class="dtabs"><button data-tab="bird" class="on">鸚鵡 <i id="dnBird"></i></button><button data-tab="alien">外星動物</button><button data-tab="furn">家具 <i id="dnFurn"></i></button><button data-tab="planet">星球</button><button data-tab="album" hidden>相簿</button></div>
         <div class="pc-body"><div class="gutter" id="codeRain" aria-hidden="true"></div><div class="dgrid" id="dgrid"></div></div>
         <div class="statusbar"><b id="dexStatus"></b><span class="ticker" aria-hidden="true"><span id="ticker"></span></span></div>
       </div>
@@ -142,7 +142,7 @@
       </div>
       <div class="pcard" id="pcard"></div>
     </div>
-    <div class="desk-c"><i class="knob"></i><i class="keys"></i><i class="knob r"></i><i class="lever"></i>
+    <div class="desk-c">
       <!-- 12-17 使用者：物資從手冊搬出來，放控制台的「貨艙」 -->
       <button class="desk-btn" id="cargoBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8.5 12 4.5 20 8.5V17L12 21 4 17Z" fill="#e4fbf6" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 8.5 12 12.5 20 8.5M12 12.5V21" fill="none" stroke="#4a4a7a" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5 16 10.5V13.5" fill="none" stroke="#7ff0dc" stroke-width="1.8" stroke-linecap="round"/></svg>貨艙</button>
       <!-- 12-17 信箱：找新家的鳥一天後寄明信片回來；第一次送鳥去新家後出現 -->
@@ -332,7 +332,6 @@
     <button class="edge l" id="plEdgeL" aria-label="往左看"></button><button class="edge r" id="plEdgeR" aria-label="往右看"></button>
     <div class="hud"><span class="readout"><i></i><span id="planetNo">PLANET-01</span></span></div>
     <div class="tagplate"><b id="planetTag">JUNGLE</b></div>
-    <button class="out-btn back" id="backShip"><span class="hatch"><svg width="32" height="32" viewBox="0 0 32 32"><path d="M16 3c6 4 8 11 6 19h-12c-2-8 0-15 6-19z" fill="#fff" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="13" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><path d="M10 22l-4 5h6M22 22l4 5h-6" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><path d="M14 25v3M18 25v3" stroke="#ffb35c" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>回船上</b></button>
     <div class="pill-col"><button class="fixpill" id="fixPill" hidden><i class="fx-wr"></i><b>修理 0/3</b></button></div>
     <div class="pinfo" id="pinfo"></div>
     <!-- 第 8 段：廢棄太空站的破大廳（12-14 暫代圖，之後換正式圖）。東西的位置由 main.js 擺 -->
@@ -520,7 +519,7 @@
     <div class="bank"><div class="bank-t"><i></i><span id="bankT">CRYO GENE BANK</span><i></i></div><div class="genes" id="genes"></div></div>
     <!-- 12-17 研究（使用者：研究跟培育用一樣的材料，放進實驗室）：左上切換 培育／研究；研究＝用基因、食物研究家具設計圖（doc/系統/道具類別與研究室.md）
          資料修復機：名牌（點了換目標）＋光柱裡的損毀設計圖＋底座螢幕；四個注入格；材料從下面的材料庫點（跟培育一樣） -->
-    <div class="sb-dir lab-mode" id="labMode" hidden><button data-m="hatch" class="on">培育</button><button data-m="study">研究</button><button data-m="plant">種植</button></div>
+    <div class="sb-dir lab-mode" id="labMode" hidden><button data-m="hatch" class="on">培育</button><button data-m="study">研究</button></div>
     <svg class="rs-fx m-study" viewBox="0 0 390 420" aria-hidden="true"><defs>
       <linearGradient id="rsFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="rsColMask" maskUnits="userSpaceOnUse" x="0" y="210" width="390" height="170"><rect x="0" y="210" width="390" height="170" fill="url(#rsFade)"/></mask>
@@ -552,34 +551,59 @@
     <div class="garden m-plant" id="garden"></div>
   </section>
 
+  <!-- 12-28 主畫面：太空船（使用者：從上方斜斜看下來、有一點魚眼、向右轉）。每個東西是一個地方，點了鏡頭推近、換頁。
+       圖是一層一層的（art/hub/，由 版面示意-1228/export-hub.mjs 產生），船是 GPT 畫的（ai-art/139），主角和 AI 小鳥在 js/cast.js -->
+  <section class="page hub" id="hub">
+    <div class="hub-cam" id="hubCam">
+      <div class="hub-sky" id="hubSky"></div>
+      <i class="hub-rush" id="hubRush"></i>
+      <button class="hub-planet" id="hubPlanet" aria-label="停靠的星球"></button>
+      <i class="hub-glow"></i>
+      <img class="hub-ship" id="hubShip" src="art/hub/ship.webp" alt="" fetchpriority="high" style="left:-3.8px;top:295.4px;width:398px">
+      <i class="hub-jet" style="left:31px;top:610px"></i><i class="hub-jet" style="left:180.5px;top:646px"></i>
+      <button class="hplace" id="navBridge" aria-label="控制台" style="left:238px;top:315.8px;width:114.1px;height:89.4px"><i class="hit" style="clip-path:polygon(9.4px 12.8px,51.9px 0px,94.5px 12.8px,114.1px 51.1px,109.8px 85.1px,81.7px 76.6px,51.9px 85.1px,13.6px 51.1px)"></i><b class="tg" style="left:65px;top:86.2px"></b></button>
+      <button class="hplace" id="navDex" aria-label="圖鑑" style="left:136.7px;top:341.4px;width:102.2px;height:68.1px"><i class="hit" style="clip-path:polygon(0px 59.6px,29.8px 25.5px,80.9px 2.1px,97.9px 25.5px,102.2px 59.6px,46.8px 53.2px)"></i><b class="tg" style="left:50.3px;top:51.6px"></b></button>
+      <button class="hplace" id="navPlant" aria-label="種植" style="left:254.2px;top:397.5px;width:86px;height:82.6px"><i class="hit"></i><img class="h-crop" src="art/hub/crop.webp" alt="" style="left:11.5px;top:12.4px;width:71.1px"><b class="tg" style="left:43.8px;top:81.5px"></b></button>
+      <button class="hplace" id="navRoom" aria-label="房間" style="left:83.5px;top:394.6px;width:210.7px;height:153.3px"><i class="hit" style="clip-path:polygon(36.2px 31.9px,91.5px 6.4px,140.9px 0px,168.2px 27.7px,173.3px 74.5px,206.5px 87.3px,151.1px 117.1px,95.8px 153.3px,74.5px 142.6px,36.2px 95.8px,4.3px 70.2px)"></i><b class="tg" style="left:98.5px;top:143.4px"></b></button>
+      <button class="hplace" id="navLab" aria-label="實驗室" style="left:55.8px;top:472.5px;width:87.3px;height:97.1px"><i class="hit"></i><img class="h-egg" src="art/hub/egg.svg" alt="" style="left:16.4px;top:31px;width:26px"><b class="tg" style="left:14.2px;top:103.5px"></b></button>
+      <button class="hplace" id="navShop" aria-label="設計室" style="left:205.6px;top:495.5px;width:91.1px;height:74.1px"><i class="hit"></i><b class="tg" style="left:18.4px;top:77.5px"></b></button>
+      <button class="hplace" id="outBtn" aria-label="外出" style="left:229.5px;top:574.6px;width:79.2px;height:109px"><i class="hit"></i><img class="h-open" src="art/hub/door.webp" alt="" style="left:-0.9px;top:-0.8px;width:79.2px"><b class="tg" style="left:47.5px;top:108.4px"></b></button>
+      <button class="hplace" id="podBtn" aria-label="運輸艙" style="left:20px;top:220.9px;width:76.2px;height:64.3px"><i class="hit"></i><img class="h-pod" src="art/hub/pod.webp" alt="" style="left:0px;top:0px;width:76.6px"><b class="tg" style="left:38px;top:72.1px"></b></button>
+      <i class="hub-cast" id="hubCast"></i>
+    </div>
+  </section>
+  <i class="hub-shade" id="hubShade"></i>
+
   <div class="top">
-    <div class="pill">
+    <div class="pill" id="fPill" aria-label="羽毛（點了看產出速度）">
       <svg width="26" height="26"><use href="#feather" width="26" height="26" fill="#e4ddf0"/></svg>
       <span class="num" id="feathers">0</span><button class="plus" aria-label="取得羽毛">+</button>
-      <button class="rate-tag" id="rateRoom" hidden></button>
     </div>
-    <div class="pill goods" id="goodsPill" aria-label="叢林果"><i class="ic"></i><span class="num" id="goods">0</span><button class="rate-tag" id="rateOut" hidden></button></div>
     <div class="spacer"></div>
+    <!-- 12-28 使用者選 C：主畫面上是星球名牌，進到各頁換成小太空船（回主畫面） -->
+    <button class="round home" id="homeBtn" aria-label="主畫面" data-nosnap><svg width="28" height="24" viewBox="0 0 30 26"><path d="M4 16.500C4 9 10 4 17 4s10 4 10 8.500S22 22 14 22 4 20.500 4 16.500z" fill="#fff" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><path d="M4.500 17C9 20 19 19 26.500 13" fill="none" stroke="#7ff0dc" stroke-width="2.4" stroke-linecap="round"/><path d="M10.500 11.500l5-4 5 3.500v3.500h-10z" fill="#ffd0dc" stroke="#d27590" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="dock" id="dockPill"><i></i><span id="dockTx">叢林星</span></button>
-    <button class="round watch" id="watchBtn" aria-label="手冊" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="8" y="1.5" width="8" height="21" rx="3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="6.6" fill="#403f74" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#7ff0dc"/></svg><span class="rate-tag wait" id="watchTag" hidden></span></button>
+    <button class="round watch" id="watchBtn" aria-label="手冊" hidden><svg width="24" height="24" viewBox="0 0 24 24"><rect x="8" y="1.5" width="8" height="21" rx="3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="6.6" fill="#403f74" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#7ff0dc"/></svg><span class="wait-tag" id="watchTag" hidden></span></button>
     <button class="round" aria-label="設定" data-soon><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2 2.6 3.2-.6.6 3.2L20.4 9 19 12l1.4 3-2.6 1.8-.6 3.2-3.2-.6L12 22l-2-2.6-3.2.6-.6-3.2L3.6 15 5 12 3.6 9l2.6-1.8.6-3.2 3.2.6z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="#4a4a7a" stroke-width="1.5"/></svg></button>
   </div>
   <div class="rate-pop" id="ratePop"></div>
 
   <span class="brk l"></span><span class="brk r"></span>
-  <!-- 外出：玩家自己出門（12-11 使用者：不放在投影小鳥那圈，那些是請 AI 做的事） -->
-  <button class="out-btn pod-btn" id="podBtn" hidden><span class="hatch"><svg width="34" height="30" viewBox="0 0 34 30"><path d="M5 15 Q5 6 17 6 Q29 6 29 15 Q29 24 17 24 Q5 24 5 15z" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="2.2"/><circle cx="13" cy="15" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><circle cx="21" cy="15" r="3.4" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><path d="M2 20 l4 -2 M32 20 l-4 -2" stroke="#4a4a7a" stroke-width="2" stroke-linecap="round"/></svg></span><b>運輸艙</b><i class="pod-tag" id="podTag" hidden></i></button>
-  <button class="out-btn" id="outBtn"><span class="hatch"><svg width="30" height="34" viewBox="0 0 30 34"><rect x="3" y="2" width="24" height="30" rx="11" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="2.2"/><rect x="8" y="7" width="14" height="13" rx="6.5" fill="#403f74" stroke="#4a4a7a" stroke-width="1.6"/><circle cx="12.5" cy="11.5" r="2" fill="#fff"/><path d="M10 26h10" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/></svg></span><b>外出</b></button>
   <div class="tagplate"><b>CABIN A-01</b></div>
-  <!-- 12-17 掉落速度（使用者）：每個房間、戶外、太空站左上都有，點了看加成從哪來 -->
+  <!-- 12-28 產出速度（使用者）：上面只放羽毛，點了羽毛、果實一起看；太空站的在大廳左上 -->
   <div class="toast" id="toast" data-nosnap><i>♪</i><span></span></div>
 
   <div class="side" id="aiSide">
     <button class="holo-bird sleep" id="holoBird" aria-label="船上的 AI"><span class="emit"></span><span class="breath"><svg id="holoSvg"></svg></span><span class="zz">z</span></button>
     <button class="tool" id="lightBtn" aria-label="關燈"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z" fill="#ffe59a" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/></svg></span><label id="lightLbl">關燈</label></button>
     <button class="tool" id="lookBtn" aria-label="造型"><span class="disc"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fde3ea" stroke="#4a4a7a" stroke-width="1.5"/><circle cx="9" cy="10" r="1.8" fill="#7ff0dc"/><circle cx="14.5" cy="9" r="1.8" fill="#ffe59a"/><circle cx="15" cy="14.5" r="1.8" fill="#c9b8ff"/></svg></span><label>造型</label></button>
-    <button class="tool" id="foodBtn" aria-label="食物"><span class="disc ring" id="foodRing"><span><svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12h18" stroke="#6b4a3f" stroke-width="1.5"/><circle cx="8.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="12" cy="8.6" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="15.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/></svg></span></span><label id="foodLeft">—</label></button>
-    <button class="tool" id="editBtn" aria-label="擺設"><span class="disc"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="3" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="1.5"/><path d="M6 11V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><path d="M9 15.5h6" stroke="#4a4a7a" stroke-width="1.5" stroke-linecap="round"/></svg></span><label>擺設</label></button>
+  </div>
+
+  <!-- 12-28 房間右下：食物、擺設、拍照（戶外只有拍照） -->
+  <div class="room-acts" data-nosnap>
+    <button class="act in-only" id="foodBtn" aria-label="食物"><span class="disc ring" id="foodRing"><span><svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8z" fill="#ffd0dc" stroke="#6b4a3f" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12h18" stroke="#6b4a3f" stroke-width="1.5"/><circle cx="8.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="12" cy="8.6" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/><circle cx="15.5" cy="10" r="1.8" fill="#ffe59a" stroke="#6b4a3f" stroke-width="1"/></svg></span></span><b id="foodLeft">—</b></button>
+    <button class="act in-only" id="editBtn" aria-label="擺設"><span class="disc"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="3" fill="#dcf6ef" stroke="#4a4a7a" stroke-width="1.5"/><path d="M6 11V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.5"/><path d="M9 15.5h6" stroke="#4a4a7a" stroke-width="1.5" stroke-linecap="round"/></svg></span><b>擺設</b></button>
+    <button class="act" id="camBtn" aria-label="拍照" data-nosnap hidden><span class="disc"><svg width="32" height="32" viewBox="0 0 24 24"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.8l1.7-2.3h5l1.7 2.3H18A2.5 2.5 0 0 1 20.5 9v7.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.7" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><circle cx="17.2" cy="9.3" r=".9" fill="#4a4a7a"/></svg></span><b>拍照</b></button>
   </div>
 
   <div class="look" id="look"><div class="look-card">
@@ -594,16 +618,8 @@
   <div class="tray" id="tray"><h3>家具盒 <small>拖進房間擺放・拖回這裡收起</small></h3><div class="tgrid" id="trayGrid"></div></div>
   <div class="arr-ghost" id="arrGhost"></div>
 
-  <nav class="nav"><i class="nav-run"></i>
-    <div class="bay"><button id="navLab"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M16 6h8v9l8.5 12.5A5.5 5.5 0 0 1 28 36H12a5.5 5.5 0 0 1-4.5-8.5L16 15z" fill="#f4f0ff" stroke="#4a4a7a" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 25h18l2.6 3.8A3.6 3.6 0 0 1 28.6 34H11.4a3.6 3.6 0 0 1-3-5.2z" fill="#8fdccb"/><path d="M12 27.5h16" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><rect x="14" y="3.5" width="12" height="4.5" rx="2.2" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2"/><path d="M20 22l-2.8-2.6a1.8 1.8 0 0 1 2.8-2.2 1.8 1.8 0 0 1 2.8 2.2z" fill="#f7a8bb" stroke="#d27590" stroke-width="1"/><circle cx="24.5" cy="13" r="1.6" fill="#7ff0dc"/><circle cx="16" cy="30" r="1.4" fill="#fff"/></svg></span><span class="tx">實驗室</span></button><i class="led"></i></div>
-    <div class="bay"><button class="on" id="navRoom"><span class="ic"><svg width="42" height="42" viewBox="0 0 40 40"><path d="M6 19L20 8l14 11v13a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#fff" stroke="#d27590" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 35v-8a4 4 0 0 1 8 0v8" fill="#ffe59a" stroke="#d27590" stroke-width="2.2"/><circle cx="20" cy="18" r="2.6" fill="#8fdccb"/></svg></span><span class="tx">房間</span></button><i class="led"></i></div>
-    <div class="bay"><button id="navBridge"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="10" fill="#8fdccb" stroke="#4a4a7a" stroke-width="2.2"/><path d="M13 17c4 2 8-2 12 1" stroke="#45a693" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="20" rx="17" ry="5.5" fill="none" stroke="#f4c562" stroke-width="2.6" transform="rotate(-18 20 20)"/><path d="M10.5 17.5a10 10 0 0 1 19-3" fill="none" stroke="#4a4a7a" stroke-width="2.2"/></svg></span><span class="tx">控制台</span></button><i class="led"></i></div>
-    <div class="bay"><button id="navDex"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M16 28h8l2 5H14z" fill="#b3a6e0" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><rect x="11" y="32" width="18" height="4" rx="2" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2"/><rect x="4.5" y="5" width="31" height="24" rx="6" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="2.2"/><rect x="8.5" y="9" width="23" height="15" rx="3" fill="#403f74"/><path d="M14.5 21c0-4 2.4-7 5.6-7 1.3 0 2.4.8 2.9 2l3.5 1-3 1.2c0 1.6-1 2.8-2.6 2.8z" fill="#7ff0dc"/><circle cx="20.6" cy="16.6" r=".9" fill="#403f74"/><circle cx="29" cy="26.6" r="1.2" fill="#f7a8bb"/></svg></span><span class="tx">圖鑑</span></button><i class="led"></i></div>
-    <div class="bay"><button id="navShop"><span class="ic"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="6" y="7" width="28" height="6" rx="3" fill="#c9b8ff" stroke="#4a4a7a" stroke-width="2.2"/><path d="M9 13v18M31 13v18" stroke="#4a4a7a" stroke-width="2.2" stroke-linecap="round"/><rect x="16" y="13" width="8" height="6" rx="2" fill="#fff" stroke="#4a4a7a" stroke-width="2"/><path d="M20 19v2" stroke="#4a4a7a" stroke-width="2"/><path d="M15 31v-4a5 5 0 0 1 10 0v4z" fill="#f7a8bb" stroke="#4a4a7a" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="31" width="28" height="4" rx="2" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="2"/></svg></span><span class="tx">設計室</span></button><i class="led"></i></div>
-  </nav>
 
   <!-- 12-21 使用者：畫面放大＋拍照＋相簿。相機在右上（設定下面）；放大時旁邊出現「還原」。data-nosnap＝拍照時不會拍進去 -->
-  <button class="round cam-btn" id="camBtn" aria-label="拍照" data-nosnap hidden><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.8l1.7-2.3h5l1.7 2.3H18A2.5 2.5 0 0 1 20.5 9v7.5A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5z" fill="#cfc3f2" stroke="#4a4a7a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.7" fill="#7ff0dc" stroke="#4a4a7a" stroke-width="1.8"/><circle cx="17.2" cy="9.3" r=".9" fill="#4a4a7a"/></svg></button>
   <button class="zoom-back" id="zoomBack" data-nosnap hidden><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="#fff" stroke="#4a4a7a" stroke-width="2.4"/><path d="M7.6 10.5h5.8M15.6 15.6l4.9 4.9" stroke="#4a4a7a" stroke-width="2.4" stroke-linecap="round"/></svg><b>還原</b></button>
   <div class="snap-ui" id="snapUi" data-nosnap hidden>
     <div class="snap-frame" id="snapFrame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
@@ -686,8 +702,6 @@
         <g transform="translate(145 20)"><ellipse cx="40" cy="13" rx="40" ry="10" fill="#e3dbfa" stroke="#6b4a5f" stroke-width="2.5"/><ellipse cx="40" cy="11" rx="40" ry="10" fill="#f7f4ff" stroke="#6b4a5f" stroke-width="2.5"/>
           <ellipse class="lens" cx="40" cy="11" rx="28" ry="6" fill="#7ff0dc"/></g>
       </svg>
-      <!-- 12-22 使用者：桌上的資料平板（圖不變）點了開相簿，底下一個小字「相簿」。按鈕本身透明，蓋住平板和小字 -->
-      <button class="desk-album" id="albumBtn"><b>相簿</b></button>
       <!-- 投影：投影機兩側的細光線連到視窗下緣（不畫整片光錐） -->
       <svg class="rays" id="crewRays" viewBox="0 0 350 600"><path class="ray-fill"/><path class="ray-line"/></svg>
       <div class="holo-win crew-list"><div class="hw-head"><span id="rosterHead">CREW LIST</span><i></i><i></i><i></i></div><div class="rtabs" id="rtabs"><button data-t="ship">太空船<i></i></button><button data-t="station">太空站<i></i></button></div><div class="rgrid scroll-fade" id="rgrid"></div></div>
@@ -746,6 +760,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=20261228b"></script>
+<script type="module" src="js/main.js?v=20261229a"></script>
 </body>
 </html>
