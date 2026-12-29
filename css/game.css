@@ -1504,15 +1504,17 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .desk-btn.mail { order: -1; }   /* 12-17 信箱：在貨艙左邊 */
 .desk-n { position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--pink-d); color: #fff; font: 900 12px/20px inherit; box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(232,138,161,.8); }
 .desk-n[hidden] { display: none; }
-/* 房間右下的按鈕：食物、擺設、拍照（戶外只有拍照）；擺設、看名單、選造型時收起來 */
-.room-acts { position: absolute; right: 10px; bottom: 10px; z-index: 30; display: none; gap: 2px; }
+/* 房間、戶外最下面一排：右邊做事（食物、擺設、拍照；戶外只有拍照），左邊去別的地方（外出 ⇄ 房間）；擺設、看名單、選造型時收起來 */
+.room-acts { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 30; display: none; justify-content: flex-end; gap: 2px; pointer-events: none; }
 .in-room .room-acts, .in-planet .room-acts { display: flex; }
 /* 上面一排：主畫面、開場（no-nav＝走到實驗室之前）是星球名牌，其他頁是小太空船 */
-.in-hub .home, .no-nav .home, .phone:not(.in-hub):not(.no-nav) .dock, .arranging .room-acts, .in-planet .in-only { display: none; }
+.in-hub .home, .no-nav .home, .phone:not(.in-hub):not(.no-nav) .dock, .arranging .room-acts, .in-planet .in-only, .in-room .out-only, #phone:has(.lobby:not([hidden])) .act-go { display: none; }
 #phone:has(.lobby:not([hidden])) .home { position: absolute; right: 0; top: 0; }   /* 大廳裡上面只有這一顆：靠右上角 */
 #phone:has(.veil.show) .home, #phone:has(.veil.show) .room-acts, #phone:has(.look.show) .home, #phone:has(.look.show) .room-acts { display: none; }
-.act { width: 62px; border: 0; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+.act { width: 62px; border: 0; padding: 0; background: none; pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
 .act[hidden] { display: none; }
+.act-go { margin-right: auto; }
+.act-go.off { opacity: .5; }   /* 沒停靠星球：點了說要去控制台選 */
 .act:active { transform: translateY(2px); }
 .act .disc { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); box-shadow: var(--candy), 0 0 0 3px rgba(127,240,220,.55); }
 .act .ring > span { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; }

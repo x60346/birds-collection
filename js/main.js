@@ -1,9 +1,9 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261229d';
-import { makeStory } from './story.js?v=20261229d';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229d';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229d';
-import { makeCast, HX, HY } from './cast.js?v=20261229d';
+import * as G from './core.js?v=20261229e';
+import { makeStory } from './story.js?v=20261229e';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229e';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229e';
+import { makeCast, HX, HY } from './cast.js?v=20261229e';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1471,6 +1471,12 @@ function hubIn(id, go) {   // 推近 → 換頁
   hubShade.style.transition = 'opacity .2s .22s'; hubShade.style.opacity = 1;
   hubMoving = setTimeout(() => { hubMoving = 0; hub.classList.remove('moving'); hubCam.style.transition = hubCam.style.transform = ''; go(); hubShade.style.transition = 'opacity .25s'; hubShade.style.opacity = 0; }, 430);
 }
+function pageFade(tint, go) {   // 不經過主畫面、直接換頁（房間 ⇄ 戶外）：蓋一層顏色再換
+  if (hubMoving) return;
+  if (CALM.matches) return go();
+  hubShade.style.background = tint; hubShade.style.transition = 'opacity .18s'; hubShade.style.opacity = 1;
+  hubMoving = setTimeout(() => { hubMoving = 0; go(); hubShade.style.transition = 'opacity .25s'; hubShade.style.opacity = 0; }, 190);
+}
 function hubOut(from) {   // 從哪一頁回來，就從那個東西拉遠
   clearTimeout(hubMoving); hubMoving = 0;
   if (CALM.matches) { hubShade.style.opacity = 0; return; }   // 打開遊戲時先蓋著的那層要拿掉（減少動態時整片空白，12-29）
@@ -1506,6 +1512,7 @@ if (!CALM.matches) {   // 航行中飛過的光線：長、短、快、慢混著
 }
 function renderHub() {
   hubSky();   // 不在主畫面也先換好，回來就看得到
+  $('roomOut').classList.toggle('off', !state.docked);
   if (view !== 'hub') return;
   for (const [id, name, k] of HUB) {
     const el = $(id), dark = k && !G.isOpen(state, k), note = dark ? null : hubNote(id), html = dark ? '？' : name + (note ? `<small${note[1] ? ' class="ok"' : ''}>${note[0]}</small>` : ''), tg = el.querySelector('.tg');
@@ -4208,6 +4215,8 @@ $('planet').addEventListener('click', hideCard);
 renderPlanet();
 $('outBtn').onclick = () => PLANETS.some(q => q.id === docked) ? hubIn('outBtn', goOut) : goOut();   // 沒停靠：goOut 只跳提示
 $('hubPlanet').onclick = () => $('outBtn').click();
+$('roomOut').onclick = () => docked ? pageFade(HUB_TINT.outBtn, goOut) : goOut();   // 12-29 使用者：房間直接外出，不用繞主畫面
+$('planetIn').onclick = () => pageFade('#efeafd', () => showView('room'));
 renderDock();
 
 
@@ -4219,7 +4228,7 @@ function applyGates() {
   for (const [id, , k] of HUB) { const dark = !!k && !o(k); $(id).setAttribute('aria-disabled', dark); $(id).classList.toggle('dark', dark); }   // 主畫面：還沒開的地方暗著、寫「？」
   gate(document.querySelector('.top .pill'), 'feathers');
   gate(document.querySelector('.top .plus'), 'cabin');   // 取得羽毛：先不開
-  for (const [id, k] of [['foodBtn', 'food'], ['editBtn', 'edit'], ['lightBtn', 'light'], ['lookBtn', 'look'], ['cabinBtn', 'roster']]) gate($(id), k);
+  for (const [id, k] of [['foodBtn', 'food'], ['editBtn', 'edit'], ['lightBtn', 'light'], ['lookBtn', 'look'], ['cabinBtn', 'roster'], ['roomOut', 'out'], ['planetIn', 'out']]) gate($(id), k);
   gate(document.querySelector('.stabs [data-stab="cabin"]'), 'cabin');   // 艙房擴建：先不開
   document.querySelector('.dtabs [data-tab="album"]').hidden = !o('roster');   // 相簿：可以拍照以後（12-28 從船員名單搬到圖鑑）
   $('monitor').classList.toggle('off', !o('roster'));   // 牆上螢幕：介紹船員之前是黑的（12-14 使用者）
@@ -4229,8 +4238,9 @@ function applyGates() {
 }
 let aiShown = false;   // 劇情裡光點飄進來了沒
 const ST = makeStory(phone, { avatar: svg => holoSvg(svg, curShape(), HOLO_COLORS[look.color], false), clear: el => clearPops(el), covered: coveredBy,
-  route: el => !hub.contains(el) ? null : view !== 'hub' && hubAt(view) === el.id ? {} : view !== 'hub' ? { el: $('homeBtn'), text: '回主畫面', place: 'below' } : hubMoving ? {} : null });   // 12-28 要去的地方都在主畫面上：先回主畫面，再點那個東西
+  route: el => !hub.contains(el) ? null : view !== 'hub' && hubAt(view) === el.id ? {} : nearBtn(el) ? { el: nearBtn(el), text: nearBtn(el).getAttribute('aria-label'), place: 'above' } : view !== 'hub' ? { el: $('homeBtn'), text: '回主畫面', place: 'below' } : hubMoving ? {} : null });   // 12-28 要去的地方都在主畫面上：先回主畫面，再點那個東西
 const at = k => G.storyAt(state, k);
+function nearBtn(el) { const b = view === 'room' && el.id === 'outBtn' ? $('roomOut') : view === 'planet' && el.id === 'navRoom' ? $('planetIn') : null; return b && b.getClientRects().length ? b : null; }   // 教學要指的地方，這一頁就有捷徑 → 直接指捷徑
 const setStep = k => { state.story.step = k; save(); };
 function openSys(...ks) { for (const k of ks) state.open[k] = 1; save(); applyGates(); }
 const FEATHER_SVG = w => `<svg class="st-fall" width="${w}" height="${w}"><use href="#feather" width="${w}" height="${w}" fill="#fff"/></svg>`;
