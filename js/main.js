@@ -1,9 +1,9 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261229a';
-import { makeStory } from './story.js?v=20261229a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229a';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229a';
-import { makeCast, HX, HY } from './cast.js?v=20261229a';
+import * as G from './core.js?v=20261229b';
+import { makeStory } from './story.js?v=20261229b';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229b';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229b';
+import { makeCast, HX, HY } from './cast.js?v=20261229b';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -1495,8 +1495,8 @@ function hubSky() {
   const at = state.docked, k = state.travel ? 'travel' : at || 'drift';
   hub.classList.toggle('rush', !!state.travel); hub.classList.toggle('idle', !state.travel && !at);
   if (k === hubSkyNow) return;
-  hubSkyNow = k; const im = new Image(), box = $('hubSky'); im.alt = '';
-  im.onload = () => { if (hubSkyNow !== k) return; const old = [...box.children]; if (old.length && view === 'hub') im.className = 'fade'; box.append(im); setTimeout(() => old.forEach(e => e.remove()), 900); };
+  hubSkyNow = k; const im = new Image(), box = $('hubSky'); im.alt = ''; im.fetchPriority = 'high';   // 先下載天空，不要排在幾十張鳥圖後面（12-29 線上第一次打開，天空晚了好幾秒）
+  im.onload = () => { if (hubSkyNow !== k) return; const old = [...box.children]; if (view === 'hub') im.className = 'fade'; box.append(im); setTimeout(() => old.forEach(e => e.remove()), 900); };
   im.src = `art/hub/sky-${k}.webp`;
 }
 if (!CALM.matches) {   // 航行中飛過的光線：長、短、快、慢混著
@@ -5475,7 +5475,7 @@ const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: s
 async function runStory() {
   applyGates();
   if (!at('lab') && view !== 'room') showView('room');
-  if (at('dex')) { await Promise.race([Promise.all([...hub.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), ST.wait(2500)]); if (view === 'room') showView('hub'); }   // 先等圖好（不然會看到缺一塊的船）
+  if (at('dex')) { await Promise.race([Promise.all([ST.until(() => $('hubSky').firstChild), ...[...hub.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]), ST.wait(2500)]); if (view === 'room') showView('hub'); }   // 先等圖好（不然會看到缺一塊的船、沒有天空）；網路太慢就先開，天空到了再淡進來
   while (STEPS[state.story.step]) await STEPS[state.story.step]();
 }
 // 12-16 手冊、探索：舊存檔已經走過的劇情補記進去（看過，不亮新）
