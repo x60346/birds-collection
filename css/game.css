@@ -27,25 +27,25 @@
   .wall { position: absolute; inset: 0 0 calc(var(--floor-h) + 4px) 0;
     background:
       linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 42%, transparent 54%),
-      radial-gradient(circle, rgba(169,154,224,.28) 1.1px, transparent 1.6px) 0 0 / 22px 22px,
-      linear-gradient(#f3efff, #ebe5fd 60%, #e4dcfb); }
+      var(--w-pat),
+      linear-gradient(var(--w1), var(--w2) 60%, var(--w3)); }
   .wall::before { content: ''; position: absolute; left: 0; right: 0; top: 116px; height: 2px; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--glow) 12%, var(--glow) 88%, transparent); box-shadow: 0 0 8px 1px rgba(127,240,220,.55); opacity: .7; }
+    background: linear-gradient(90deg, transparent, var(--beam) 12%, var(--beam) 88%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--beam) 55%, transparent); opacity: .7; }
   /* 天花板燈條 */
-  .ceil { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: linear-gradient(#c9bdf0, #ddd4f8); }
+  .ceil { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: var(--ceil); }
   .ceil::after { content: ''; position: absolute; left: 40px; right: 40px; top: 10px; height: 4px; border-radius: 0 0 4px 4px;
     background: #fff; box-shadow: 0 0 10px 3px #fff, 0 0 30px 8px rgba(255,255,255,.7); }
   /* 牆腳：霧面光條 */
   .wall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px;
-    background: linear-gradient(#e9e3fc, #d9cff6); border-top: 2px solid #fff; box-shadow: inset 0 -3px 0 rgba(127,240,220,.45); }
+    background: var(--skirt); border-top: 2px solid #fff; box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--beam) 45%, transparent); }
   /* 牆和地板交界的發光線 */
-  .seam { position: absolute; left: 0; right: 0; bottom: var(--floor-h); height: 3px; background: var(--glow);
-    box-shadow: 0 0 6px 1px var(--glow), 0 0 18px 4px rgba(127,240,220,.45); }
+  .seam { position: absolute; left: 0; right: 0; bottom: var(--floor-h); height: 3px; background: var(--beam);
+    box-shadow: 0 0 6px 1px var(--beam), 0 0 18px 4px color-mix(in srgb, var(--beam) 45%, transparent); }
   /* 地板：光滑亮面＋倒影光＋很淡的長光線（不分塊） */
   .floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor-h);
     background:
-      linear-gradient(transparent 72px, rgba(255,255,255,.55) 72px 74px, transparent 74px 160px, rgba(255,255,255,.4) 160px 162px, transparent 162px),
-      linear-gradient(#d9f3ec, #c7ebe2); }
+      var(--f-pat),
+      linear-gradient(var(--f1), var(--f2)); }
   .floor::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 0%, rgba(255,255,255,.75), transparent 60%); }
   .floor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.35) 32%, transparent 44%, transparent 62%, rgba(255,255,255,.25) 70%, transparent 78%); }
 
@@ -398,7 +398,12 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
    world 寬 700：中間 390 是原本的畫面（.inner，座標照設計稿），左右各多 155 */
 .scroller { position: absolute; inset: 0; transform-origin: 50% 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
 .scroller::-webkit-scrollbar { display: none; }
-.world { position: relative; width: 700px; height: 844px; overflow-x: clip; --floor-h: 304px; }   /* 地板的高（12-29 使用者：加深，家具能擺前後兩排）；main.js 的 WALL、FLOOR 跟著它 */
+.world { position: relative; width: 700px; height: 844px; overflow-x: clip; --floor-h: 304px;   /* 地板的高（12-29 使用者：加深，家具能擺前後兩排）；main.js 的 WALL、FLOOR 跟著它 */
+  /* A-01 的牆和地板：上中下三色、花紋、牆腳、天花板。其他三間的在 js/cabins.js LOOK（12-30 使用者：每間功能一樣，只有牆和地板不同） */
+  --w1: #f3efff; --w2: #ebe5fd; --w3: #e4dcfb; --w-pat: radial-gradient(circle, rgba(169,154,224,.28) 1.1px, transparent 1.6px) 0 0 / 22px 22px;
+  --skirt: linear-gradient(#e9e3fc, #d9cff6); --ceil: linear-gradient(#c9bdf0, #ddd4f8);
+  --f1: #d9f3ec; --f2: #c7ebe2; --f-pat: linear-gradient(transparent 72px, rgba(255,255,255,.55) 72px 74px, transparent 74px 160px, rgba(255,255,255,.4) 160px 162px, transparent 162px);
+  --beam: var(--glow); }   /* 牆上和牆腳的光線 */
 .inner { position: absolute; left: 155px; top: 0; width: 390px; height: 844px; }
 /* 還能往哪邊滑：邊緣的小箭頭 */
 .edge { position: absolute; top: 398px; width: 36px; height: 48px; padding: 0; border: 0; background: none; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; cursor: pointer; }   /* 兩邊還能滑的箭頭；點了往那邊滑 */
@@ -426,7 +431,96 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .in-lab .side, .in-lab > .tagplate, .in-lab .brk, .in-lab > .edge, .in-dex .side, .in-dex > .tagplate, .in-dex .brk, .in-dex > .edge,
 .in-shop .side, .in-shop > .tagplate, .in-shop .brk, .in-shop > .edge,
 .in-bridge .side, .in-bridge > .tagplate, .in-bridge .brk, .in-bridge > .edge,
-.in-planet .side, .in-planet > .tagplate, .in-planet .brk, .in-planet > .edge { display: none; }
+.in-planet .side, .in-planet > .tagplate, .in-planet .brk, .in-planet > .edge,
+.shut-on .side, .shut-on > .edge { display: none; }
+/* 換房間（12-30 使用者：牌子維持原本的樣子）：牌子兩邊的小箭頭，顏色、描邊跟牌子一樣 */
+.room-go { position: absolute; top: 60px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: none; cursor: pointer; }
+.in-room.has-rooms:not(.arranging) > .room-go { display: block; }
+.room-go.l { left: calc(50% - 136px); }
+.room-go.r { right: calc(50% - 136px); }
+.room-go svg { position: absolute; left: 6px; top: 6px; width: 32px; height: 32px; overflow: visible; filter: drop-shadow(0 0 1.5px #fff); }   /* 白邊：沒電的房間很暗，箭頭才看得到 */
+.room-go path { fill: var(--pink); stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; }
+.room-go:active { scale: .88; }
+.room-go .fe { left: -8px; top: 12px; width: 20px; height: 20px; display: none; filter: drop-shadow(0 1px 0 var(--lav-d)); }
+.room-go.r .fe { left: 32px; }
+.room-go.has .fe { display: block; }   /* 那邊的房間有羽毛可以收 */
+/* 艙房自己的樣子（js/cabins.js）：#roomArt 牆和地板、#roomGlow 會發光的（關燈時還亮著；沒整理好的還不亮） */
+.room-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.room-art > svg { position: absolute; left: 0; top: 0; width: 700px; height: 844px; }
+.room-pic { position: absolute; inset: 0; }
+.room-pic img { position: absolute; max-width: none; transition: filter 1.4s; }
+.unlit .room-pic img { filter: brightness(.74) saturate(.5); }   /* 還沒整理：燈都沒開 */
+.room-pic.by-night { opacity: 0; transition: opacity .8s; }
+.by-night img { filter: brightness(1.08) saturate(1.3); }
+.lights-off .by-night { opacity: 1; }   /* 關燈：會發光的那一塊還亮著 */
+.room-veil { opacity: 0; transition: opacity 1.4s; }   /* 還沒整理：投影沒開 */
+.unlit .room-veil { opacity: 1; }
+.has-pic .seam { display: none; }   /* 底圖自己有牆腳 */
+.lit-up { transition: opacity .6s; }
+.lit-up .cell { position: absolute; transition: opacity .6s calc(var(--i) * 70ms); }   /* 剛整理好：燈一盞一盞亮 */
+.lights-off .cell.day { opacity: 0; }
+.unlit .lit-up, .unlit .lit-up .cell { opacity: 0; }
+.lights-off .lit-up { opacity: .8; }
+/* 底圖上的特效：星星輪流閃、流星、星塵慢慢飄、星系中心的光 */
+.cosmos { position: absolute; inset: 0; }
+.flare { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); background: radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent), radial-gradient(closest-side, #fff 6%, var(--c) 14%, transparent 52%); opacity: 0; animation: flare 5s ease-in-out infinite; }
+@keyframes flare { 0%, 55%, 100% { opacity: 0; transform: scale(.4); } 76% { opacity: .9; transform: scale(1); } }
+.sky-dust { position: absolute; inset: 0 0 330px; background: var(--starfield) 0 0 / 420px 320px; opacity: .5; animation: starDrift 240s linear infinite; }
+.sky-core { position: absolute; left: 234px; top: 160px; width: 260px; height: 150px; background: radial-gradient(closest-side, rgba(255,246,214,.9), rgba(255,190,232,.45) 45%, transparent); transform: rotate(-24deg); animation: skyCore 7s ease-in-out infinite; }
+@keyframes skyCore { 0%, 100% { opacity: .1; } 50% { opacity: .7; } }
+.meteor { position: absolute; left: 560px; top: 70px; width: 130px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff, rgba(180,255,240,.7) 30%, transparent); transform: rotate(-32deg); opacity: 0; animation: meteor 11s linear infinite; }
+.meteor.late { left: 330px; top: 40px; width: 96px; animation-duration: 17s; animation-delay: -8s; }
+@keyframes meteor { 0%, 90% { opacity: 0; transform: rotate(-32deg) translateX(0); } 92% { opacity: 1; } 100% { opacity: 0; transform: rotate(-32deg) translateX(-420px); } }
+.lamp { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); background: radial-gradient(closest-side, var(--c), transparent); opacity: .12; animation: lampBreathe 6s ease-in-out infinite; }
+@keyframes lampBreathe { 50% { opacity: .5; } }
+.spa-glow { position: absolute; left: 330px; top: 270px; width: 330px; height: 360px; background: radial-gradient(closest-side, rgba(120,245,225,.6), transparent); opacity: 0; transition: opacity .8s; }   /* 關燈：溫泉的光照出來 */
+.lights-off .spa-glow { opacity: 1; }
+/* 溫泉溫室：小瀑布、水圈、熱氣、螢火、來泡澡的溫溫 */
+.spa-fall { position: absolute; left: 514px; top: 346px; width: 34px; height: 128px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 25%); mask-image: linear-gradient(transparent, #000 25%); }
+.spa-fall::before { content: ''; position: absolute; inset: -120px 0 0; background: radial-gradient(closest-side, rgba(255,255,255,.95), transparent) 2px 0 / 5px 60px repeat-y, radial-gradient(closest-side, rgba(255,255,255,.8), transparent) 14px 24px / 6px 40px repeat-y, radial-gradient(closest-side, rgba(255,255,255,.9), transparent) 26px 10px / 5px 60px repeat-y; animation: spaFall 1.6s linear infinite; }
+@keyframes spaFall { to { transform: translateY(120px); } }
+.spa-ring { position: absolute; left: 470px; top: 474px; width: 112px; height: 20px; border: 1.6px solid #fff; border-radius: 50%; opacity: 0; animation: spaRing 4s ease-out infinite; }
+@keyframes spaRing { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .85; } 100% { opacity: 0; transform: scale(1); } }
+.spa-steam { position: absolute; top: 400px; width: var(--s); height: var(--s); background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,.28) 55%, transparent); opacity: 0; animation: steamUp 9s linear infinite; }
+@keyframes steamUp { 0% { opacity: 0; transform: translate(0, 20px) scale(.5); } 25% { opacity: .8; } 60% { transform: translate(14px, -70px) scale(1); } 100% { opacity: 0; transform: translate(-6px, -170px) scale(1.5); } }
+.spa-fly { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fffbe0; box-shadow: 0 0 6px 2px #ffe08a; opacity: 0; animation: flyAbout 8s ease-in-out infinite; }
+.lights-off .spa-fly { --glow: 1; }
+@keyframes flyAbout { 0%, 100% { opacity: 0; transform: translate(0, 0); } 35% { opacity: var(--glow, .55); } 60% { opacity: .15; } 80% { opacity: var(--glow, .55); transform: translate(var(--x), var(--y)); } }
+.spa-guest { position: absolute; left: 392px; top: 446px; width: 118px; transform-origin: 50% 90%; animation: spaGuest 80s linear infinite; }   /* 泡一會兒就走，過一陣子再來 */
+@keyframes spaGuest { 0%, 6% { opacity: 0; transform: translateY(12px); } 8%, 52% { opacity: 1; transform: translateY(0); } 54%, 100% { opacity: 0; transform: translateY(12px); } }
+/* 海玻璃房：燈塔的光慢慢掃過牆、光沿著浪跑 */
+.room-art > .sweep { height: 560px; opacity: .8; transform-origin: 353px 86px; animation: sweep 18s ease-in-out infinite; transition: opacity .8s; }
+@keyframes sweep { 0%, 100% { transform: rotate(-52deg); } 50% { transform: rotate(52deg); } }
+.lights-off .room-art > .sweep, .unlit .room-art > .sweep { opacity: 0; }
+.wave-run { position: absolute; left: 0; top: 340px; width: 260px; height: 190px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: waveRun 7s ease-in-out infinite; }
+@keyframes waveRun { 0% { transform: translateX(-260px); } 70%, 100% { transform: translateX(700px); } }
+/* 還沒整理的艙房：蓋在房間上面（main.js renderShut、js/cabins.js） */
+.room-shut { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.room-shut[hidden] { display: none; }
+.room-shut canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .7s; }
+.shut-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.shut-go { position: absolute; left: 50%; bottom: 34px; height: 64px; padding: 0 30px; border-radius: 32px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1.2; white-space: nowrap; }
+.shut-go:active { transform: translate(-50%, 2px); }
+.shut-go small { display: flex; align-items: center; gap: 5px; font-size: 14px; letter-spacing: 0; }
+.shut-go small > svg { width: 22px; height: 22px; }
+.shut-go.off { background: linear-gradient(#f4f1fb, #dcd5ee); box-shadow: inset 0 3px 0 rgba(255,255,255,.8), 0 4px 0 var(--lav-d); color: var(--navy); text-shadow: none; }
+.shut-run .top, .shut-run > .room-go { pointer-events: none; }   /* 整理到一半先不能換房間 */
+.duster { position: absolute; left: 0; top: 0; width: 120px; height: 200px; translate: 135px 290px; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(74,58,90,.3)); transition: opacity .4s; }
+.dust-puff { position: absolute; width: 26px; height: 20px; margin: -10px 0 0 -13px; border-radius: 50%; background: #f4ece4; pointer-events: none; animation: dustPuff .7s ease-out forwards; }
+@keyframes dustPuff { from { opacity: .9; scale: .5; } to { opacity: 0; scale: 1.7; translate: 0 26px; } }
+.swept .duster, .swept .web { opacity: 0; }
+.web { transition: opacity .6s; }
+.junk, .night, .gen { transition: opacity .7s; }
+.room-shut.done :where(.junk, .gen) { opacity: 0; }
+.gen .fill { stroke-dasharray: var(--fill, 0) 100; opacity: min(1, var(--fill, 0)); transition: stroke-dasharray .25s; }
+.lamps rect { fill: #6b689c; transition: fill .3s; }
+.lit .lamps rect { fill: var(--pink); }
+.lit .night { opacity: 0; animation: lampOn .9s steps(1); }   /* 閃兩下才亮起來 */
+@keyframes lampOn { 0%, 34% { opacity: 1; } 18%, 52% { opacity: .15; } 60% { opacity: .7; } 78% { opacity: 0; } }
+.crack { opacity: calc(1 - var(--melt, 0) * .35); transition: opacity .7s; filter: drop-shadow(0 0 calc(var(--melt, 0) * 10px) var(--glow)); }
+.mended .crack { opacity: 0; }
+.shut-fly { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-items: center; pointer-events: none; }
+.shut-fly svg { width: 40px; height: 40px; flex: none; }
 .in-hub .scroller, .in-lab .scroller, .in-dex .scroller, .in-shop .scroller, .in-bridge .scroller, .in-planet .scroller { visibility: hidden; }   /* 房間照常在後面跑，只是不顯示（羽毛的 z-index 會蓋過培育室） */
 .hub { background: linear-gradient(#1b1c5d, #2f3183 50%, #5153ad); }   /* 天空的圖還沒到時的底色 */
 .hud { position: absolute; inset: 0; pointer-events: none; }
@@ -1362,10 +1456,13 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .traces { position: absolute; left: 0; top: 0; width: 700px; height: 844px; pointer-events: none; }
   .traces path, .traces circle { fill: none; stroke: rgba(169,154,224,.16); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .6s; }
   .traces circle { fill: rgba(255,255,255,.5); }
-  .traces .flow { stroke: var(--glow); stroke-width: 3; filter: drop-shadow(0 0 3px var(--glow)); opacity: .75; }
+  .traces.bare path { stroke: none; }   /* 別間的線畫在 #roomGlow，這裡只留給光跑 */
+  .traces .flow { stroke: var(--beam); stroke-width: 3; filter: drop-shadow(0 0 3px var(--beam)); opacity: .75; }
   /* 關燈：牆和地板變暗，電路的線和光變清楚；家具和鳥也暗一點，舷窗和螢幕照常亮 */
   .dim { position: absolute; inset: 0; background: #2c2a5e; opacity: 0; transition: opacity .8s; pointer-events: none; }
   .lights-off .dim { opacity: .62; }
+  .has-pic .dim { background: #3f3f96; mix-blend-mode: multiply; }   /* 有底圖的房間：顏色變深，不要變灰 */
+  .lights-off .has-pic .dim { opacity: .92; }
   .lights-off .traces path, .lights-off .traces circle { stroke: rgba(127,240,220,.22); }
   .lights-off .traces .flow { opacity: 1; stroke-width: 3.5; }
   .lights-off #furniture > .thing, .lights-off #birds > .bwrap, .lights-off #furniture > .rack { filter: brightness(.62) saturate(.85); }   /* 浮光棲架本身會發光，不調暗 */
@@ -1509,7 +1606,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .room-acts { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 30; display: none; justify-content: flex-end; gap: 2px; pointer-events: none; }
 .in-room .room-acts, .in-planet .room-acts { display: flex; }
 /* 上面一排：主畫面、開場（no-nav＝走到實驗室之前）是星球名牌，其他頁是小太空船 */
-.in-hub .home, .no-nav .home, .phone:not(.in-hub):not(.no-nav) .dock, .arranging .room-acts, .in-planet .in-only, .in-room .out-only, #phone:has(.lobby:not([hidden])) .act-go { display: none; }
+.in-hub .home, .no-nav .home, .phone:not(.in-hub):not(.no-nav) .dock, .arranging .room-acts, .shut-on .room-acts, .in-planet .in-only, .in-room .out-only, #phone:has(.lobby:not([hidden])) .act-go { display: none; }
 #phone:has(.lobby:not([hidden])) .home { position: absolute; right: 0; top: 0; }   /* 大廳裡上面只有這一顆：靠右上角 */
 #phone:has(.veil.show) .home, #phone:has(.veil.show) .room-acts, #phone:has(.look.show) .home, #phone:has(.look.show) .room-acts { display: none; }
 .act { width: 62px; border: 0; padding: 0; background: none; pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
@@ -1730,6 +1827,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .st-talk.think { justify-content: center; text-align: center; background: rgba(255,255,255,.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--sub); border: 2.5px dashed var(--gold); box-shadow: 0 0 0 4px rgba(255,229,154,.4), 0 0 16px rgba(255,214,120,.9); }
 .st-talk.think p { font-weight: 500; font-size: 14px; }
 .st-talk.ask { flex-wrap: wrap; padding-right: 16px; }   /* 12-17 AI 問、玩家選：選項在句子下面靠右 */
+.st-talk.ask p { flex: 1 1 0; }   /* 12-30 句子長也留在頭像旁邊，不掉到下一排 */
 .st-opts { flex-basis: 100%; pointer-events: auto; }   /* 按鈕跟跳窗一樣（.sb-acts）：薄荷色＝要、框線＝不要 */
 .st-talk .more { position: absolute; right: 14px; bottom: 10px; font-style: normal; font-size: 11px; opacity: .6; animation: blink 1.4s infinite; }
 /* 12-24 教學是 AI 在帶 → 圈和提示都用 AI 的薄荷色（金黃留給主角）。提示＝AI 框的縮小版：深藍底＋薄荷光邊 */

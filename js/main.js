@@ -1,9 +1,10 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261229f';
-import { makeStory } from './story.js?v=20261229f';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261229f';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261229f';
-import { makeCast, HX, HY } from './cast.js?v=20261229f';
+import * as G from './core.js?v=20261230a';
+import { makeStory } from './story.js?v=20261230a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261230a';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261230a';
+import { makeCast, HX, HY } from './cast.js?v=20261230a';
+import { dressRoom, loadRooms, roomReady, shutArt, dustOn, COBWEB, DUSTER } from './cabins.js?v=20261230a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -41,6 +42,9 @@ let offset = DEV ? Number(localStorage.getItem(OFFSET_KEY) || 0) : 0;
 const now = () => Date.now() + offset;
 
 // ---------- 房間自由擺放的範圍（房間座標：中間 390 寬那塊左上角＝0,0；整個房間 x 從 -155 到 545）----------
+// 12-30 使用者：艙房有四間，每間都能佈置，畫面一次看一間（roomNo＝第幾間，換間用 setRoom）
+let roomNo = 0, shutOn = false;   // shutOn＝這間還沒整理（蓋著灰塵、暗著、窗戶裂了）
+const furnHere = () => state.room.furniture.filter(f => G.furnRoom(f) === roomNo);
 // 規則在 doc/系統/房間與家具.md：牆上家具整個在牆面，不能重疊、不能蓋到舷窗和螢幕；
 // 地上家具只算底盤（12-29 使用者）：底盤整個在地板上、底盤不互相重疊就能放，上半身可以遮到後面
 const ROOM = { l: -155, r: 545 }, WALL = { top: 110, bottom: 540 }, FLOOR = { top: 540, bottom: 770 }, GRID = 10;   // 540＝牆和地板的接縫（css --floor-h）；770 以下是按鈕
@@ -327,7 +331,7 @@ let zoom = 1, zSc = null, zEl = null, zSharpT = 0, pinch = null, snapping = fals
 // → 放大、拍照時 AI 小鳥不換地方（不飛進畫面、不讓位、不找地方停），大小和位置跟著放大倍率；剛縮回來那一下的捲動也不算
 const holoStay = () => !!zEl || snapping || performance.now() < zQuiet;
 function zScene() {   // 現在這個畫面能放大的：[捲動框, 場景那層]
-  if (view === 'room') return [scroller, scroller.firstElementChild];
+  if (view === 'room') return shutOn ? null : [scroller, scroller.firstElementChild];
   if (view !== 'planet') return null;
   const sc = $('lobby').hidden ? $('pscroll') : $('lbScroll');
   return [sc, sc.firstElementChild];
@@ -419,7 +423,7 @@ function snapOn() {
 function snapOff() { if (!snapping) return; snapping = false; phone.classList.remove('snap'); $('snapUi').hidden = true; zoomUi(); }
 $('camBtn').onclick = snapOn; $('snapClose').onclick = snapOff; $('zoomBack').onclick = zoomHome;
 phone.addEventListener('click', e => { if (snapping && !e.target.closest('#snapUi, #zoomBack, #photoView')) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拍照時點場景不會開東西
-const placeName = () => view === 'room' ? '房間' : !$('lobby').hidden ? '太空站' : pName(state.docked || G.STATION_HOME);
+const placeName = () => view === 'room' ? '房間' + (state.rooms.length ? ' ' + G.ROOMS[roomNo].no : '') : !$('lobby').hidden ? '太空站' : pName(state.docked || G.STATION_HOME);
 const stamp = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 let lastUrl = null;
 function showLast(thumb) {
@@ -511,7 +515,7 @@ const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 // 這個位置能不能放（不能就回傳 true）；ignore＝自己（移動時不跟自己比）
 function blocked(f, ignore) {
   const g = geo(f); if (!g) return true;
-  const r = g.rect, q = g.base, others = state.room.furniture.filter(o => o.uid !== ignore && o !== f && ART[o.id]).map(geo);
+  const r = g.rect, q = g.base, others = state.room.furniture.filter(o => o.uid !== ignore && o !== f && ART[o.id] && G.furnRoom(o) === G.furnRoom(f)).map(geo);
   if (r.l < ROOM.l || r.r > ROOM.r) return true;   // 左右超出房間會被切掉
   if (q) return q.t < FLOOR.top || q.b > FLOOR.bottom || others.some(o => o.base && hit(q, o.base));
   if (r.t < WALL.top || g.body.b > WALL.bottom || BANS.some(([l, t, rr, b]) => hit(r, { l, t, r: rr, b }))) return true;
@@ -565,7 +569,7 @@ function pick(e) {
 }
 function renderFurniture() {
   const box = $('furniture'); box.innerHTML = ''; drawCircuit();
-  for (const f of zOrder(state.room.furniture)) if (ART[f.id]) box.append(furnitureEl(f));
+  for (const f of zOrder(furnHere())) if (ART[f.id]) box.append(furnitureEl(f));
   if (arranging) renderArrange();
 }
 // 鳥站在家具 f 的第幾個位子（房間座標），連同這個位子的玩法要用到的點；家具翻轉時鳥的面向也跟著翻
@@ -578,7 +582,8 @@ function perchOf(f, spot) {
   return { ...base, x: g.X(p.ix), y: g.Y(p.iy), flip: m < 0, play: p.play,
     walk: p.walk && p.walk.map(P), leap: p.leap, nest: p.nest && p.nest.map(P), rungs: p.rungs && p.rungs.map(P), seeds: P(p.seeds), hangY: p.hang && g.Y(p.hang), bell: P(A.bell), pivot: P(A.pivot) };
 }
-// 羽毛的位置：放在家具旁邊（鳥一直換地方，放腳下會蓋住牠）；同一件家具的合成一堆。房間還沒有鳥能玩的家具時，放在地板中間
+// 羽毛的位置：放在家具旁邊（鳥一直換地方，放腳下會蓋住牠）；同一件家具的合成一堆。房間還沒有鳥能玩的家具時，放在 A-01 地板中間
+const dropRoom = d => { const f = state.room.furniture.find(x => x.uid === d.furnitureUid); return f ? G.furnRoom(f) : 0; };   // 這堆羽毛在哪一間
 const dropSpotOf = furnitureUid => {
   const f = state.room.furniture.find(x => x.uid === furnitureUid), g = f && geo(f); if (!g) return furnitureUid == null ? { left: 236, top: 682 } : null;
   return G.FURNITURE[f.id].place === 'wall' ? { left: f.flip ? g.body.l - 50 : g.body.r - 30, top: g.body.t - 52, on: true } : { left: f.flip ? g.body.l - 50 : g.body.r - 30, top: g.body.b - 56 };   // 牆上：放在家具上面的右端（不要像掉下去）；地上：放在右邊（蛋糕屋門口的站棍在左邊）。翻轉就換邊
@@ -595,7 +600,7 @@ const GROUND = { room: [-125, 515, 590, 752], jungle: [345, 585, 610, 690], tide
 const slotXY = i => i < 0 ? PILE_XY[planetNow()] : SLOT_XY[planetNow()][i];
 const outItem = i => { const it = G.landOf(state, planetNow()).slots[i]; if (!it || !ART[it.id]) return null; const [x, y] = slotXY(i); return { uid: 'out' + i, id: it.id, x: x / OUT_K, y: (y + 12) / OUT_K }; };
 const SC = {
-  room: { key: 'room', box: $('birds'), tap: $('play'), birds: () => state.visitors, at: v => v.furnitureUid, seen: () => view === 'room', items: () => state.room.furniture, item: uid => state.room.furniture.find(f => f.uid === uid),
+  room: { key: 'room', box: $('birds'), tap: $('play'), birds: () => shutOn ? [] : state.visitors.filter(v => G.visitRoom(state, v) === roomNo), at: v => v.furnitureUid, seen: () => view === 'room', items: furnHere, item: uid => state.room.furniture.find(f => f.uid === uid),
     ground: () => GROUND.room, furn: uid => $('furniture').querySelector(`[data-uid="${uid}"]`), point: e => toRoom(e), near: 44 },
   out: { key: 'out', box: $('outBirds'), tap: $('outBirds'), birds: () => G.outdoorVisitors(state), at: v => v.slot, seen: () => view === 'planet' && $('lobby').hidden, items: () => [0, 1, 2].map(outItem).filter(Boolean), item: outItem,
     ground: () => GROUND[planetNow()].map(n => n / OUT_K), furn: uid => $('pLayer').querySelector(`[data-uid="${uid}"]`), near: 78,
@@ -1038,7 +1043,7 @@ setInterval(() => {
 const pileOf = n => n <= 10 ? 'f1' : n <= 20 ? 'f2' : 'f3';
 function renderDrops() {
   const groups = new Map();
-  for (const d of state.drops) { const k = String(d.furnitureUid), g = groups.get(k) || { n: 0, at: d.furnitureUid }; g.n += d.feathers; groups.set(k, g); }
+  for (const d of state.drops) if (dropRoom(d) === roomNo) { const k = String(d.furnitureUid), g = groups.get(k) || { n: 0, at: d.furnitureUid }; g.n += d.feathers; groups.set(k, g); }
   const box = $('drops');
   for (const el of [...box.children]) if (!el.classList.contains('gone') && !groups.has(el.dataset.spot)) el.remove();
   for (const [spot, g] of groups) {
@@ -1053,6 +1058,7 @@ function renderDrops() {
     const pile = pileOf(g.n);
     if (el.dataset.pile !== pile) { el.dataset.pile = pile; el.innerHTML = `<svg class="sway" width="80" height="65" viewBox="0 0 64 52"><use href="#${pile}"/></svg>`; }
   }
+  renderRoomTag();
 }
 function collect(el) {
   const spot = el.dataset.spot, t = now();
@@ -1063,7 +1069,7 @@ function collect(el) {
   p.style.left = (el.offsetLeft + 22) + 'px'; p.style.top = (el.offsetTop - 4) + 'px';
   phone.append(p); setTimeout(() => p.remove(), 900);
   el.classList.add('gone'); setTimeout(() => el.remove(), 300);
-  save(); renderHud();
+  save(); renderHud(); renderRoomTag();
 }
 
 // ---------- 點家具 → 選哪隻鳥來這裡玩（12-15；12-28 使用者改規則）----------
@@ -1118,9 +1124,9 @@ function seatLoc(b, F) {
   if (seatOrig.includes(b.uid)) return '';
   return whereIs(b);
 }
-// 現在在哪裡玩：在家具上寫家具名；戶外的加「戶外・」，跟房間同名的家具才分得出來（12-16）
+// 現在在哪裡玩：在家具上寫家具名，整理好別間之後加門牌（A-02・棚架）；戶外的加「戶外・」，跟房間同名的家具才分得出來（12-16）
 function whereIs(b) {
-  const v = state.visitors.find(v => v.birdUid === b.uid), f = v && state.room.furniture.find(x => x.uid === v.furnitureUid); if (v) return f ? G.FURNITURE[f.id].name : '在房間';
+  const v = state.visitors.find(v => v.birdUid === b.uid), f = v && state.room.furniture.find(x => x.uid === v.furnitureUid); if (v) return state.rooms.length ? (f ? '' : '在 ') + G.ROOMS[G.visitRoom(state, v)].no + (f ? '・' + G.FURNITURE[f.id].name : '') : f ? G.FURNITURE[f.id].name : '在房間';
   const o = outV(b.uid), it = o && outItem(o.slot); return !o ? '' : it ? '戶外・' + G.FURNITURE[it.id].name : '在戶外';
 }
 // 12-22 AI 玩家試玩：送走留在房間的鳥，羽毛越來越少也不知道為什麼 → 送之前提醒
@@ -1299,9 +1305,94 @@ function setArranging(on) {
   renderFurniture(); renderArrange(); edges();
   if (!on) renderDrops();   // 家具可能動過：羽毛重新放
 }
+// ---------- 換房間（12-30 使用者）：四間都能佈置，鳥自己在各間飛來飛去。牌子寫現在哪一間，兩邊的小箭頭換上一間、下一間（繞一圈）；還沒整理的也能去看看、在那裡整理 ----------
+const roomStep = r => (r + G.ROOMS.length) % G.ROOMS.length;
+const roomWay = r => roomStep(r - roomNo) > G.ROOMS.length / 2 ? $('roomPrev') : $('roomNext');   // 去那一間按哪一邊比較近
+function renderRoomTag() {
+  $('roomTag').textContent = 'CABIN ' + G.ROOMS[roomNo].no; if (phone.classList.toggle('has-rooms', G.isOpen(state, 'cabin') || state.rooms.length > 0)) loadRooms();
+  const has = new Set(state.drops.map(dropRoom).filter(r => r !== roomNo).map(roomWay)); for (const b of [$('roomPrev'), $('roomNext')]) b.classList.toggle('has', has.has(b));   // 那邊有羽毛可以收
+}
+for (const [id, d] of [['roomPrev', -1], ['roomNext', 1]]) $(id).onclick = () => pageFade('#efeafd', () => { setRoom(roomStep(roomNo + d)); if (shutOn && !storyBusy) { storyBusy = true; shutTalk().finally(() => storyBusy = false); } }, roomReady(roomStep(roomNo + d)));
+// 教學：帶到第 r 間（隔兩間就按兩次）
+async function guideRoom(r, lock) {
+  while (view === 'room' && roomNo !== r) { const from = roomNo; await ST.guide(roomWay(r), '去 ' + G.ROOMS[r].no + ' 看看', () => roomNo !== from || view !== 'room', 'below', lock); await ST.wait(450); }
+}
+function setRoom(r) {
+  if (r === roomNo) return;
+  snapOff(); zoomOff(); roomNo = r; aiSide.classList.remove('open'); $('roomFood').hidden = true; dressRoom(world, r, G.alienCaught(state)); drawRoom();
+}
+function drawRoom() {   // 家具、鳥、羽毛整個換成這一間的（鳥直接在位子上，不飛進飛出）
+  shutOn = !G.roomOpen(state, roomNo); world.classList.toggle('unlit', shutOn); renderShut(); scroller.scrollLeft = 155;
+  for (const b of [...birdEls.values()]) if (b.sc === SC.room) { birdEls.delete(b.uid); b.gen++; b.wrap.remove(); if (b.lie) b.lie.remove(); }
+  Object.assign(HB, { ...SILL, mode: 'perch' });
+  renderFurniture(); renderDrops(); syncBirds(false);
+}
+// ---------- 整理空艙房（12-30 使用者選「每間壞的地方不一樣，用的東西也不一樣」）：ROOMS 的 why → 說的話、按鈕、怎麼整理 ----------
+const CLEAN = {
+  dust:  { see: '灰塵好厚喔……', how: '鳥鳥掉的羽毛，\n剛好可以綁一支撢子！', find: '', go: '做羽毛撢子', run: runDust },
+  dark:  { see: '這間沒電耶，好暗。', how: '叢林果的能量很高，\n放進去就會亮了！', find: '要找能量很高的東西才行。', go: '放進叢林果', run: runDark },
+  crack: { see: '窗戶裂了……', how: '把海玻璃熔一熔，\n就能補起來！', find: '要找能補玻璃的東西才行。', go: '補窗戶', run: runCrack },
+};
+const costKnown = r => G.ROOMS[r].cost === 'feathers' || G.ROOMS[r].cost in state.goods;   // 還沒看過的特產不寫名字
+const costIcon = r => G.ROOMS[r].cost === 'feathers' ? FEATHER(20) : matIcon(G.ROOMS[r].cost);
+function renderShut() {
+  const el = $('shut'); phone.classList.toggle('shut-on', shutOn); el.hidden = !shutOn; if (!shutOn) { el.innerHTML = ''; return; }
+  const why = G.ROOMS[roomNo].why;
+  if (el.dataset.r !== String(roomNo) || !el.firstChild) {
+    el.dataset.r = roomNo; el.innerHTML = shutArt(why) + (why === 'dust' ? '<canvas width="195" height="422"></canvas>' + COBWEB : '') + '<button class="btn shut-go"></button>';
+    if (why === 'dust') dustOn(el.querySelector('canvas'));
+    el.querySelector('.shut-go').onclick = cleanUp;
+  }
+  const { n } = G.ROOMS[roomNo], ok = G.canClean(state, roomNo), know = costKnown(roomNo), name = know ? G.costName(roomNo) : '？', b = el.querySelector('.shut-go');
+  b.classList.toggle('off', !ok); b.innerHTML = `<span>${know ? CLEAN[why].go : '還不能整理'}</span><small>${know ? costIcon(roomNo) : ''}${name}${ok || !know ? '×' + n : ' ' + G.roomHave(state, roomNo) + '/' + n}</small>`;
+}
+// AI 說這間怎麼了：每間說一次；用的東西一開始沒看過，之後看過了再說一次
+async function shutTalk() {
+  const know = costKnown(roomNo) ? 2 : 1, said = state.story.shutSaid || (state.story.shutSaid = {}), C = CLEAN[G.ROOMS[roomNo].why]; if (said[roomNo] === know) return;
+  said[roomNo] = know; save(); await ST.talk([['ai', C.see], ['ai', know === 2 ? C.how : C.find]]);
+}
+async function cleanUp() {
+  const r = roomNo, R = G.ROOMS[r], known = costKnown(r); if (storyBusy) return;
+  if (!G.canClean(state, r)) return toast(!known ? '還不知道要用什麼耶……' : G.costName(r) + '不夠耶，' + (R.cost === 'feathers' ? '等鳥鳥再掉一點吧' : pName(R.cost) + '的鳥鳥會撿回來'));
+  if (!G.cleanRoom(state, r, now()).ok) return;
+  const first = !state.story.roomsTold; state.story.roomsTold = 1; state.story.cabinLater = 0; storyBusy = true; phone.classList.add('shut-run'); save(); renderHud();   // 東西一放進去就算整理好了（中途關掉遊戲也不會白花）
+  try {
+    const el = $('shut'); el.querySelector('.shut-go').remove();
+    await CLEAN[R.why].run(el);
+    el.classList.add('done'); world.classList.remove('unlit'); await ST.wait(1900); el.classList.remove('done');   // 雜物收掉，牆上和地上的光亮起來（星圖、燈籠花、海玻璃）
+    toast('現在可以住 ' + state.cabin + ' 隻囉！'); if (roomNo !== r || view !== 'room') return;   // 整理到一半離開了
+    drawRoom(); await ST.wait(300);
+    const v = state.visitors.find(v => v.furnitureUid == null); if (v) { G.holdBird(state, v.birdUid, now(), 2 * G.MIN, { gx: .5, gy: .05, r }); save(); syncBirds(true); await ST.wait(1500); }   // 馬上有一隻飛進來看看（只找地上的，正在家具上玩的不搶）
+    await ST.talk([['ai', '好寬敞！又可以孵蛋囉。'], ...(first ? [['ai', '想擺什麼都可以，\n鳥鳥也會自己飛過來玩喔！']] : [])]);
+  } finally { phone.classList.remove('shut-run'); storyBusy = false; applyGates(); }
+}
+// 灰塵：拿著撢子擦掉
+async function runDust(el) {
+  const cv = el.querySelector('canvas'); el.insertAdjacentHTML('beforeend', DUSTER); const d = el.querySelector('.duster'); let px = 0, py = 0;
+  const move = e => { const [x, y] = [e.clientX, e.clientY], P = phone.getBoundingClientRect(), k = P.width / 390, X = (x - P.left) / k, Y = (y - P.top) / k; d.style.translate = `${X - 60}px ${Y - 40}px`;
+    if (e.buttons && Math.hypot(X - px, Y - py) > 46) { px = X; py = Y; const f = document.createElement('i'); f.className = 'dust-puff'; f.style.left = X + (Math.random() - .5) * 50 + 'px'; f.style.top = Y + (Math.random() - .5) * 40 + 'px'; el.append(f); setTimeout(() => f.remove(), 700); } };
+  cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
+  const stop = ST.hint('手指擦一擦，把灰塵掃掉');
+  await wipeAway(cv, cv, cv.getContext('2d'), 36, .55);
+  stop(); cv.style.opacity = 0; el.classList.add('swept'); await ST.wait(700);
+}
+// 沒電、窗戶裂了：東西一個一個飛過去（to＝飛到哪裡，手機畫面座標）
+async function feed(el, [x, y], each) {
+  const ic = costIcon(roomNo);
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async i => { const f = document.createElement('span'); f.className = 'shut-fly'; f.innerHTML = ic; el.append(f); const a = (i - 2.5) * 26;
+    await f.animate([{ translate: `${195 + a}px 700px`, scale: .4, opacity: 0 }, { translate: `${195 + a * 1.8}px 620px`, scale: 1.25, opacity: 1, offset: .35 }, { translate: `${x}px ${y}px`, scale: .5, opacity: 1 }], { duration: 900, delay: i * 170, easing: 'cubic-bezier(.4,.1,.6,1)', fill: 'backwards' }).finished; f.remove(); each(i + 1); }));
+}
+async function runDark(el) {
+  await feed(el, [195, 455], n => el.style.setProperty('--fill', n / 6 * 100)); await ST.wait(350);
+  el.classList.add('lit'); await ST.wait(1300);
+}
+async function runCrack(el) {
+  await feed(el, [97, 227], n => el.style.setProperty('--melt', n / 6)); await ST.wait(250);
+  el.classList.add('mended'); await ST.wait(1300);
+}
 // 家具動過：房間的鳥跟著重新站好
 function rebuildBirds() {
-  for (const b of birdEls.values()) { const v = b.sc === SC.room && state.visitors.find(v => v.birdUid === b.birdUid); if (!v) continue;
+  for (const b of birdEls.values()) { const v = b.sc === SC.room && SC.room.birds().find(v => v.birdUid === b.birdUid); if (!v) continue;
     standAt(b, pointOf(b.sc, v), spotKey(b.sc, v)); equip(b).catch(() => {}); if (b.ratio) layoutBird(b); }
   syncBirds(false);
 }
@@ -1317,7 +1408,7 @@ function renderArrange() {
   for (const x of world.querySelectorAll('.arr-box, .arr-base, .arr-sel')) x.remove();
   $('arrTools').classList.remove('show');
   if (!arranging) return;
-  { const n = G.placedCount(state), el = $('capN'); el.textContent = '家具 ' + n + '/' + G.ROOM_CAP; el.classList.toggle('full', n >= G.ROOM_CAP); }   // 牆上加地上合起來算
+  { const n = G.placedCount(state, null, roomNo), el = $('capN'); el.textContent = (state.rooms.length ? G.ROOMS[roomNo].no + ' ' : '') + '家具 ' + n + '/' + G.ROOM_CAP; el.classList.toggle('full', n >= G.ROOM_CAP); }   // 牆上加地上合起來算
   for (const d of $('furniture').children) d.onpointerdown = e => startMove(e, Number((pick(e) || d).dataset.uid));
   renderTray();
   const f = state.room.furniture.find(x => x.uid === selected); if (!f) return;
@@ -1332,7 +1423,7 @@ function renderTray() {
   const box = $('trayGrid'); box.innerHTML = '';
   const ids = Object.keys(ART).filter(id => G.spareFurniture(state, id) > 0);
   for (const id of ids) {
-    const place = G.FURNITURE[id].place, full = G.placedCount(state) >= G.ROOM_CAP;
+    const place = G.FURNITURE[id].place, full = G.placedCount(state, null, roomNo) >= G.ROOM_CAP;
     const c = document.createElement('div'); c.className = 'tcard' + (full ? ' off' : '');
     c.innerHTML = `<span class="where w-${place}">${place === 'wall' ? '牆上' : '地上'}</span><span class="n">${G.spareFurniture(state, id)}</span><div class="pic">${thumbOf(id, 78, 58)}</div><b>${G.FURNITURE[id].name}</b>`;
     c.onpointerdown = e => full ? toast('放不下更多家具囉') : startNew(e, id);
@@ -1361,7 +1452,7 @@ function startMove(e, uid) {
 function startNew(e, id) {
   e.preventDefault();
   const place = G.FURNITURE[id].place;
-  adrag = { f: { uid: -1, id, x: 200, y: place === 'wall' ? 400 : 700 }, uid: null, dx: 0, dy: place === 'wall' ? 0 : -10, moved: true, fresh: true };
+  adrag = { f: { uid: -1, id, r: roomNo, x: 200, y: place === 'wall' ? 400 : 700 }, uid: null, dx: 0, dy: place === 'wall' ? 0 : -10, moved: true, fresh: true };
   selected = null; renderArrange();
   const el = furnitureEl(adrag.f); el.dataset.uid = 'new'; $('furniture').append(el);
   dragMove(e);
@@ -1381,7 +1472,7 @@ function dragMove(e) {
   let box = world.querySelector('.arr-box'); if (!box) { box = document.createElement('div'); box.className = 'arr-box'; world.append(box); }
   const at = b => ({ left: b.l + 155 + 'px', top: b.t + 'px', width: b.r - b.l + 'px', height: b.b - b.t + 'px' });
   Object.assign(box.style, at(q), { visibility: ot ? 'hidden' : '' });
-  if (g.base && !world.querySelector('.arr-base')) for (const o of state.room.furniture) { const b = o.uid !== adrag.uid && ART[o.id] && geo(o).base; if (!b) continue; const s = document.createElement('div'); s.className = 'arr-base'; Object.assign(s.style, at(b)); world.append(s); }   // 其他家具佔住的底盤
+  if (g.base && !world.querySelector('.arr-base')) for (const o of furnHere()) { const b = o.uid !== adrag.uid && ART[o.id] && geo(o).base; if (!b) continue; const s = document.createElement('div'); s.className = 'arr-base'; Object.assign(s.style, at(b)); world.append(s); }   // 其他家具佔住的底盤
   box.classList.toggle('bad', bad);
   // 拖到家具盒上：房間裡的先藏起來，手指下面跟著一張小圖
   tray.classList.toggle('drop', ot);
@@ -1395,7 +1486,7 @@ function dragEnd() {
   phone.classList.remove('arr-dragging'); tray.classList.remove('drop'); $('arrGhost').style.display = 'none';
   if (d.moved && d.ot) { if (!d.fresh) { unplace(d.uid); return; } }                 // 拖回家具盒＝收起
   else if (d.moved && !d.bad) {
-    if (d.fresh) { const r = G.placeFurniture(state, d.f.id, now(), { x: d.f.x, y: d.f.y }); if (r.ok) selected = r.uid; else toast(r.reason); }
+    if (d.fresh) { const r = G.placeFurniture(state, d.f.id, now(), { x: d.f.x, y: d.f.y, r: roomNo }); if (r.ok) selected = r.uid; else toast(r.reason); }
     else { G.moveFurniture(state, d.uid, { x: d.f.x, y: d.f.y, flip: d.f.flip }); rebuildBirds(); }
     save();
   } else if (d.moved && d.bad) toast('這裡放不下喔');                                       // 紅色放手：退回去（12-19 使用者：提示「這裡放不下」）
@@ -1465,6 +1556,7 @@ function showView(v) {
   else closeStation();   // 12-20 使用者：在太空站按「回船上」，大廳還開著 → 房間「+3/時」的清單被藏住點不開。離開星球就把太空站關好
   if (v === 'dex' || v === 'shop' || v === 'lab') freeAct(v);
   setArranging(false);
+  if (v !== 'room' && shutOn) setRoom(0);   // 離開沒整理的艙房，下次回來是 A-01
   $('roomFood').hidden = true;
   phone.classList.toggle('in-hub', v === 'hub'); phone.classList.toggle('in-lab', v === 'lab'); phone.classList.toggle('in-dex', v === 'dex'); phone.classList.toggle('in-shop', v === 'shop'); phone.classList.toggle('in-bridge', v === 'bridge'); phone.classList.toggle('in-planet', v === 'planet'); phone.classList.toggle('in-room', v === 'room');
   if (v === 'lab') renderLab();
@@ -1486,19 +1578,21 @@ function hubZoom(id) {   // 鏡頭推到這個東西前面
   const el = $(id), s = Math.min(3.2, 330 / el.offsetWidth), x = el.offsetLeft + el.offsetWidth / 2, y = el.offsetTop + el.offsetHeight / 2;
   return `translate(${195 - x * s}px, ${400 - y * s}px) scale(${s})`;
 }
+let hubBack = false;   // 正在拉遠（剛回到主畫面）：這時按名牌也算數，不然手機忙的時候會像沒反應（12-30）
 function hubIn(id, go) {   // 推近 → 換頁
-  if (hubMoving) return;
+  if (hubMoving && !hubBack) return;
+  clearTimeout(hubMoving); hubMoving = 0; hubBack = false;
   if (CALM.matches) return go();
   hub.classList.add('moving'); hubShade.style.background = HUB_TINT[id] || '#efeafd';
   hubCam.style.transition = 'transform .42s cubic-bezier(.5, 0, .8, .5)'; hubCam.style.transform = hubZoom(id);
   hubShade.style.transition = 'opacity .2s .22s'; hubShade.style.opacity = 1;
   hubMoving = setTimeout(() => { hubMoving = 0; hub.classList.remove('moving'); hubCam.style.transition = hubCam.style.transform = ''; go(); hubShade.style.transition = 'opacity .25s'; hubShade.style.opacity = 0; }, 430);
 }
-function pageFade(tint, go) {   // 不經過主畫面、直接換頁（房間 ⇄ 戶外）：蓋一層顏色再換
+function pageFade(tint, go, ready) {   // 不經過主畫面、直接換頁（房間 ⇄ 戶外）：蓋一層顏色再換；ready＝要等的圖
   if (hubMoving) return;
-  if (CALM.matches) return go();
+  if (CALM.matches) return ready ? ready.then(go) : go();
   hubShade.style.background = tint; hubShade.style.transition = 'opacity .18s'; hubShade.style.opacity = 1;
-  hubMoving = setTimeout(() => { hubMoving = 0; go(); hubShade.style.transition = 'opacity .25s'; hubShade.style.opacity = 0; }, 190);
+  const id = hubMoving = setTimeout(async () => { if (ready) { await ready; if (hubMoving !== id) return; } hubMoving = 0; go(); hubShade.style.transition = 'opacity .25s'; hubShade.style.opacity = 0; }, 190);   // 等的時候去了別頁（hubMoving 被清掉）就不換
 }
 function hubOut(from) {   // 從哪一頁回來，就從那個東西拉遠
   clearTimeout(hubMoving); hubMoving = 0;
@@ -1507,7 +1601,7 @@ function hubOut(from) {   // 從哪一頁回來，就從那個東西拉遠
   hub.classList.add('moving'); hubCam.style.transition = 'none'; hubCam.style.transform = hubZoom(id);
   hubShade.style.background = HUB_TINT[id] || '#efeafd'; hubShade.style.transition = 'none'; hubShade.style.opacity = 1; void hubCam.offsetWidth;
   hubCam.style.transition = 'transform .5s cubic-bezier(.2, .6, .3, 1)'; hubCam.style.transform = ''; hubShade.style.transition = 'opacity .3s'; hubShade.style.opacity = 0;
-  hubMoving = setTimeout(() => { hubMoving = 0; hub.classList.remove('moving'); }, 500);
+  hubBack = true; hubMoving = setTimeout(() => { hubMoving = 0; hubBack = false; hub.classList.remove('moving'); }, 500);
 }
 // 名牌：名字＋正在等的東西（倒數、可以收成、羽毛）。[文字, 是不是可以去拿了]
 function hubNote(id) {
@@ -1591,7 +1685,7 @@ $('navPlant').onclick = () => hubIn('navPlant', () => { labMode = 'plant'; showV
 function labBadge() {
   const ready = G.eggReady(state, now()) || (!state.birds.length && !state.incubator);
   const crop = plantOpen() && G.gardenState(state).plots.some((_, i) => G.plotState(state, i, now()).st === 'ready');   // 12-17 種的長好了也提醒
-  const empty = !ready && !crop && G.isOpen(state, 'lab') && !state.incubator && G.shipCount(state) < state.cabin && view !== 'lab', pod = podBirds().length && !(podTrip() && podTrip().arriveAt > now());
+  const empty = !ready && !crop && G.isOpen(state, 'lab') && !state.incubator && !G.cabinFull(state) && view !== 'lab', pod = podBirds().length && !(podTrip() && podTrip().arriveAt > now());
   $('homeBtn').classList.toggle('badge', !!(ready || crop || pod || empty)); $('homeBtn').classList.toggle('empty', empty && !pod);   // 12-28 主畫面鈕的記號：有東西可以拿＝「!」、培育機空著＝「+」；主畫面上看名牌
   renderHub();
   // 剛好的那一刻：在別頁就通知一聲，點了直接過去（主畫面上名牌自己會變）
@@ -1654,7 +1748,7 @@ function renderLab() {
   lab.classList.toggle('res', labMode === 'study'); lab.classList.toggle('plant-on', labMode === 'plant');
   lab.classList.toggle('egg-on', labMode === 'hatch' && !!state.incubator && !document.querySelector('.bank .mem-spot'));   // 12-29 孵蛋中：選擇區收起來、機器放大（回憶的線索還在選擇區上時不收，不然找不到）
   $('cabinN').textContent = G.shipCount(state) + '/' + state.cabin; renderMonitor();
-  $('cabinBtn').classList.toggle('full', G.shipCount(state) >= state.cabin);
+  $('cabinBtn').classList.toggle('full', G.cabinFull(state));
   if (labMode === 'study') return renderStudy();
   if (labMode === 'plant') return renderPlant();
   const t = now(), inc = state.incubator, ready = G.eggReady(state, t);
@@ -1745,7 +1839,7 @@ $('labGo').onclick = async () => {
     return;
   }
   const r = G.startIncubation(state, mix[0], mix[1], t, mixFood);
-  if (!r.ok) { toast(r.reason); if (r.full) openRoster(); return; }
+  if (!r.ok) { if (r.full) askCabin(); else toast(r.reason); return; }
   if (r.fail) {   // 12-23 使用者：失敗不扣基因，跟研究一樣留在格子裡（原本清空，看起來像用掉了）
     lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); setTimeout(() => lab.classList.remove('shake'), 500);   // 晃完就拿掉，不然切回實驗室會再晃一次
     toast('沒反應耶，基因都還在', r.feathers && '獲得羽毛×' + r.feathers + '！');
@@ -2187,7 +2281,7 @@ async function playDream(id) {
 // 12-24 第二輪 bug 4：AI 說「點我，幫我挑個造型吧！」，夢卻搶先連播三個 → 邀請後 2 分鐘內、造型窗開著都不播；一次回房間只播一個（在房間待 5 分鐘也可以下一個）
 function dreamCheck() {
   const id = G.nextDream(state);
-  if (!id || storyBusy || view !== 'room' || ST.layer.children.length || document.querySelector('.veil.show, .dream-veil') || !G.storyAt(state, 'free')) return;
+  if (!id || storyBusy || booting || shutOn || view !== 'room' || ST.layer.children.length || document.querySelector('.veil.show, .dream-veil') || !G.storyAt(state, 'free')) return;
   if (lookEl.classList.contains('show') || (lookAskAt && performance.now() - lookAskAt < 120000)) return;
   if (dreamVisit === roomVisit && performance.now() - dreamEnd < 300000) return;
   dreamVisit = roomVisit;
@@ -2679,7 +2773,8 @@ function renderCrewInfo() {
   const b = crewList[crewIdx], sp = G.SPECIES[b.species], rv = state.visitors.find(v => v.birdUid === b.uid), loc = G.birdLoc(b);
   const on = rv && state.room.furniture.find(f => f.uid === rv.furnitureUid), ov = !rv && outV(b.uid), oit = ov && outItem(ov.slot);
   // 12-23 使用者：鳥跟家具互動不寫「坐」，寫鳥的動作，跟著家具類型（core.js FURN_TYPES）
-  const here = rv ? (on ? '在' + G.FURNITURE[on.id].name + G.furnAct(on.id) : '正在房間玩') : ov ? (oit ? '在戶外的' + G.FURNITURE[oit.id].name + G.furnAct(oit.id) : '在戶外玩') : '';   // 12-16 戶外的原本寫成「在艙房休息」
+  const no = rv && state.rooms.length ? G.ROOMS[G.visitRoom(state, rv)].no : '';
+  const here = rv ? (on ? '在' + (no && no + ' 的') + G.FURNITURE[on.id].name + G.furnAct(on.id) : no ? '正在 ' + no + ' 玩' : '正在房間玩') : ov ? (oit ? '在戶外的' + G.FURNITURE[oit.id].name + G.furnAct(oit.id) : '在戶外玩') : '';   // 12-16 戶外的原本寫成「在艙房休息」
   const box = $('crewInfo');
   box.innerHTML = `<div class="hw-head"><span>CREW No.${String(state.birds.length - crewIdx).padStart(3, '0')}</span><i></i><i></i><i></i></div>
     <b>${birdName(b)} ${sp.short}</b>
@@ -2715,12 +2810,12 @@ async function switchCrew(d) {
 }
 // 12-16 GPT 試玩：在艙房休息的鳥不知道怎麼讓牠出來 → 「留在房間」（12-28 改名，原本叫「找位子」）：關掉名單，打開有空位的家具，牠先放在空位上，按「完成」就坐上去
 async function crewSeat(b) {
-  const at = G.openSpots(state, 'room', b.species)[0];
+  const free = G.openSpots(state, 'room', b.species), at = free.find(p => (p.r || 0) === roomNo) || free[0];   // 先找現在這一間
   if (!at) return toast(state.room.furniture.some(f => G.FURNITURE[f.id].spots) ? '房間的家具都有鳥在玩了耶' : '房間還沒有能玩的家具耶');
   if (crewBusy) return; crewBusy = true;
   await crewFlyAway(); $('rosterVeil').classList.remove('show'); crewBusy = false;
   if (view !== 'room') showView('room');
-  openSeat({ out: false, id: at.at }); if (!seatAt) return;
+  setRoom(at.r || 0); openSeat({ out: false, id: at.at }); if (!seatAt) return;
   seatDraft[at.spot] = b.uid; seatI = at.spot; renderSeat();
 }
 // 鳥飛走（上一步、離開、送走）
@@ -3027,7 +3122,7 @@ function openDexFurn(id) {
 }
 
 // ---------- 主迴圈：每秒把時間補到現在 ----------
-// ---------- 商店（12-10）：家具、食物、艙房。買東西要按兩下（第一下變「確定？」），避免手滑 ----------
+// ---------- 商店（12-10）：家具、食物。買東西要按兩下（第一下變「確定？」），避免手滑 ----------
 let shopTab = 'furn', armed = null, armTimer;
 const FEATHER = w => `<svg width="${w}" height="${w}"><use href="#feather" width="${w}" height="${w}" fill="#fff"/></svg>`;
 for (const b of document.querySelectorAll('.stabs button')) b.onclick = () => { shopTab = b.dataset.stab; armed = null; renderShop(); };
@@ -3046,16 +3141,14 @@ function buyBtn(key, price, onBuy) {
 // 設計室（12-11 改版，原本的商店）：主角一個人在船上，沒有交易對象 → 用 3D 列印機，羽毛倒進漏斗當原料。
 // 家具的設計稿來自船上的「地球生活資料庫」；還沒有的設計稿之後到星球、廢棄太空站找（小樣先用「準備中」的家具示意）。
 // 點下面的設計稿 → 列印機上出現立體光線投影；按列印 → 照著投影一層一層印出實物（使用者 12-11）
-const shopSel = { furn: 'perch', cabin: 'cabin', part: 'stand', dream: null };
-const CABIN_ICON = w => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 24 24"><path d="M3 11L12 4l9 7v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fff" stroke="#4a4a7a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" fill="#ffe08a" stroke="#4a4a7a" stroke-width="1.2"/></svg>`;
+const shopSel = { furn: 'perch', part: 'stand', dream: null };
 const ready = id => G.FURNITURE[id].price && ART[id] && G.hasBlueprint(state, id);   // 有設計圖才能印（12-13：沒有的是黑影）
-// 用單引號：這個網址會放進 style="…" 裡，雙引號會把屬性截斷（12-11 修：船艙改造、未取得家具、零件的投影原本都變成方塊）
+// 用單引號：這個網址會放進 style="…" 裡，雙引號會把屬性截斷（12-11 修：未取得家具、零件的投影原本都變成方塊）
 const svgUrl = s => "url('data:image/svg+xml;utf8," + encodeURIComponent(s.includes('xmlns') ? s : s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')).replace(/'/g, '%27') + "')";
 // 立體投影：用東西本身的形狀當遮罩，裡面是縱橫交錯的光線；棚架、試管架不是圖片，用同樣光線畫外形
 function holoOf(key) {
   if (shopTab === 'dream') return `<div class="holo" style="width:132px;height:99px;--src:${svgUrl(svgOf(PHOTO[key], 132, 99, '0 0 120 90'))}"></div>`;
   if (shopTab === 'part') return `<div class="holo" style="width:110px;height:110px;--src:${svgUrl(PART_ICON[key].replace('<svg', '<svg width="110" height="110"'))}"></div>`;
-  if (key === 'cabin') return `<div class="holo" style="width:104px;height:104px;--src:${svgUrl(CABIN_ICON(104))}"></div>`;
   const f = G.FURNITURE[key];
   if (!ready(key)) return `<div class="holo faint" style="width:100px;height:88px;--src:${svgUrl(f.place === 'wall' ? SHAPE_WALL : SHAPE_FLOOR)}"></div>`;
   if (key === 'perch') return '<div class="holo box" style="width:130px;height:12px;border-radius:6px;margin-bottom:40px"></div>';
@@ -3084,7 +3177,6 @@ function renderShop() {
   if (shopTab === 'part') for (const [n, id] of Object.keys(G.PARTS).entries()) { const p = G.PARTS[id], got = rp().parts[id] || rp().fixed[p.fix]; card(id, '', fileNo(n + 1) + `<div class="pic">${PART_ICON[id].replace('<svg', '<svg width="46" height="46"')}</div>${got ? '<span class="price">有了</span>' : price(p.price)}`); }
   if (shopTab === 'dream') for (const id of dreamed) { const st = G.dreamState(state, id);
     card(id, st === 'dream' ? 'soon' : '', fileNo(dreamNo(id)) + `<div class="pic">${st === 'dream' ? MOON_IC : polaroid(id, 50)}</div><span class="price">${{ dream: '還沒印', photo: '找找看', found: '想起來了' }[st]}</span>`); }
-  if (shopTab === 'cabin') { const p = G.cabinPrice(state); card('cabin', '', fileNo(1) + `<div class="pic">${CABIN_ICON(46)}</div>${p !== null ? price(p) : '<span class="price">最大了</span>'}`); }
   renderPad();
 }
 // ---------- 12-17 研究（實驗室的「研究」模式）：選一件家具（目標）→ 從下面材料庫點材料放進四格（基因、食物，最多 4 份）→ 研究 ----------
@@ -3325,14 +3417,6 @@ function renderPad() {
     const b = document.createElement('button'); b.className = 'buy';
     if (st === 'dream') { b.textContent = '印出來'; b.onclick = () => printDreamPhoto(key); buy.append(b); }
     else if (st === 'photo') { b.textContent = '去' + PLACE_NAME[place] + '找找看'; b.onclick = () => showView(place); buy.append(b); }
-  } else {
-    const p = G.cabinPrice(state);
-    real = CABIN_ICON(104);
-    left = [ico(ICO.crew(G.shipCount(state) + '/' + state.cabin), `現在住 ${G.shipCount(state)} 隻，最多 ${state.cabin} 隻`)];
-    $('padName').textContent = '艙房擴建模組';
-    $('padOwn').textContent = p !== null ? `多住 ${G.CABIN_STEP} 隻：${state.cabin} → ${state.cabin + G.CABIN_STEP}（最多 ${G.CABIN_MAX}）` : '已經擴建到最大了';
-    $('padDwg').textContent = 'MOD-001 · SCALE 1:20';
-    if (p !== null) buy.append(buyBtn('cabin', p, print(() => { const r = G.expandCabin(state, now()); if (r.ok) toast('艙房變大囉！可以住 ' + state.cabin + ' 隻'); return r; })));
   }
   const shown = printed === key || (shopTab === 'dream' && G.dreamState(state, key) !== 'dream');   // 夢的照片印好了就一直顯示照片
   item.innerHTML = `<div class="ghost">${holoOf(key)}</div>${shown ? `<div class="real">${real}</div>` : ''}`;
@@ -3358,7 +3442,7 @@ function tick(first) {
 settleFurniture(); renderFurniture();
 if (DEV) for (const id of (new URLSearchParams(location.search).get('dream') || '').split(',').filter(Boolean)) G.addDream(state, id, now());   // 12-18 記憶：測試用排夢
 tick(true);
-if (G.storyAt(state, 'free') && !state.birds.length && !state.incubator) { showView('lab'); setTimeout(() => toast('選兩個基因，孵出第一隻鳥吧！'), 600); }   // 劇情中的開局由開場劇情帶
+if (G.storyAt(state, 'free') && !state.birds.length && !state.incubator) setTimeout(() => { showView('lab'); setTimeout(() => toast('選兩個基因，孵出第一隻鳥吧！'), 600); });   // 劇情中的開局由開場劇情帶。等整個檔案跑完再換頁：鳥全部送走再打開，以前會卡住（12-30）
 setInterval(() => tick(false), 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(false); });
 
@@ -3403,7 +3487,7 @@ if (DEV) {
 
 // ---------- 浪漫科幻（12-11）：鳥落在浮光棲架 → 棲架輕沉、從溫度螢幕連過去的光路跑一次 ----------
 function drawCircuit() {
-  const c = document.getElementById('circuit'), p = state.room.furniture.find(f => f.id === 'perch');
+  const c = document.getElementById('circuit'), p = furnHere().find(f => f.id === 'perch');
   const px = p && p.x + 42, ty = p && p.y, far = !p || Math.hypot(px - 302, ty - 240) > 200 || ty < 260;
   c.style.display = far ? 'none' : '';
   if (far) return;
@@ -3485,7 +3569,7 @@ function holoLeave(f) {
 }
 function holoSpots() {
   const out = [{ ...SILL, sill: true }], birds = realBirdAt();
-  for (const f of state.room.furniture) { if (f.uid === holoAvoid) continue; const g = geo(f); if (!g) continue; const b = g.body, p = { x: Math.round((b.l + b.r) / 2), y: Math.round(f.id === 'perch' ? f.y : b.t) };
+  for (const f of furnHere()) { if (f.uid === holoAvoid) continue; const g = geo(f); if (!g) continue; const b = g.body, p = { x: Math.round((b.l + b.r) / 2), y: Math.round(f.id === 'perch' ? f.y : b.t) };
     if (!nearBird(p, birds)) out.push(p); }
   return out;
 }
@@ -4250,12 +4334,11 @@ function applyGates() {
   phone.classList.toggle('no-nav', !o('lab'));   // 走到實驗室之前，小太空船不出現
   for (const [id, , k] of HUB) { const dark = !!k && !o(k); $(id).setAttribute('aria-disabled', dark); $(id).classList.toggle('dark', dark); }   // 主畫面：還沒開的地方暗著、寫「？」
   gate(document.querySelector('.top .pill'), 'feathers');
-  gate(document.querySelector('.top .plus'), 'cabin');   // 取得羽毛：先不開
+  gate(document.querySelector('.top .plus'), 'getFeathers');   // 取得羽毛：用途還沒定，先不開（12-30 跟艙房分開）
   for (const [id, k] of [['foodBtn', 'food'], ['editBtn', 'edit'], ['lightBtn', 'light'], ['lookBtn', 'look'], ['cabinBtn', 'roster'], ['roomOut', 'out'], ['planetIn', 'out']]) gate($(id), k);
-  gate(document.querySelector('.stabs [data-stab="cabin"]'), 'cabin');   // 艙房擴建：先不開
+  renderRoomTag();   // 換房間：第一次住滿、去看空艙房時開（stCabinFull）
   document.querySelector('.dtabs [data-tab="album"]').hidden = !o('roster');   // 相簿：可以拍照以後（12-28 從船員名單搬到圖鑑）
   $('monitor').classList.toggle('off', !o('roster'));   // 牆上螢幕：介紹船員之前是黑的（12-14 使用者）
-  if (shopTab === 'cabin' && !o('cabin')) shopTab = 'furn';
   phone.classList.toggle('st-noai', !state.story.bird && !G.storyAt(state, 'lonely') && !aiShown);
   renderHub();
 }
@@ -4639,7 +4722,7 @@ function hiTiel() {
   if (!tielHi || storyBusy || document.querySelector('.st-talk, .st-tip') || $('veil').classList.contains('show')) return false;
   tielHi = false; storyBusy = true;
   // 12-24 第二輪 bug 1：講到玄鳳時房間裡看不到牠（剛孵的鳥只在名單裡）→ 先飛到棚架上；「歪頭」那句頭真的歪一下
-  const t = tielBird(), r = t && view === 'room' ? G.hopIn(state, t.uid, now()) : { ok: false };
+  const t = tielBird(), r = t && view === 'room' ? G.hopIn(state, t.uid, now(), roomNo) : { ok: false };
   if (r.ok && !r.already) { save(); syncBirds(true); }
   const tilt = () => { const b = t && birdOf(t.uid); if (b) flash(b.el, 'tilt', 1100); };
   ST.wait(r.ok && !r.already ? 900 : 0)
@@ -4651,7 +4734,7 @@ function hiTiel() {
 const planetFree = () => $('lobby').hidden && !document.querySelector('.veil.show, .sb-pick:not([hidden]), .mem-find');
 function storyFree() {
   if (hiTiel()) return;
-  if (!at('free') || storyBusy) return;
+  if (!at('free') || storyBusy || shutOn || booting) return;   // 在看沒整理的艙房：別的事等一下
   const say = (k, lines) => { storyBusy = true; openSys(k); ST.talk(lines).then(() => storyBusy = false); };
   if (state.birds.length >= 2 && !G.isOpen(state, 'roster') && view === 'room' && !arranging) {   // 12-16 使用者：回房間才教，圈螢幕（不然不知道從哪裡點）
     storyBusy = true; openSys('roster');
@@ -4688,6 +4771,10 @@ function storyFree() {
     ST.talk([['ai', `${callName(b)}到太空站囉！`], ['ai', '小管家說……溫溫跑到門口，一直盯著牠看。']]).finally(() => storyBusy = false);
   }
   else if (view === 'lab' && labMode === 'hatch' && snow().arrived && !state.story.labFood && labIdle()) { storyBusy = true; stFoodSlot().finally(() => storyBusy = false); }   // 12-23 劇情檢查 F33：抵達雪晶星的劇情演過才改造（原本一停靠、人在實驗室就先演）
+  else if (view === 'lab' && labMode === 'hatch' && !state.incubator && G.cabinFull(state) && !state.story.cabinTold && labIdle()) { storyBusy = true; stCabinFull().finally(() => storyBusy = false); }
+  else if (state.story.cabinLater && !G.cabinFull(state)) { state.story.cabinLater = 0; save(); }   // 自己整理好了，或送幾隻去太空站了
+  else if (state.story.cabinLater && G.canClean(state, G.nextRoom(state)) && ['hub', 'room', 'lab'].includes(view) && !arranging && labIdle()) { storyBusy = true; stTidy({ later: true }).finally(() => storyBusy = false); }
+  else if (state.rooms.length && !state.story.roomsTold && view === 'room' && !arranging && labIdle()) { storyBusy = true; stRooms().finally(() => storyBusy = false); }   // 原本就能住 12 隻的玩家：A-02、A-03 已經整理好了，說一次
   else if (state.boostUntil && now() >= state.boostUntil && !state.story.boostOut && view === 'lab' && labIdle()) { state.story.boostOut = 1; save(); storyBusy = true; ST.talk([['me', '黃燈……全暗了。'], ['ai', '高濃度培養液用完啦。之後的蛋，就讓牠們慢慢長吧。']]).then(() => storyBusy = false); }
   else repairNudge();
 }
@@ -4700,6 +4787,45 @@ async function stStudy() {
   if (view !== 'lab') return;
   await ST.wait(900);
   await ST.talk([['ai', '倉庫裡還有一些設計圖喔！'], ['ai', '……雖然都壞掉了啦。'], ['me', '破破爛爛的……還修得好嗎？'], ['ai', '你一定有辦法的！（大概。）']]);
+}
+// 12-30 使用者：艙房一開始 6 隻，住滿了教「整理空艙房」或「送到太空站」（太空站修好才有）
+async function stCabinFull() {
+  const unlock = ST.lockAll(); await ST.wait(400); unlock();
+  state.story.cabinTold = 1; openSys('cabin'); const left = G.nextRoom(state) !== undefined;
+  await ST.talk([['ai', '船長，艙房住滿囉！'], ['me', '那……新的蛋怎麼辦？'], ...(left ? [['ai', '走廊那邊還有沒人用的艙房，\n整理一下就能住囉！']] : [])]);
+  if (G.isOpen(state, 'station') || !left) return cabinChoice(left ? '要整理空艙房，\n還是送幾隻去太空站住？' : '');
+  if (G.lobbyDone(state)) await ST.talk([['ai', '等太空站修好，\n也能請幾隻搬過去住喔。']]);
+  await stTidy({ show: true });
+}
+// 帶去整理空艙房：show＝第一次，一步一步帶（房間 → 牌子旁的箭頭）；later＝之前東西不夠，現在夠了。不夠就先記著
+async function stTidy({ show, later } = {}) {
+  const r = G.nextRoom(state), no = G.ROOMS[r].no;
+  if (later) { state.story.cabinLater = 0; save(); await ST.talk([['ai', G.costName(r) + '夠了！\n可以整理 ' + no + ' 囉。']]); }
+  if (show || later) {
+    const from = view; if (view !== 'room') await ST.guide($('navRoom'), '去房間', () => ![from, 'hub'].includes(view), 'above', !later);
+    await guideRoom(r, !later);
+    if (view !== 'room' || roomNo !== r) return;
+    await ST.wait(500);
+  } else { showView('room'); setRoom(r); await ST.wait(500); }
+  await shutTalk();
+  if (!G.canClean(state, r)) { state.story.cabinLater = 1; save(); await ST.talk([['ai', costKnown(r) ? G.costName(r) + '還不夠，夠了我叫你！' : '找到了我再叫你！']]); }
+}
+async function stRooms() {
+  state.story.roomsTold = 1; openSys('cabin');
+  await ST.talk([['ai', '船長，隔壁的 ' + state.rooms.map(r => G.ROOMS[r].no).join('、') + '，\n我也整理好囉！'], ['ai', '想擺什麼都可以，\n鳥鳥也會自己飛過去玩喔！']]);
+  const r = state.rooms.find(x => x !== roomNo); if (r) await guideRoom(r, false);
+}
+// 住滿了怎麼辦：讓玩家選，選了直接過去。之後每次住滿還按「融合」也問這個
+async function cabinChoice(text) {
+  const opts = [];
+  if (G.nextRoom(state) !== undefined) opts.push(['整理空艙房', () => stTidy({ show: !state.story.roomsTold })]);
+  if (G.isOpen(state, 'station')) opts.push(['送到太空站', () => $('podBtn').click()]);
+  if (!opts.length) return ST.talk([['ai', '艙房住滿囉！等太空站修好，\n就能請幾隻搬過去住。']]);
+  const o = opts[await ST.ask(text || '艙房住滿囉！怎麼辦呢？', [...opts.map(x => x[0]), '先不要'])]; if (o) await o[1]();
+}
+function askCabin() {
+  if (storyBusy) return;
+  storyBusy = true; (state.story.cabinTold ? cabinChoice() : stCabinFull()).finally(() => storyBusy = false);
 }
 // 12-19 種植：研究完第一張設計圖後，小管家用運輸艙送來太空站溫室的生長艙（接大廳 AI 說的「船上還沒地方種」）
 async function stPlant() {
@@ -4907,7 +5033,7 @@ async function wipeAway(pad, cv, x, R, need) {
   const up = () => { down = false; last = null; }; addEventListener('pointerup', up);
   // 擦掉多少：每 W/20 取一點，透明度低於一半算擦掉
   const cleared = () => { const d = x.getImageData(0, 0, W, H).data; let n = 0, all = 0; for (let yy = gap / 2; yy < H; yy += gap) for (let xx = gap / 2; xx < W; xx += gap) { all++; if (d[(Math.floor(yy) * W + Math.floor(xx)) * 4 + 3] < 128) n++; } return n / all; };
-  await ST.until(() => cleared() >= need, 400);
+  await ST.until(() => !cv.isConnected || cleared() >= need, 400);   // 擦到一半離開（手機返回鍵）：不再等
   pad.onpointerdown = pad.onpointermove = null; removeEventListener('pointerup', up);
 }
 // 放大的卡片上蓋一層雪，擦掉才看得到；回傳關掉卡片的函式
@@ -5486,10 +5612,11 @@ function repairNudge() {
 }
 setInterval(storyFree, 1500);
 const STEPS = { cryo: stCryo, meet: stMeet, lonely: stLonely, lab: stLab, egg: stEgg, palms: stPalms, print: stPrint, place: stPlace, seat: stSeat, visit: stVisit, second: stSecond, dex: stDex, quake: stQuake };
+let booting = false;   // 剛打開、還在等主畫面的圖：這時 view 還是 room，房間的劇情先不要開始（手機慢時會提早跳出來）
 async function runStory() {
   applyGates();
   if (!at('lab') && view !== 'room') showView('room');
-  if (at('dex')) { await Promise.race([Promise.all([ST.until(() => $('hubSky').firstChild), ...[...hub.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]), ST.wait(2500)]); if (view === 'room') showView('hub'); }   // 先等圖好（不然會看到缺一塊的船、沒有天空）；網路太慢就先開，天空到了再淡進來
+  if (at('dex')) { booting = true; await Promise.race([Promise.all([ST.until(() => $('hubSky').firstChild), ...[...hub.querySelectorAll('img')].map(i => i.decode().catch(() => {}))]), ST.wait(2500)]); if (view === 'room') showView('hub'); booting = false; }   // 先等圖好（不然會看到缺一塊的船、沒有天空）；網路太慢就先開，天空到了再淡進來
   while (STEPS[state.story.step]) await STEPS[state.story.step]();
 }
 // 12-16 手冊、探索：舊存檔已經走過的劇情補記進去（看過，不亮新）

@@ -51,7 +51,7 @@ function copy(el, jobs, inDef) {
     if (h && !h.startsWith('#')) jobs.push(toData(h).then(d => { c.removeAttribute('xlink:href'); c.setAttribute('href', d); }));
   }
   const st = c.getAttribute && c.getAttribute('style');
-  if (st && /url\(/.test(st) && tag !== 'canvas') jobs.push(inlineUrls(st, location.href).then(t => c.setAttribute('style', t)));
+  if (st && /url\(/.test(st) && tag !== 'canvas') jobs.push(Promise.resolve().then(() => inlineUrls(c.getAttribute('style'), location.href)).then(t => c.setAttribute('style', t)));   // 等整個複製完再換：下面還會補上捲動的位置（12-30 艙房的牆有花紋，拍出來跑到左邊）
   // 正在動的（呼吸、晃、閃）：停在現在這一格。動到的屬性照現在算出來的值寫死
   const anims = el.getAnimations ? el.getAnimations() : [];
   if (anims.length) {

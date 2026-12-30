@@ -148,21 +148,42 @@ export function openStation(s, now) { s.open.station = 1; s.station.lastAt = now
 // 研究開放（12-19）：種植另外開，先記成「還沒開」，讀檔時才不會被當成舊存檔補開
 export function openStudy(s) { s.open.study = 1; if (!s.open.plant) s.open.plant = 0; }
 export const hasBlueprint = (s, id) => !!s.blueprints[id];
-// 艙房擴建（需求 C1）：一次多 4 隻，最多 24 隻；價錢 400、800、1,200（12-15 分配制）
-export const CABIN_STEP = 4, CABIN_MAX = 24;
-export const cabinPrice = s => s.cabin >= CABIN_MAX ? null : 400 * (1 + Math.round((s.cabin - CABIN_START) / CABIN_STEP));
+// ---------- 艙房（使用者 12-30）：A-01 以外有三間沒人用，整理好一間多住 3 隻（6 → 15）；每間都能佈置、放鳥，鳥自己在各間飛來飛去 ----------
+// no＝門牌；why＝為什麼不能住（畫面照這個畫）；cost、n＝整理要用的東西（feathers 或特產 id）和幾個
+// 第一間要便宜：住滿常常在太空站修好之前，貴了會吃掉修太空站的羽毛（模擬：100 根最多晚 24 分鐘，40 根不影響）
+export const ROOMS = [{ no: 'A-01' }, { no: 'A-02', why: 'dust', cost: 'feathers', n: 40 }, { no: 'A-03', why: 'dark', cost: 'jungle', n: 30 }, { no: 'A-04', why: 'crack', cost: 'tide', n: 30 }];
+export const CABIN_STEP = 3;
+export const roomOpen = (s, r) => !r || s.rooms.includes(r);
+export const openRooms = s => ROOMS.map((_, r) => r).filter(r => roomOpen(s, r));
+export const shutRooms = s => ROOMS.map((_, r) => r).filter(r => !roomOpen(s, r));
+export const costName = r => ROOMS[r].cost === 'feathers' ? '羽毛' : matName(ROOMS[r].cost);
+export const roomHave = (s, r) => ROOMS[r].cost === 'feathers' ? s.feathers : s.goods[ROOMS[r].cost] || 0;
+export const canClean = (s, r) => !roomOpen(s, r) && roomHave(s, r) >= ROOMS[r].n;
+export const nextRoom = s => { const q = shutRooms(s); return q.find(r => canClean(s, r)) ?? q[0]; };   // 接著整理哪一間：東西夠的先；都整理好了＝undefined
+export function cleanRoom(s, r, now) {
+  const R = ROOMS[r]; if (!R || roomOpen(s, r)) return { ok: false, reason: '這間已經能住囉' };
+  catchUp(s, now); if (!canClean(s, r)) return { ok: false, reason: costName(r) + '不夠耶' };
+  if (R.cost === 'feathers') s.feathers -= R.n; else s.goods[R.cost] -= R.n;
+  s.rooms.push(r); s.cabin = Math.max(s.cabin, CABIN_START + CABIN_STEP * s.rooms.length);
+  log(s, now, '整理好 ' + R.no);
+  return { ok: true, n: CABIN_STEP };
+}
+// 家具、房間裡的鳥在哪一間（沒寫＝A-01）
+export const furnRoom = f => f.r || 0;
+export const visitRoom = (s, v) => { const f = v.furnitureUid != null && s.room.furniture.find(x => x.uid === v.furnitureUid); return f ? furnRoom(f) : v.r || 0; };
+export const cabinFull = s => shipCount(s) >= s.cabin;
 // 還沒擺出來的家具數量
 export const spareFurniture = (s, id) => (s.owned[id] || 0) - s.room.furniture.filter(f => f.id === id).length - slotsOut(s, id);   // 12-28 擺在星球上的也算擺出來了
 // 房間自由擺放（12-11 使用者選，規則在 房間擺放.md）：家具記 x,y（房間座標：畫面中間那塊 390 寬的左上角是 0,0；
 // 整個房間 x 從 -155 到 545），flip＝左右翻轉。能不能放（重疊、蓋到舷窗）要看圖，由畫面那邊檢查；這裡只管數量上限。
 // 牆上加地上共 15 件（12-29 使用者：地板加深、地上家具只算底盤，隨手擺就放得下 15 件；原本 10 件。不設限牆上會塞到 20 個鞦韆）
-export const ROOM_CAP = 15;
-export const placedCount = (s, place) => s.room.furniture.filter(f => FURNITURE[f.id] && (!place || FURNITURE[f.id].place === place)).length;   // 沒給 place＝全部
+export const ROOM_CAP = 15;   // 每一間（12-30）
+export const placedCount = (s, place, r) => s.room.furniture.filter(f => FURNITURE[f.id] && (!place || FURNITURE[f.id].place === place) && (r == null || furnRoom(f) === r)).length;   // 沒給 place＝牆上加地上；沒給 r＝每一間
 // 沒給位置時放的地方（也是舊存檔格子的位置）；畫面讀檔後會把重疊的挪開
 const SUGGEST = { w1: [292, 330], w2: [100, 548], w3: [248, 470], w4: [-78, 300], w5: [468, 300], f1: [200, 740], f2: [66, 715], f3: [330, 715], f4: [-78, 730], f5: [468, 730] };
-const suggestPos = (s, place) => {
+const suggestPos = (s, place, r = 0) => {
   const keys = Object.keys(SUGGEST).filter(k => (k[0] === 'w') === (place === 'wall'));
-  const k = keys.find(k => !s.room.furniture.some(f => f.x === SUGGEST[k][0] && f.y === SUGGEST[k][1])) || keys[0];
+  const k = keys.find(k => !s.room.furniture.some(f => furnRoom(f) === r && f.x === SUGGEST[k][0] && f.y === SUGGEST[k][1])) || keys[0];
   return { x: SUGGEST[k][0], y: SUGGEST[k][1] };
 };
 
@@ -242,7 +263,7 @@ export const hasGene = (b, genes) => genesOf(b.species).some(g => genes.includes
 export const recipeKey = (a, b) => [a, b].sort().join('+');
 // 圖鑑列哪些鳥：later 的（之後新星球再用）只有已經孵過、看過的才列
 export const dexSpecies = s => Object.keys(SPECIES).filter(id => !SPECIES[id].later || id in (s.seen || {}));
-export const CABIN_START = 12;     // 宇宙艙一開始住得下幾隻（使用者 12-10 選「艙房有名額」；之後商店可擴建）
+export const CABIN_START = 6, CABIN_OLD = 12;     // 宇宙艙一開始住得下幾隻（使用者 12-10 選「艙房有名額」；12-30 改 6 隻，整理空艙房會變多）。OLD＝12-30 之前的存檔都是 12，不縮回去
 export const FAIL_FEATHERS = 3;     // 第一次試出失敗組合給的羽毛（同一組再試不給，避免刷羽毛）
 
 // 花色基因（花色資料.md）：每組抽一個，w＝權重；顏色在 art.js
@@ -486,6 +507,7 @@ export function newSave(now, seed = Date.now()) {
     incubator: null,      // { a, b, species, startAt, readyAt }
     birds: [],            // 宇宙艙的鸚鵡：{ uid, species, colors, bornAt }
     cabin: CABIN_START,   // 艙房名額
+    rooms: [],            // 12-30 整理好的艙房（ROOMS 的第幾間；A-01 一開始就有，不記）
     owned: {},            // 買了的家具數量（擺出來的也算）；開局沒有家具，列印室印棚架是第一個教學
     boostUntil: null,     // 12-16 高濃度培養液用到什麼時候（null＝還沒開始，第二顆蛋開始算）
     departed: [],         // 送走的鳥（需求 C4：找新家 home／鳥鳥樂園 park，不是放生或棄養）：鳥的資料＋ way、at、postcardAt
@@ -911,12 +933,12 @@ export function deserialize(text) {
   // 12-10：商店。舊存檔擁有的家具＝送的那兩件＋已經擺出來的（商店前家具免費放）
   if (!s.owned) { s.owned = { perch: 1, cupcake: 1 }; for (const f of s.room.furniture) s.owned[f.id] = Math.max(s.owned[f.id] || 0, s.room.furniture.filter(x => x.id === f.id).length); }
   // 12-10：艙房名額。舊存檔超過名額也保留，只是要先送走幾隻才能再孵
-  if (s.birds && s.cabin === undefined) { s.cabin = CABIN_START; s.departed = []; }
+  if (s.birds && s.cabin === undefined) { s.cabin = CABIN_OLD; s.departed = []; }
   // 12-10：還沒有星球前做過「送去星球」，改成送到鳥鳥樂園（需求 C2：沒有居住地不能送去星球）
   if (s.planetBirds) { s.departed = [...(s.departed || []), ...s.planetBirds.map(b => ({ ...b, way: 'park', at: b.sentAt }))]; delete s.planetBirds; }
   // 12-10：加了實驗室。舊存檔裡來過的鳥都算已經孵出來的（每種一隻，原色）；正在房間的鳥對到名單上
   if (!s.birds) {
-    s.genes = { ...START_GENES }; s.incubator = null; s.birds = []; s.recipes = {}; s.cabin = CABIN_START; s.departed = [];
+    s.genes = { ...START_GENES }; s.incubator = null; s.birds = []; s.recipes = {}; s.cabin = CABIN_OLD; s.departed = [];
     const born = s.createdAt || 0;
     for (const v of s.visitors) {
       if (!SPECIES[v.species]) continue;
@@ -927,12 +949,15 @@ export function deserialize(text) {
   }
   // 12-11：格子改自由擺放。舊格子換成那格的位置；沒位置的給一個；已經沒有的家具（例如試做過的船艙固定位置）、
   // 超過數量上限的就收掉，上面的鳥直接離開、地上的羽毛直接算進羽毛數
-  let count = 0;
+  // 12-30：艙房一間一間整理。之前的存檔名額是 12 → 當作 A-02、A-03 已經整理好
+  if (!s.rooms) s.rooms = shutRooms({ rooms: [] }).slice(0, Math.max(0, Math.round((s.cabin - CABIN_START) / CABIN_STEP)));
+  const count = {};   // 每間幾件
   for (const f of [...s.room.furniture]) {
     const F = FURNITURE[f.id];
     if (F && f.x === undefined) { const p = SUGGEST[f.slot] && (f.slot[0] === 'w') === (F.place === 'wall') ? { x: SUGGEST[f.slot][0], y: SUGGEST[f.slot][1] } : suggestPos(s, F.place); f.x = p.x; f.y = p.y; }
     delete f.slot;
-    const ok = F && ++count <= ROOM_CAP;
+    if (f.r && !roomOpen(s, f.r)) delete f.r;
+    const ok = F && (count[furnRoom(f)] = (count[furnRoom(f)] || 0) + 1) <= ROOM_CAP;
     if (ok) continue;
     s.room.furniture = s.room.furniture.filter(x => x !== f);
     s.visitors = s.visitors.filter(v => v.furnitureUid !== f.uid);
@@ -942,7 +967,7 @@ export function deserialize(text) {
   // 12-11：GENE 試管架變成家具。舊存檔送一個；牆上還有空位就擺回原本的位置（重疊的話讀檔時會挪開），沒空位就先放在家具盒
   if (!s.story && !(s.owned.rack > 0)) {   // 12-13：新存檔（有開場劇情）不送
     s.owned.rack = 1;
-    if (count < ROOM_CAP) s.room.furniture.push({ uid: s.nextUid++, id: 'rack', x: 90, y: 380 });
+    if (!(count[0] >= ROOM_CAP)) s.room.furniture.push({ uid: s.nextUid++, id: 'rack', x: 90, y: 380 });
   }
   // 12-10：圖鑑。從名單、送走的鳥、房間的家具補回來（放最後：上面的舊格式都轉好了）
   if (!s.seenColors) {
@@ -1060,33 +1085,35 @@ const spotsOf = id => FURNITURE[id].spots ?? 1;
 // ---------- 鳥現在站哪裡（12-28 使用者：鳥會在不同家具、地上飛來飛去，優先去喜歡的家具；玩家也可以指定，過一陣子可能飛走換地方）----------
 // 只管樣子，掉多少東西不看這裡（placeRates 看整個地方）。visitor＝{ uid, birdUid, species, at, spot, gx, gy, moveAt }：
 //   房間 at＝furnitureUid（家具 uid），戶外 at＝slot（第幾塊空地）；在地上＝null／-1，gx、gy＝地上哪裡（0～1，畫面自己換算）
-export const ROAM = { min: 45 * 1000, max: 150 * 1000, hold: 3 * MIN, ground: .22, fav: .75, pal: .6 };   // 一個地方待多久（喜歡的家具 ×2）、玩家放的待多久、去地上的機率、選喜歡的家具的機率、愛情鳥找同伴的機率
+export const ROAM = { min: 45 * 1000, max: 150 * 1000, hold: 3 * MIN, ground: .22, fav: .75, pal: .6, same: .5 };   // same＝留在同一間的機率（12-30）； 一個地方待多久（喜歡的家具 ×2）、玩家放的待多久、去地上的機率、選喜歡的家具的機率、愛情鳥找同伴的機率
 const KEY = { room: 'furnitureUid', out: 'slot' }, NOWHERE = { room: null, out: -1 };
 const visitorsOf = (s, where) => where === 'room' ? s.visitors : outOf(s).visitors;
 const setVisitors = (s, where, list) => { if (where === 'room') s.visitors = list; else outOf(s).visitors = list; };
-const itemsOf = (s, where) => where === 'room' ? s.room.furniture.map(f => ({ at: f.uid, id: f.id })) : s.docked ? filled(landOf(s, s.docked)).map(i => ({ at: i, id: landOf(s, s.docked).slots[i].id })) : [];
+const itemsOf = (s, where) => where === 'room' ? s.room.furniture.map(f => ({ at: f.uid, id: f.id, r: furnRoom(f) })) : s.docked ? filled(landOf(s, s.docked)).map(i => ({ at: i, id: landOf(s, s.docked).slots[i].id })) : [];
 // 這個地方空著、牠站得上去的位子
 export function openSpots(s, where, species) {
   const K = KEY[where], used = new Set(visitorsOf(s, where).map(v => v[K] + ':' + v.spot)), out = [];
-  for (const { at, id } of itemsOf(s, where)) for (let i = 0; i < spotsOf(id); i++) if (!used.has(at + ':' + i) && canStand(species, id, i)) out.push({ at, id, spot: i });
+  for (const { at, id, r } of itemsOf(s, where)) for (let i = 0; i < spotsOf(id); i++) if (!used.has(at + ':' + i) && canStand(species, id, i)) out.push({ at, id, spot: i, ...(r ? { r } : {}) });
   return out;
 }
-const stand = (s, where, b, p, t, stay) => ({ uid: uid(s), birdUid: b.uid, species: b.species, [KEY[where]]: p.at, spot: p.spot, ...(p.gx != null ? { gx: p.gx, gy: p.gy } : {}), arrivedAt: t, moveAt: t + stay });
+const stand = (s, where, b, p, t, stay) => ({ uid: uid(s), birdUid: b.uid, species: b.species, [KEY[where]]: p.at, spot: p.spot, ...(p.gx != null ? { gx: p.gx, gy: p.gy } : {}), ...(p.r ? { r: p.r } : {}), arrivedAt: t, moveAt: t + stay });
 // 地上找一個離別的鳥遠一點的地方
-function groundSpot(s, where) {
-  const K = KEY[where], others = visitorsOf(s, where).filter(v => v[K] === NOWHERE[where]); let best = null;
+function groundSpot(s, where, from) {
+  const rs = where === 'room' ? openRooms(s) : [0], r = rs.length < 2 ? 0 : from && nextRandom(s) < ROAM.same ? visitRoom(s, from) : rs[Math.floor(nextRandom(s) * rs.length)];   // 哪一間的地上
+  const K = KEY[where], others = visitorsOf(s, where).filter(v => v[K] === NOWHERE[where] && (v.r || 0) === r); let best = null;
   for (let i = 0; i < 6; i++) { const gx = nextRandom(s), gy = nextRandom(s), d = others.reduce((m, v) => Math.min(m, Math.hypot(v.gx - gx, (v.gy - gy) * .3)), 9); if (!best || d > best.d) best = { gx, gy, d }; }
-  return { at: NOWHERE[where], spot: 0, gx: best.gx, gy: best.gy };
+  return { at: NOWHERE[where], spot: 0, gx: best.gx, gy: best.gy, r };
 }
 function pickSpot(s, where, b, from) {
   const K = KEY[where], free = openSpots(s, where, b.species).filter(p => !from || p.at !== from[K]);   // 換地方＝換一件家具
-  if (!free.length || nextRandom(s) < ROAM.ground) return groundSpot(s, where);
+  if (!free.length || nextRandom(s) < ROAM.ground) return groundSpot(s, where, from);
   const pal = LOVEBIRDS.includes(b.species) ? free.filter(p => visitorsOf(s, where).some(v => v.birdUid !== b.uid && v[K] === p.at && LOVEBIRDS.includes(v.species))) : [];   // 愛情鳥：去有同類的家具
   const fav = free.filter(p => likesFurn(b.species, p.id));
-  const pool = pal.length && nextRandom(s) < ROAM.pal ? pal : fav.length && nextRandom(s) < ROAM.fav ? fav : free;
+  let pool = pal.length && nextRandom(s) < ROAM.pal ? pal : fav.length && nextRandom(s) < ROAM.fav ? fav : free;
+  if (where === 'room' && from && s.rooms.length) { const r = visitRoom(s, from), near = pool.filter(p => (p.r || 0) === r); if (near.length && near.length < pool.length && nextRandom(s) < ROAM.same) pool = near; }   // 有好幾間：一半機會留在同一間
   return pool[Math.floor(nextRandom(s) * pool.length)];
 }
-function goPick(s, where, b, t, from) { const p = pickSpot(s, where, b, from); return stand(s, where, b, p, t, randInt(s, ROAM.min, ROAM.max) * (p.id && likesFurn(b.species, p.id) ? 2 : 1)); }   // 喜歡的家具待久一倍
+function goPick(s, where, b, t, from) { const { r, ...q } = pickSpot(s, where, b, from), p = q.id ? q : { ...q, r }; return stand(s, where, b, p, t, randInt(s, ROAM.min, ROAM.max) * (p.id && likesFurn(b.species, p.id) ? 2 : 1)); }   // 喜歡的家具待久一倍
 // 每隻鳥都站好：該在這裡的補上、不該在的拿掉、待夠久的換一個地方（一次一隻，不會全部一起飛）
 export function settle(s, t) {
   const roam = !s.story || s.story.step === 'free';   // 開場照劇情走，鳥不亂飛
@@ -1117,11 +1144,11 @@ export function holdBird(s, birdUid, now, ms, p) {
   return null;
 }
 // 12-24 第二輪 bug 1：劇情要講到剛孵出來的鳥 → 請牠站到房間的位子上（棚架優先）；已經在家具上、不在房間、沒位子就不動
-export function hopIn(s, birdUid, now) {
+export function hopIn(s, birdUid, now, r = 0) {   // r＝玩家正在看的那一間
   const b = s.birds.find(x => x.uid === birdUid); if (!b || birdPlace(s, b) !== 'room') return { ok: false };
   settle(s, now);
-  if (s.visitors.some(v => v.birdUid === birdUid && v.furnitureUid != null)) return { ok: true, already: true };
-  const p = openSpots(s, 'room', b.species).sort((p, q) => (q.id === 'perch') - (p.id === 'perch'))[0];
+  if (s.visitors.some(v => v.birdUid === birdUid && v.furnitureUid != null && visitRoom(s, v) === r)) return { ok: true, already: true };
+  const p = openSpots(s, 'room', b.species).filter(p => (p.r || 0) === r).sort((p, q) => (q.id === 'perch') - (p.id === 'perch'))[0];
   if (!p) return { ok: false };
   putOn(s, 'room', birdUid, p.at, p.spot, now);
   return { ok: true };
@@ -1214,18 +1241,19 @@ export function catchUp(s, now) { simulate(s, now); simulatePlanet(s, now); }   
 export function placeFurniture(s, id, now, pos) {
   if (!FURNITURE[id]) return { ok: false, reason: '沒有這件家具耶' };
   const place = FURNITURE[id].place;
-  if (placedCount(s) >= ROOM_CAP) return { ok: false, reason: '房間放滿囉' };
+  const r = (pos && pos.r) || 0; if (!roomOpen(s, r)) return { ok: false, reason: '這間還沒整理好喔' };
+  if (placedCount(s, null, r) >= ROOM_CAP) return { ok: false, reason: '房間放滿囉' };
   if (spareFurniture(s, id) <= 0) return { ok: false, reason: '沒有多的' + FURNITURE[id].name + '了，去設計室印吧' };
   catchUp(s, now);
-  const p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : suggestPos(s, place);   // 沒給位置（或給錯）就用建議位置
+  const p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : suggestPos(s, place, r);   // 沒給位置（或給錯）就用建議位置
   const f = { uid: uid(s), id, x: p.x, y: p.y };
-  if (p.flip) f.flip = true;
+  if (p.flip) f.flip = true; if (r) f.r = r;
   s.room.furniture.push(f);
   if (!(id in s.seenFurniture)) s.seenFurniture[id] = now;
   return { ok: true, uid: f.uid };
 }
 
-// 商店（12-10）：買家具（放進背包，到房間「擺設」再放）、擴建艙房
+// 商店（12-10）：買家具（放進背包，到房間「擺設」再放）
 // ---------- 研究室（12-17 使用者定案，doc/系統/道具類別與研究室.md）----------
 // 用基因和食物研究出家具設計圖，再到設計室用羽毛印。規劃看「類別」不看名字：材料分基因、食物兩類。
 // need＝答案（材料 → 份數）；gate＝哪個開放後才有資料（沒寫＝一開始就有）；甜點家具上有葉子，算叢林星的家具（要暖芽，去過叢林星才有資料）
@@ -1334,16 +1362,6 @@ export function buyFurniture(s, id, now) {
   log(s, now, '買了' + f.name);
   return { ok: true };
 }
-export function expandCabin(s, now) {
-  const p = cabinPrice(s);
-  if (p === null) return { ok: false, reason: '艙房已經最大囉' };
-  simulate(s, now);
-  if (s.feathers < p) return { ok: false, reason: '羽毛不夠耶' };
-  s.feathers -= p; s.cabin = Math.min(CABIN_MAX, s.cabin + CABIN_STEP);
-  log(s, now, '艙房擴建到 ' + s.cabin + ' 隻');
-  return { ok: true };
-}
-
 // 移動、翻轉（上面的鳥跟著家具走）
 export function moveFurniture(s, furnitureUid, pos) {
   const f = s.room.furniture.find(x => x.uid === furnitureUid);
@@ -1442,7 +1460,7 @@ function rollWithFood(s, species, food) {
 export function startIncubation(s, a, b, now, food = null) {
   simulate(s, now);
   if (s.incubator) return { ok: false, reason: '培育機裡還有蛋喔' };
-  if (shipCount(s) >= s.cabin) return { ok: false, full: true, reason: s.open.station ? '艙房住滿了！送幾隻去太空站吧' : '艙房住滿了！先送走一隻吧' };
+  if (cabinFull(s)) return { ok: false, full: true, reason: '艙房住滿囉！' };   // 怎麼辦由畫面問（main.js askCabin）
   for (const g of [a, b]) if (!(s.genes[g] === -1 || s.genes[g] > 0)) return { ok: false, reason: '沒有這個基因耶' };
   if (a === b && s.genes[a] > 0 && s.genes[a] < 2) return { ok: false, reason: '這個基因只剩一個耶' };
   const key = recipeKey(a, b), species = RECIPES[key];
