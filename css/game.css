@@ -243,7 +243,11 @@
   .tags { display: flex; gap: 6px; justify-content: center; margin: 10px 0 16px; flex-wrap: wrap; }
   .tag { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 10px; background: var(--mint-l); color: var(--mint-dd); box-shadow: inset 0 0 0 1px var(--mint); }
   .tag.rare { background: #fff4cf; color: #b07a1c; box-shadow: inset 0 0 0 1px var(--butter-d); }
-  .tag.warm { background: var(--warm-l); color: var(--warm-d); box-shadow: inset 0 0 0 1px var(--warm); }   /* 12-19 叢林果孵的：不怕冷 */
+  /* 12-31 特產給的特色（core HATCH_MARKS）：不怕冷、羽毛蓬蓬、會發光。孵化卡片和名單同色 */
+  .mk { --ml: var(--warm-l); --md: var(--warm-d); --mr: var(--warm); background: var(--ml); color: var(--md); }
+  .mk-fluff { --ml: #e6f4ff; --md: #3f78a8; --mr: #a9d3f2; }
+  .mk-glow { --ml: #eeeaff; --md: #6a5bb5; --mr: #c3b8f0; }
+  .tag.mk { background: var(--ml); color: var(--md); box-shadow: inset 0 0 0 1px var(--mr); }
   .btn { border: 0; font-weight: 800; font-size: 17px; letter-spacing: 1px; color: #fff; height: 50px; padding: 0 36px; border-radius: 25px;
     background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(210,117,144,.5), 0 4px 0 var(--pink-dd); text-shadow: 0 1px 0 var(--pink-dd); }
   .btn:active { transform: translateY(2px); }
@@ -691,6 +695,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .gene { height: 70px; border: 0; border-radius: 14px; padding: 4px 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 800; color: #fff; font-size: 12px;
   background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1.5px rgba(200,230,255,.35); }
 .gene:active { transform: translateY(2px); }
+.gene.wide-nm { font-size: 10.5px; }
 .gene .vial { display: block; filter: drop-shadow(0 0 5px rgba(190,230,255,.55)); }
 .gene .n { position: absolute; right: 6px; top: 3px; font-size: 10px; color: #bfe4ff; }
 .gene .from { position: absolute; left: 5px; top: 5px; line-height: 0; }
@@ -975,6 +980,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes shipBob { 50% { transform: translateY(-3px); } }
 /* 12-16 星球上的 AI 投影小鳥：同一隻（玩家選的造型顏色），停在溫泉右邊的石頭（左邊是湯圓芽泡澡的地方），遠一點所以小一點 */
 .holo-bird.p-ai { left: calc(268px * var(--pl) * var(--z, 1) - 32px); top: calc(522px * var(--pl) * var(--z, 1) - 60px); transform: scale(calc(.6 * var(--pl) * var(--z, 1))); transform-origin: 50% 100%; }   /* 腳底在石頭上 268,522；12-22 放大時跟著倍率（--z 設在 #pscroll） */
+.p-ai.aside { translate: calc(-78px * var(--pl) * var(--z, 1)) 0; }   /* 12-31 旁邊有當地生物來玩：讓一點位子 */
 .spot-tw path { fill: #fff6cf; stroke: #f4c562; stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(255,214,110,.95)); transform-box: fill-box; transform-origin: center; animation: spotTw 2.4s ease-in-out var(--d) infinite; }
 @keyframes spotTw { 0%, 100% { opacity: .55; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
 .spot-tw .tw-ring { fill: none; stroke: rgba(255,229,154,.95); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: twRing 2.4s ease-out var(--d) infinite; }
@@ -997,7 +1003,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 @keyframes flick { 0% { filter: brightness(.4); } 50% { filter: none; } 70% { filter: brightness(.7); } }
 .crew-info b { font-size: 17px; letter-spacing: 1px; }
 .crew-info .facts { font-size: 12px; font-weight: 700; color: #e4fbf6; }
-.crew-info .cw-warm { margin-left: 6px; padding: 2px 7px; border-radius: 8px; background: var(--warm-l); color: var(--warm-d); font-style: normal; }   /* 12-19 叢林果孵的：不怕冷（跟孵化卡片的 .tag.warm 同色） */
+.crew-info .mk { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 8px; font-style: normal; white-space: nowrap; }
 .crew-info .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 2px; }
 .crew-info .chips i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--glow); }
 .crew-info .send { margin-top: 6px; border: 0; border-radius: 14px; padding: 7px 22px; font-size: 14px; font-weight: 800; color: var(--navy); background: #fff; box-shadow: 0 3px 0 var(--lav-d); text-shadow: none; }
@@ -1233,13 +1239,17 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .scard .pic img { max-height: 54px; }
 .scard .pic .mini-shelf { width: 54px; }
 .scard .unk-shape { width: 46px; fill: #3b3a6b; opacity: .3; }
-.scard .price { display: flex; align-items: center; gap: 2px; font: 900 12px/1 ui-monospace, monospace; color: var(--mint-dd); }
+.scard .price { display: flex; align-items: center; gap: 1px; font: 900 11px/1 ui-monospace, monospace; letter-spacing: -.3px; color: var(--mint-dd); }
+.scard .price i { margin-left: 2px; line-height: 0; }   /* 12-31 還要付的特產；兩種價錢時圖示都小一點，數字才不會碰到框角 */
+.scard .price i svg { width: 12px; height: 12px; }
 .scard.soon { background: rgba(255,255,255,.55); }
 .scard.soon .price { font-family: inherit; font-size: 11px; color: var(--ink-soft); }
 .buy { border: 0; min-width: 132px; height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   font-weight: 900; font-size: 17px; color: #fff; background: linear-gradient(#9fe6d6, var(--mint-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--mint-dd); }
 .buy:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 1px 0 var(--mint-dd); }
 .buy svg { flex: none; }
+.buy-mat { margin-left: 6px; line-height: 0; }
+.buy-mat svg { width: 22px; height: 22px; }
 .buy.confirm { background: linear-gradient(#ffbfcf, var(--pink-d)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 3px 0 var(--pink-dd); }
 .buy:disabled { background: #e6e3ef; color: #a9a4c4; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #cfcbe0; }
 .buy.plain { background: #fff; color: var(--mint-dd); box-shadow: inset 0 0 0 2px var(--mint), 0 3px 0 var(--mint-d); }
@@ -1463,7 +1473,8 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
   .lights-off .has-pic .dim { opacity: .92; }
   .lights-off .traces path, .lights-off .traces circle { stroke: rgba(127,240,220,.22); }
   .lights-off .traces .flow { opacity: 1; stroke-width: 3.5; }
-  .lights-off #furniture > .thing, .lights-off #birds > .bwrap, .lights-off #furniture > .rack { filter: brightness(.62) saturate(.85); }   /* 浮光棲架本身會發光，不調暗 */
+  .lights-off #furniture > .thing, .lights-off #birds > .bwrap:not(.lit-bird), .lights-off #furniture > .rack { filter: brightness(.62) saturate(.85); }   /* 浮光棲架本身會發光，不調暗；會發光的鳥也不調暗 */
+  .lights-off .lit-bird .body { filter: drop-shadow(0 0 3px rgba(214,232,255,.95)) drop-shadow(0 0 9px rgba(160,200,255,.75)); }   /* 12-31 月光果孵的 */
   .lights-off .port, .lights-off .monitor { box-shadow: var(--wall-shade), 0 0 18px rgba(127,240,220,.35); }
   .ceil, .ceil::after, .wall::before { transition: opacity .8s; }
   .lights-off .ceil::after, .lights-off .wall::before { opacity: .15; }
