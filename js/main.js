@@ -1,10 +1,10 @@
 // 鸚鵡蒐集：房間畫面（把 core.js 的規則畫出來）
-import * as G from './core.js?v=20261230a';
-import { makeStory } from './story.js?v=20261230a';
-import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261230a';
-import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261230a';
-import { makeCast, HX, HY } from './cast.js?v=20261230a';
-import { dressRoom, loadRooms, roomReady, shutArt, dustOn, COBWEB, DUSTER } from './cabins.js?v=20261230a';
+import * as G from './core.js?v=20261231a';
+import { makeStory } from './story.js?v=20261231a';
+import { birdFrames, flyFrames, surfFrames, sleepFrames, frontFrames, snuggleFrames, hangFrames, loadArt, BIRD_ART, dropSharp, posesOf } from './art.js?v=20261231a';
+import { snapPhone, toJpeg, shrinkTo, album } from './snap.js?v=20261231a';
+import { makeCast, HX, HY } from './cast.js?v=20261231a';
+import { dressRoom, loadRooms, roomReady, shutArt, dustOn, COBWEB, DUSTER } from './cabins.js?v=20261231a';
 
 const $ = id => document.getElementById(id);
 const phone = $('phone');
@@ -110,21 +110,21 @@ const ART = {
   pinebox:   { src: 'art/89-pinebox.webp', img: { w: 1104, h: 852 }, size: 200, solid: [4, 4, 1099, 847], base: [40, 1064],
     birds: [{ ix: 330, iy: 468, w: 60, faceR: true, play: 'eat', seeds: [430, 380] },                            // 前面的圓木上，低頭翻松果
             { ix: 790, iy: 468, w: 60, faceR: false, play: 'eat', seeds: [690, 400] }] },
-  // 12-19 小樣：月塵星的家具（程式畫的 SVG 暫代，style-mockups 的 moon-art 腳本產生；之後換 GPT 圖要重量座標）
-  moonswing: { src: 'art/90-moonswing.svg', img: { w: 600, h: 760 }, size: 170, solid: [60, 4, 540, 756], pivot: [300, 44], bell: [300, 734],
-    birds: [{ ix: 300, iy: 604, w: 60, faceR: false, play: 'swing', hang: 690 }] },                           // 月牙座位（大鳥才會盪）
-  starladder: { src: 'art/91-starladder.svg', img: { w: 440, h: 900 }, size: 120, solid: [40, 4, 400, 896],
-    birds: [{ ix: 220, iy: 786, w: 56, faceR: false, play: 'climb', rungs: [[220, 216], [220, 406], [220, 596], [220, 786]] }] },   // 踏板上緣，由上到下
-  puffbasket: { src: 'art/92-puffbasket.svg', img: { w: 560, h: 720 }, size: 160, solid: [70, 8, 490, 704],
-    birds: [{ ix: 170, iy: 540, w: 56, faceR: true },                                                             // 前面的金色橫桿
-            { ix: 340, iy: 538, w: 56, faceR: false, play: 'sit' }] },                                          // 窩在花裡的軟墊（腳點＝橫桿上緣）
-  cactus:    { src: 'art/93-cactus.svg', img: { w: 460, h: 1000 }, size: 150, solid: [56, 70, 404, 996], base: [115, 345],
-    birds: [{ ix: 250, iy: 112, w: 62, faceR: false },                                                            // 頂端（花旁邊）
-            { ix: 96, iy: 406, w: 56, faceR: true },                                                              // 左手
-            { ix: 364, iy: 280, w: 56, faceR: false }] },                                                         // 右手
-  glassdome: { src: 'art/94-glassdome.svg', img: { w: 600, h: 520 }, size: 160, solid: [28, 220, 572, 516], base: [30, 570],
-    birds: [{ ix: 300, iy: 226, w: 58, faceR: false },                                                            // 圓頂上面
-            { ix: 300, iy: 452, w: 56, faceR: true, play: 'nest', nest: [[228,452],[228,410],[228,380],[232,358],[242,338],[258,322],[278,312],[300,308],[322,312],[342,322],[358,338],[368,358],[372,380],[372,410],[372,452]] }] },   // 拱門 ↔ 裡面
+  // 月塵星的家具（12-30 換成 GPT 圖 ai-art/159～163，座標照圖重量）
+  moonswing: { src: 'art/90-moonswing.webp', img: { w: 513, h: 720 }, size: 160, solid: [4, 4, 509, 716], pivot: [257, 50], bell: [252, 690],
+    birds: [{ ix: 252, iy: 506, w: 60, faceR: false, play: 'swing', hang: 636 }] },                           // 月牙裡的軟墊（大鳥才會盪）
+  starladder: { src: 'art/91-starladder.webp', img: { w: 366, h: 800 }, size: 112, solid: [4, 4, 362, 796],
+    birds: [{ ix: 183, iy: 624, w: 56, faceR: false, play: 'climb', rungs: [[183, 252], [183, 376], [183, 501], [183, 624]] }] },   // 星星踏板的上緣，由上到下
+  puffbasket: { src: 'art/92-puffbasket.webp', img: { w: 482, h: 760 }, size: 165, solid: [4, 4, 478, 756],
+    birds: [{ ix: 158, iy: 566, w: 56, faceR: true },                                                             // 前面的木頭橫桿
+            { ix: 296, iy: 560, w: 56, faceR: false, play: 'sit' }] },                                          // 窩在花裡的軟墊（腳點＝橫桿上緣）
+  cactus:    { src: 'art/93-cactus.webp', img: { w: 422, h: 1000 }, size: 130, solid: [4, 4, 418, 996], base: [104, 304],
+    birds: [{ ix: 206, iy: 70, w: 62, faceR: false },                                                             // 頂端的花上面
+            { ix: 72, iy: 524, w: 56, faceR: true },                                                              // 左手
+            { ix: 340, iy: 314, w: 56, faceR: false }] },                                                         // 右手
+  glassdome: { src: 'art/94-glassdome.webp', img: { w: 500, h: 425 }, size: 170, solid: [4, 4, 496, 421], base: [10, 490],
+    birds: [{ ix: 362, iy: 126, w: 58, faceR: true },                                                             // 圓頂的右肩（星星旁邊）
+            { ix: 244, iy: 372, w: 56, faceR: true, play: 'nest', nest: [[152, 371], [130, 340], [121, 300], [123, 258], [135, 222], [156, 192], [186, 171], [216, 162], [244, 160], [272, 162], [302, 171], [332, 192], [353, 222], [365, 258], [367, 300], [358, 340], [336, 371]] }] },   // 拱門 ↔ 裡面
 };
 // 一打開就先把家具圖都載進來（手機上打開設計室、圖鑑時才不會等圖慢慢出來）
 for (const a of Object.values(ART)) if (a.src) new Image().src = a.src;
@@ -1383,7 +1383,7 @@ async function feed(el, [x, y], each) {
     await f.animate([{ translate: `${195 + a}px 700px`, scale: .4, opacity: 0 }, { translate: `${195 + a * 1.8}px 620px`, scale: 1.25, opacity: 1, offset: .35 }, { translate: `${x}px ${y}px`, scale: .5, opacity: 1 }], { duration: 900, delay: i * 170, easing: 'cubic-bezier(.4,.1,.6,1)', fill: 'backwards' }).finished; f.remove(); each(i + 1); }));
 }
 async function runDark(el) {
-  await feed(el, [195, 455], n => el.style.setProperty('--fill', n / 6 * 100)); await ST.wait(350);
+  await feed(el, [195, 436], n => el.style.setProperty('--fill', n / 6)); await ST.wait(350);
   el.classList.add('lit'); await ST.wait(1300);
 }
 async function runCrack(el) {
@@ -2653,7 +2653,7 @@ const SPOT_STAR = {
   jungle: { sky: [470, 132], falls: [222, 214], flower: [124, 338], spring: [214, 574], grass: [584, 548], station: [662, 300], ship: [370, 132], ai: [296, 462] },
   tide: { tShip: [400, 132], tLight: [238, 126], tMoon: [606, 134], tSea: [520, 252], tPool: [270, 356], tWood: [690, 298] },   // 12-23 劇情檢查 F19：兩位玩家都沒點到太空船 → 排第一個（第一個閃）
   snow: { sAurora: [230, 132], sRing: [580, 128], sCabin: [640, 200], sCave: [150, 250], sCrystal: [296, 290], sShip: [400, 132] },
-  dune: { dRing: [640, 150], dDome: [178, 250], dArch: [676, 230], dDune: [532, 336], dSand: [400, 560], dShip: [400, 132] },
+  dune: { dRing: [650, 126], dDome: [124, 236], dArch: [668, 224], dDune: [450, 292], dSand: [400, 560], dShip: [400, 132] },
 };
 const tide = () => G.tideOf(state), snow = () => G.snowOf(state), moon = () => G.moonOf(state);
 const firstPlant = () => !!(state.story.planted || state.story.harvested || G.gardenState(state).plots.some(Boolean));   // 12-21 種下第一顆種子（舊存檔收成過、田裡有東西也算）→ 太空站的觀測紀錄
@@ -3075,13 +3075,8 @@ function planetSVG(id, w) {
     <circle cx="50" cy="52" r="41" fill="${look.a}" opacity=".28"/><circle cx="50" cy="52" r="36" fill="url(#${g})"/><g clip-path="url(#${c})">${look.in}<circle cx="64" cy="66" r="34" fill="#2c2a5e" opacity=".14"/></g>
     <path d="M28 36a26 26 0 0 1 18-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/><circle cx="50" cy="52" r="36" fill="none" stroke="#3a3968" stroke-width="2.4"/>${look.moon}</svg>`;
 }
-// 12-19 外星動物的圖：溫溫用星球上那張；發光水母先從潮汐星背景裁（潮池裡畫好的）
-const ALIEN_PIC = {
-  wenwen: w => `<img src="art/alien-spirit.webp" alt="" width="${w}" style="height:auto">`,
-  jelly: w => `<svg width="${w}" height="${w}" viewBox="127 331 48 48"><image href="art/tide-bg.webp" x="0" y="-20" width="780" height="780"/></svg>`,
-  snowball: w => `<svg width="${w}" height="${w}" viewBox="-26 -26 52 52">${SNOWBALL}</svg>`,
-  sasa: w => `<svg width="${w}" height="${w}" viewBox="-34 -54 68 76">${SASA}</svg>`,
-};
+// 外星動物的圖（圖鑑用；星球上也是同一張）
+const ALIEN_PIC = Object.fromEntries([['wenwen', 'spirit'], ['jelly', 'jelly'], ['snowball', 'snowball'], ['sasa', 'sasa']].map(([k, f]) => [k, w => `<img src="art/alien-${f}.webp" alt="" width="${w}" style="height:auto">`]));
 function openDexAlien(id) {
   const d = G.ALIENS[id];
   openDex('ALIEN', d.name, `<div class="big" style="align-items:center">${ALIEN_PIC[id](140)}</div>
@@ -3192,12 +3187,9 @@ for (const b of $('labMode').children) b.onclick = () => { labMode = b.dataset.m
 const SIL = k => G.matKind(k) === 'gene'
   ? '<svg width="15" height="30" viewBox="0 0 40 80"><rect x="7" y="4" width="26" height="72" rx="13" fill="#e4fbf6" opacity=".35"/></svg>'
   : '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e4fbf6" opacity=".35"/></svg>';
-const SEA_GLASS = '<path d="M8 23q-1-10 9-13q10-2 14 6q3 8-4 13q-9 5-16-1q-3-2-3-5z" fill="#a8e6dc" stroke="#4a7f86" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 17q3-3 7-3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/><circle cx="26" cy="25" r="1.8" fill="#fff" opacity=".7"/>';
-const ICE_FRUIT = '<path d="M20 7c7 0 12 7 12 15s-5 13-12 13S8 30 8 22s5-15 12-15z" fill="#cfe6ff" stroke="#5f73b8" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 11l6 10-6 11-6-11z" fill="#eef7ff" stroke="#8fb0e6" stroke-width="1.4" stroke-linejoin="round"/><path d="M20 7c0-3 2-4 4-4" fill="none" stroke="#5f73b8" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="17" r="2" fill="#fff"/>';
 const MOON_FRUIT = '<circle cx="20" cy="22" r="15" fill="#fff6c8" opacity=".45"/><circle cx="20" cy="22" r="11" fill="#fff3b0" stroke="#b8893e" stroke-width="2.2"/><path d="M14 17a7 7 0 0 0 4 11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20 11q1-5 6-6" fill="none" stroke="#7fae8a" stroke-width="2.6" stroke-linecap="round"/><path d="M23 8q6-3 9 1q-5 3-9-1z" fill="#9fd9a8" stroke="#5f8f6a" stroke-width="1.4"/>';   // 12-19 月光果（程式畫）
-const CARROT = '<path d="M24 12c-2-5-1-8 1-10M26 13c3-4 7-5 10-4M22 13c-4-3-5-7-4-10" fill="none" stroke="#4f8f3f" stroke-width="5" stroke-linecap="round"/><path d="M24 12c-2-5-1-8 1-10M26 13c3-4 7-5 10-4M22 13c-4-3-5-7-4-10" fill="none" stroke="#8fcf6e" stroke-width="2.6" stroke-linecap="round"/><path d="M15 15c5-4 13-2 14 3L14 36c-2 1-4 0-4-2z" fill="#ffa25a" stroke="#6b4a3f" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 23l4 1M13 29l3 1M20 18l3 1" stroke="#d8743a" stroke-width="1.6" stroke-linecap="round"/>';
 // 12-23 每樣東西的圖示放一張表（原本一個個 if）：新的食物、特產在這裡加一行；# 開頭＝index.html 的 symbol（GPT 圖），其他＝程式畫的 SVG
-const MAT_ICON = { seed: '#food-seed', millet: '#food-millet', jungle: '#fruit', carrot: CARROT, tide: SEA_GLASS, snow: ICE_FRUIT, dune: MOON_FRUIT };
+const MAT_ICON = { seed: '#food-seed', millet: '#food-millet', jungle: '#fruit', carrot: '#food-carrot', tide: '#goods-tide', snow: '#goods-snow', dune: MOON_FRUIT };
 function matIcon(k, big) {
   if (G.matKind(k) === 'gene') return vialSVG(k, big ? 18 : 15);
   const w = big ? 30 : 24, ic = MAT_ICON[k] || '#fruit';
@@ -3840,12 +3832,7 @@ $('station').onclick = async e => {
 };
 // ---------- 第 8 段：廢棄太空站的破大廳（新手劇情.md 28～30）----------
 const LOBBY_AT = { feathers: [26, 62], moon: [52, 58], seed: [22, 80], blueprint: [66, 80] };   // 在畫面上的位置（%）
-const LOBBY_ICON = {
-  feathers: '<svg width="46" height="46" viewBox="0 0 46 46"><use href="#feather" x="4" y="8" width="30" height="30" fill="#fff"/><use href="#feather" x="14" y="4" width="30" height="30" fill="#fff6d6"/></svg>',
-  blueprint: '<svg width="48" height="48" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="30" rx="3" fill="#8fc4ff" stroke="#24234a" stroke-width="2.4"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M11 32q13 5 26 0"/><rect x="14" y="25" width="20" height="5" rx="2.5"/><rect x="15" y="19.5" width="18" height="5" rx="2.5"/><path d="M21 19.5v-3h6v3"/></g><path d="M42 12v24" stroke="#5f8fd6" stroke-width="3"/></svg>',
-  moon: () => vialSVG('moon', 26),
-  seed: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 16q10-6 20 0l3 18q-13 6-26 0z" fill="#e9c58f" stroke="#24234a" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 16q8-4 16 0" fill="none" stroke="#a27f86" stroke-width="2"/><g fill="#8a5a3a"><ellipse cx="18" cy="26" rx="2" ry="3"/><ellipse cx="25" cy="29" rx="2" ry="3"/><ellipse cx="23" cy="22" rx="2" ry="3"/></g><path d="M22 12q2-6 7-6" fill="none" stroke="#5fbf7a" stroke-width="2.4" stroke-linecap="round"/></svg>',
-};
+const LOBBY_ICON = Object.fromEntries([['feathers', 'feathers', 46], ['blueprint', 'plan', 50], ['moon', 'moon', 28], ['seed', 'seed', 42]].map(([k, f, w]) => [k, `<img src="art/lb-${f}.webp" alt="" width="${w}">`]));   // 12-30 GPT 圖
 const LOBBY_SAY = {
   feathers: [['ai', '好多羽毛！收下了！']],
   blueprint: [['ai', '一張設計圖，「暖暖點心盤」？我先傳到設計室。']],
@@ -3872,7 +3859,7 @@ function renderLobby() {
     if (state.lobby && state.lobby[k]) continue;
     const b = document.createElement('button'); b.className = 'lb-item'; b.dataset.k = k;
     const [x, y] = LOBBY_AT[k]; b.style.left = x + '%'; b.style.top = y + '%';
-    b.innerHTML = typeof LOBBY_ICON[k] === 'function' ? LOBBY_ICON[k]() : LOBBY_ICON[k];
+    b.innerHTML = LOBBY_ICON[k];
     b.onclick = () => pickLobbyItem(k, b);
     box.append(b);
   }
@@ -4877,14 +4864,19 @@ async function stTideArrive() {
 // 燈塔門上的記號（12-19 使用者）：歪歪扭扭、介於鳥和太空船之間，畫的人技術不太好（GPT 畫）。主角覺得像雨燕號，AI 說自己帥多了；
 // 表面上沒事，但所有對話完 AI 最後「……」。AI 默默拍進航行紀錄。之後玩家在雨燕號上找到同樣的筆觸，AI 才說當時覺得不要說出來比較好
 const EMBLEM_IMG = '<img src="art/cam-tide-emblem-s.webp" alt="">';   // 用小檔：同一個檔放兩種大小，第一次畫出來會變彩色雜訊（12-16）
+const picsIn = html => Promise.race([Promise.all([...html.matchAll(/art\/[\w-]+\.webp/g)].map(([src]) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })), ST.wait(2500)]);   // 卡片上的圖先載好再打開（網路慢最多等 2.5 秒）
 async function zoomCard(body) {
+  await picsIn(body);
   const v = document.createElement('div'); v.className = 'mem-find';
   v.innerHTML = `<div class="mf-card"><span class="mf-trace">${body}</span></div>`;
   phone.append(v); await ST.wait(30); v.classList.add('in');
   return async () => { v.classList.remove('in'); await ST.wait(300); v.remove(); };
 }
+// 破大廳撿到的日誌卡：紙是圖，字疊在橫線上（月、日看不清楚）
+const DIARY = `<svg width="240" height="160" viewBox="0 0 240 160"><image href="art/card-diary-front.webp" width="240" height="160"/><g font-size="17" font-weight="800" fill="#5b4a7a">${[['<tspan fill="#8d7fa6">▓</tspan>月<tspan fill="#8d7fa6">▓</tspan>日，晴。', 57.5], ['和溫溫在溫泉', 83.3], ['一起唱歌。', 109]].map(([t, y]) => `<text transform="translate(38 ${y}) rotate(-6.1)">${t}</text>`).join('')}</g></svg>`;
 // 12-23 劇情檢查 F11、F46：放大卡，玩家自己點一下翻面（卡片左右壓扁、換內容、再打開）。回傳 { flip(提示), close() }
 async function flipCard(front, back) {
+  picsIn(back);
   const close = await zoomCard(front), card = [...phone.querySelectorAll('.mem-find .mf-card')].pop();
   return { close, async flip(tip) {
     await ST.wait(700);
@@ -4953,7 +4945,7 @@ async function lightScene() {
   await ST.talk([['ai', '它說還要去送信，先走囉。\n只要燈塔亮著，它就會再來。']]);
   renderSpots();
 }
-// 郵差（暫代：一團光）從天上降到燈塔的小島、再飛走
+// 郵差從天上降到燈塔的小島、再飛走
 async function postman(land) {
   const p = $('tPost'), at = 'translate(262px, 170px) scale(1)';
   p.getAnimations().forEach(a => a.cancel()); p.classList.add('fly');
@@ -5008,19 +5000,9 @@ async function clank(n) {
   lab.classList.remove('tinker');
 }
 // ---------- 12-19 雪晶星（doc/劇本/星球劇情與開放提案.md 第 17～20 段） ----------
-// 雪球（程式畫，之後換 GPT 圖）：星球上、圖鑑共用
-const SNOWBALL = '<ellipse cx="0" cy="17" rx="20" ry="5" fill="#9fb2e8" opacity=".35"/><circle r="18" fill="#fbfdff"/><path d="M-17 5a18 18 0 0 0 34 0a22 15 0 0 1-34 0z" fill="#dfe6fb"/><circle cx="-8" cy="-15" r="5" fill="#fbfdff" stroke="#8a97c9" stroke-width="2"/><circle r="18" fill="none" stroke="#8a97c9" stroke-width="2.4"/><circle cx="-8" cy="-15" r="3.4" fill="#fbfdff"/>'
-  + '<circle cx="-6" cy="1" r="2.2" fill="#3b3a6b"/><circle cx="6" cy="1" r="2.2" fill="#3b3a6b"/><ellipse cx="-11" cy="7" rx="3.4" ry="2" fill="#f7b8c8"/><ellipse cx="11" cy="7" rx="3.4" ry="2" fill="#f7b8c8"/><path d="M-2 6q2 2 4 0" fill="none" stroke="#3b3a6b" stroke-width="1.4" stroke-linecap="round"/>';
-// 小木屋的窗（程式畫，之後換 GPT 圖）：兩個並排的杯子，右邊那個印歪了
-const CABIN_WINDOW = `<svg width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" fill="#8a6a55"/>
-  <rect x="14" y="10" width="212" height="122" rx="4" fill="#ffd79a" stroke="#5c4033" stroke-width="3"/><path d="M16 12h208v34Q120 64 16 44z" fill="#fff1d6" opacity=".7"/>
-  <rect x="117" y="10" width="6" height="118" fill="#a07a5e" stroke="#5c4033" stroke-width="2"/><rect x="14" y="56" width="212" height="6" fill="#a07a5e" stroke="#5c4033" stroke-width="2"/>
-  <rect x="6" y="128" width="228" height="14" rx="3" fill="#c98e5e" stroke="#5c4033" stroke-width="2.4"/><ellipse cx="83" cy="129" rx="19" ry="2.4" fill="#8a5a3a" opacity=".5"/><ellipse cx="160" cy="129" rx="19" ry="2.4" fill="#8a5a3a" opacity=".5"/>
-  <path d="M66 96h34l-3 32h-28z" fill="#fffaf2" stroke="#5c4033" stroke-width="2.4" stroke-linejoin="round"/><path d="M99 102c10 0 11 14-1 16" fill="none" stroke="#5c4033" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="83" cy="96" rx="17" ry="3.4" fill="#f3e4cf" stroke="#5c4033" stroke-width="2"/>
-  <path d="M77 121c2-9 8-13 12-14c-1 6-5 12-12 14z" fill="#f29bb2" stroke="#5c4033" stroke-width="1.4" stroke-linejoin="round"/><path d="M77 121l9-11" stroke="#5c4033" stroke-width="1.2"/>
-  <g transform="rotate(-7 160 112)"><path d="M142 96q10-4 36 1l-5 31h-26z" fill="#fffaf2" stroke="#5c4033" stroke-width="2.4" stroke-linejoin="round"/><path d="M177 108c12 2 12 16-2 17" fill="none" stroke="#5c4033" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="160" cy="96.5" rx="18" ry="3.4" fill="#f3e4cf" stroke="#5c4033" stroke-width="2"/>
-  <g transform="rotate(34 156 116)"><path d="M150 123c2-9 8-13 12-14c-1 6-5 12-12 14z" fill="#f29bb2" stroke="#5c4033" stroke-width="1.4" stroke-linejoin="round"/><path d="M150 123l9-11" stroke="#5c4033" stroke-width="1.2"/></g><path d="M166 110q2 6 0 9" fill="none" stroke="#f29bb2" stroke-width="2" stroke-linecap="round"/></g>
-  <path d="M0 152q30-9 60 0t60 0 60 0 60 0v8H0z" fill="#fbfdff" stroke="#b9c4ea" stroke-width="2"/></svg>`;
+// 雪球（原點在身體中間，腳在 y≈18）；小木屋的窗：兩個並排的杯子，右邊那個印歪了
+const SNOWBALL = '<ellipse cx="0" cy="17" rx="20" ry="5" fill="#9fb2e8" opacity=".35"/><image href="art/alien-snowball.webp" x="-23" y="-27" width="46" height="45"/>';
+const CABIN_WINDOW = '<img src="art/card-cabin-window.webp" alt="">';
 // 擦掉一層霜／雪（開場冷凍艙的玻璃、雪晶星小木屋的窗）：一次只擦淡一點，拖著擦沿路都擦；擦掉 need 比例才結束
 async function wipeAway(pad, cv, x, R, need) {
   const W = cv.width, H = cv.height, gap = Math.round(W / 20);
@@ -5038,6 +5020,7 @@ async function wipeAway(pad, cv, x, R, need) {
 }
 // 放大的卡片上蓋一層雪，擦掉才看得到；回傳關掉卡片的函式
 async function wipeCard(body, hint) {
+  await picsIn(body);
   const v = document.createElement('div'); v.className = 'mem-find';
   v.innerHTML = `<div class="mf-card"><span class="mf-trace mf-wipe">${body}<canvas width="240" height="160"></canvas></span></div>`;
   phone.append(v); await ST.wait(30); v.classList.add('in');
@@ -5070,16 +5053,11 @@ function arriveTalk(yes, rest, none) {
   const pre = async () => { await panPlanet(395, 900); await stageBird(out, .3, .1); const e = birdOf(out.uid); if (e) e.nextAct = performance.now() + 3000; };
   return [[who, say, null, { pre }], ...more, ...(left ? [rest] : [])];
 }
-// 12-24 第二輪 bug 5、7：小木屋窗玻璃（世界座標，左右兩格）。擦窗前蓋滿雪；擦完是窗邊的兩個杯子（白底、粉紅羽毛、右邊印歪，跟屋裡、夢裡同一款），不冒熱氣
-const WIN_PANES = [[585, 284, 31, 31], [623, 284, 35, 31]];
-const winCup = (x, y, tilt) => `<g transform="rotate(${tilt} ${x + 6} ${y + 5})"><path d="M${x} ${y}h12l-1.2 10h-9.6z" fill="#fffaf2" stroke="#8a5a3a" stroke-width="1.1" stroke-linejoin="round"/><path d="M${x + 11.6} ${y + 2.4}c3.6 0 3.6 5-.6 5.4" fill="none" stroke="#8a5a3a" stroke-width="1.1"/><path d="M${x + 3} ${y + 8}c.8-3.4 3-4.6 4.4-5c-.4 2.4-1.8 4.4-4.4 5z" fill="#f29bb2"/></g>`;
-const SNOW_WIN = {
-  frost: WIN_PANES.map(([x, y, w, hh]) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#eef2fd"/><path d="M${x} ${y + hh}v-9q${w / 4} -6 ${w / 2} -2t${w / 2} -3v14z" fill="#fbfdff"/><path d="M${x + 5} ${y + 6}l4 4M${x + w - 9} ${y + 9}l3 -3" stroke="#c9d4f2" stroke-width="1.2" stroke-linecap="round"/>`).join(''),
-  clear: WIN_PANES.map(([x, y, w, hh]) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#ffdca6"/><path d="M${x} ${y}h${w}v8q-${w / 2} 5 -${w} 0z" fill="#fff1d6" opacity=".7"/>`).join('') + winCup(596, 303, 0) + winCup(636, 303, -9),
-};
+// 小木屋的窗（世界座標）：背景圖的杯子會冒煙、跟屋裡不一樣，蓋上這一塊。擦窗前蓋滿雪；擦完是兩個羽毛杯、不冒煙
+const SNOW_WIN = { frost: [269.86, 57.22], clear: [273.59, 53.49] };
 function renderSnow() {
   const ball = $('sBall'); if (!ball) return;
-  const win = $('sWin'), wk = snow().cups ? 'clear' : 'frost'; if (win && win.dataset.k !== wk) { win.innerHTML = SNOW_WIN[wk]; win.dataset.k = wk; }
+  const win = $('sWin'), wk = snow().cups ? 'clear' : 'frost'; if (win && win.dataset.k !== wk) { const [y, height] = SNOW_WIN[wk]; win.replaceChildren(svgEl('image', { href: `art/snow-win-${wk}.webp`, x: 571, y, width: 94.55, height })); win.dataset.k = wk; }
   if (!ball.firstChild) ball.innerHTML = SNOWBALL;
   ball.classList.toggle('on', !!snow().ball);
 }
@@ -5151,7 +5129,7 @@ async function stSnowball() {
   ballHum(4); await ST.wait(800);
   await ST.talk([['me', '牠在哼歌。'], ['ai', '調子有點跑掉耶。'], ['think', '（……這個調子。）']]);
   const r = G.meetSnowball(state, b.uid, now()); save();
-  const fruit = svgEl('g', { class: 's-fruit' }); fruit.innerHTML = '<g transform="translate(-9 -18) scale(.45)">' + ICE_FRUIT + '</g>'; $('sBall').parentNode.append(fruit);
+  const fruit = svgEl('g', { class: 's-fruit' }); fruit.innerHTML = '<g transform="translate(-9 -18) scale(.45)"><use href="#goods-snow" width="40" height="40"/></g>'; $('sBall').parentNode.append(fruit);
   const roll = () => fruit.animate([{ transform: `translate(${ballPos[0] + 16}px, ${ballPos[1] + 14}px) rotate(0deg)` }, { transform: `translate(${bx - 16}px, ${by}px) rotate(300deg)` }], { duration: 800, easing: 'ease-out', fill: 'forwards' }).finished;   // 12-23 劇情檢查 F37：果子從雪球那邊滾到鳥鳥腳邊
   await ST.talk([['ai', '牠把一顆亮晶晶的果子，滾到鳥鳥腳邊。', null, { pre: roll }], ['ai', '是冰晶果！……要給鳥鳥的嗎？']]);
   fruit.remove();
@@ -5177,7 +5155,7 @@ async function stCabinKey() {
   if (door) { door.addEventListener('click', knock); await ST.guide(door, '開門', () => opened || view !== 'planet', 'above'); door.removeEventListener('click', knock); }
   G.openCabin(state, now()); save();
   const hot = (cls, k, label) => `<button class="cb-hot ${cls}" data-h="${k}" aria-label="${label}"></button>`;
-  const close = await zoomCard(`<span class="cabin-in"><img class="r43" src="art/tmp-cabin-inside.svg" alt="">${hot('cb-frame', 'frame', '相框')}${hot('cb-cup', 'cup', '窗邊的杯子')}${hot('cb-machine', 'machine', '舊機器')}</span>`);
+  const close = await zoomCard(`<span class="cabin-in"><img class="r43" src="art/card-cabin-inside.webp" alt="">${hot('cb-frame', 'frame', '相框')}${hot('cb-cup', 'cup', '窗邊的杯子')}${hot('cb-machine', 'machine', '舊機器')}</span>`);
   try {
     await ST.talk([['me', '打擾了……'], ['ai', '屋裡好暖。暖氣是自動開的。'], ['ai', '……可是桌上積了好厚的灰。\n好像很久沒人回來了。']]);
     const SAY = {
@@ -5215,25 +5193,19 @@ async function stCoordsFour() {
   if (view === 'bridge') { mapSel = 'dune'; renderBridge(); }
 }
 // ---------- 12-19 小樣：月塵星（doc/劇本/第四顆星球提案.md 第 45～50 段）----------
-// 沙沙（程式畫，之後換 GPT 圖）：大耳朵（耳尖發淡藍光）、奶油沙色的毛、蓬蓬的尾巴。原點在身體中間，腳在 y≈18
-const SASA = '<ellipse cx="0" cy="18" rx="20" ry="5" fill="#7470ad" opacity=".35"/><path d="M12 10q18 2 18-14q0-10-8-12q2 8-4 12q-6 4-8 6z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/><path d="M22-14q4 2 4 8" fill="none" stroke="#fff6e0" stroke-width="2" stroke-linecap="round"/>'
-  + '<g class="ss-ears"><path d="M-11-15Q-27-30-23-48Q-8-41-2-20Z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/><path d="M-10-18Q-22-30-20-42Q-9-36-5-21Z" fill="#ffd3c9"/><path d="M11-15Q27-30 23-48Q8-41 2-20Z" fill="#f6e3bd" stroke="#7a5548" stroke-width="2" stroke-linejoin="round"/><path d="M10-18Q22-30 20-42Q9-36 5-21Z" fill="#ffd3c9"/>'
-  + '<circle class="ss-tip" cx="-22" cy="-46" r="6" fill="#bfe6ff" opacity=".5"/><circle cx="-22" cy="-46" r="3.4" fill="#e6f6ff"/><circle class="ss-tip" cx="22" cy="-46" r="6" fill="#bfe6ff" opacity=".5"/><circle cx="22" cy="-46" r="3.4" fill="#e6f6ff"/></g>'
-  + '<ellipse cx="0" cy="6" rx="15" ry="13" fill="#f6e3bd" stroke="#7a5548" stroke-width="2"/><ellipse cx="0" cy="9" rx="8" ry="8" fill="#fff6e0"/><circle cx="0" cy="-10" r="11.5" fill="#f6e3bd" stroke="#7a5548" stroke-width="2"/>'
-  + '<circle cx="-4.5" cy="-10" r="1.9" fill="#3b3a6b"/><circle cx="4.5" cy="-10" r="1.9" fill="#3b3a6b"/><circle cx="-4" cy="-10.8" r=".7" fill="#fff"/><circle cx="5" cy="-10.8" r=".7" fill="#fff"/><ellipse cx="-7.5" cy="-5.5" rx="2.6" ry="1.6" fill="#f7b8c8"/><ellipse cx="7.5" cy="-5.5" rx="2.6" ry="1.6" fill="#f7b8c8"/><path d="M-1.4-6.4h2.8l-1.4 1.6z" fill="#c9847a"/>'
-  + '<ellipse cx="-6" cy="17" rx="4.5" ry="2.6" fill="#fff6e0" stroke="#7a5548" stroke-width="1.6"/><ellipse cx="6" cy="17" rx="4.5" ry="2.6" fill="#fff6e0" stroke="#7a5548" stroke-width="1.6"/>';
-// 圓頂桌上的筆記（程式畫）：左頁畫著大耳朵和「沙沙」，右頁最後一行「差一點就穩定了」
-const NOTEBOOK = `<svg width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" fill="#2a3170"/>
-  <path d="M14 22q52-10 106 4q54-14 106-4v120q-52-10-106 4q-54-14-106-4z" fill="#fffaf0" stroke="#7a5548" stroke-width="3" stroke-linejoin="round"/><path d="M120 26v120" stroke="#d9c9a8" stroke-width="2"/>
-  <g fill="none" stroke="#a7aed0" stroke-width="2" stroke-linecap="round">${[40, 52, 64].map(y => `<path d="M28 ${y}q10-3 20 0t20 0t20 0t14 0"/>`).join('')}${[40, 52, 64, 76, 88, 100].map(y => `<path d="M134 ${y}q10-3 20 0t20 0t20 0t16 0"/>`).join('')}</g>
-  <g transform="translate(58 112)" stroke="#5b4a7a" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M-6-11Q-19-22-16-34Q-5-29-1-13M6-11Q19-22 16-34Q5-29 1-13"/><circle cy="-6" r="9"/><circle cx="-3" cy="-7" r="1" fill="#5b4a7a"/><circle cx="3" cy="-7" r="1" fill="#5b4a7a"/></g>
-  <text x="84" y="118" font-size="13" font-weight="800" fill="#5b4a7a" transform="rotate(-6 84 118)">沙沙</text>
-  <text x="134" y="126" font-size="12.5" font-weight="800" fill="#4a4a7a" transform="rotate(-3 134 126)">差一點就穩定了</text></svg>`;
-const SASA_HIDE = [530, 390], SASA_ARCH = [676, 404], sasaAt = ([x, y], k = 1.1) => `translate(${x}px, ${y}px) scale(${k})`;   // 躲在沙丘後面／遇到之後坐在拱門下
+// 沙沙（大耳朵、耳尖發淡藍光、蓬蓬的尾巴）：原點在身體中間，腳在 y≈18；back＝背影（坐在拱門下看大行星）
+const sasaPic = (back = '') => `<ellipse cx="4" cy="18" rx="26" ry="5" fill="#7470ad" opacity=".35"/><g class="ss-body"><image href="art/alien-sasa${back}.webp" x="${back ? -24 : -26}" y="-57" width="${back ? 62 : 67}" height="76"/><circle class="ss-tip" cx="-16" cy="-49" r="8" fill="#bfe6ff" opacity=".5"/><circle class="ss-tip" cx="21" cy="-49" r="8" fill="#bfe6ff" opacity=".5"/></g>`;
+// 圓頂桌上的筆記：同一本。先看到的那頁把圖左右翻過來（左頁空的 → 畫著沙沙；右頁寫滿）；最後一頁右邊只有一行字
+const notePage = (flip, on) => `<svg width="240" height="160" viewBox="0 0 240 160"><image href="art/card-notebook.webp" width="240" height="160"${flip ? ' transform="translate(240 0) scale(-1 1)"' : ''}/>${on}</svg>`;
+const NOTEBOOK = notePage(true, `<g fill="none" stroke="#a9a3c6" stroke-width="1.8" stroke-linecap="round">${[44, 55, 66].map(y => `<path d="M28 ${y}q10-3 20 0t20 0t20 0t14 0"/>`).join('')}</g>
+  <g transform="translate(52 113)" stroke="#5b4a7a" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M-6-11Q-19-22-16-34Q-5-29-1-13M6-11Q19-22 16-34Q5-29 1-13"/><circle cy="-6" r="9"/><circle cx="-3" cy="-7" r="1" fill="#5b4a7a"/><circle cx="3" cy="-7" r="1" fill="#5b4a7a"/></g>
+  <text x="76" y="118" font-size="13" font-weight="800" fill="#5b4a7a" transform="rotate(-6 76 118)">沙沙</text>`);
+const NOTEBOOK_LAST = notePage(false, '<text x="127" y="62" font-size="13.5" font-weight="800" fill="#4a4a7a" transform="rotate(-3 127 62)">差一點就穩定了</text><path d="M129 71q30 3 88 -4" fill="none" stroke="#4a4a7a" stroke-width="1.4" stroke-linecap="round"/>');
+const SASA_HIDE = [448, 330], SASA_ARCH = [668, 332], sasaAt = ([x, y], k = 1.1) => `translate(${x}px, ${y}px) scale(${k})`;   // 躲在沙丘後面／遇到之後坐在拱門下
 let sasaPos = SASA_HIDE, sasaBusy = false;
 function renderDune() {
   const el = $('dSasa'); if (!el) return;
-  if (!el.firstChild) el.innerHTML = SASA;
+  if (!el.firstChild) el.innerHTML = sasaPic();
   if (!sasaBusy) { const M = moon(); sasaPos = M.sasa ? SASA_ARCH : SASA_HIDE; el.style.transform = sasaAt(sasaPos); el.classList.toggle('on', !!M.sasa); }
 }
 async function sasaGo(to, ms) {   // 重力小：一跳一跳、跳得高高的
@@ -5284,12 +5256,12 @@ async function stDome() {
   await ST.talk([['me', '架子上一排試管，都破了。'], ['me', '只剩一管是好的……銀色的。'], ['ai', '是月塵！\n跟太空站大廳撿到的那管一樣。']]);
   G.enterDome(state, now()); save(); toast(gotMsg(geneLabel('moon'), 1));
   // 12-23 劇情檢查 F46：圈桌上的筆記、玩家點了才放大；「我的字」停 1 秒、字跡放大；「沙沙？」之後自己翻到最後一頁
-  const book = svgEl('g', { class: 'd-book', role: 'button', 'aria-label': '筆記', transform: 'translate(178 300)' });
+  const book = svgEl('g', { class: 'd-book', role: 'button', 'aria-label': '筆記', transform: 'translate(104 280)' });
   book.innerHTML = '<circle r="24" fill="url(#tLampGlow)"/>' + LOG_IC.plan.replace('<svg', '<svg x="-13" y="-13" width="26" height="26"');
   let look = false; book.onclick = e => { e.stopPropagation(); look = true; }; $('dSasa').parentNode.append(book);
   await ST.talk([['me', '桌上有一本筆記。']]);
   await ST.guide(book, '看看筆記', () => look, 'below'); book.remove();
-  const note = await flipCard(NOTEBOOK, '<img src="art/tmp-notebook-last.svg" alt="">'), big = () => { const s = document.querySelector('.mem-find .mf-trace svg'); if (s) s.classList.add('mine'); };
+  const note = await flipCard(NOTEBOOK, NOTEBOOK_LAST), big = () => { const s = document.querySelector('.mem-find .mf-trace svg'); if (s) s.classList.add('mine'); };
   try {
     await ST.talk([['me', '這是……我的字。', null, { hold: 1000, fx: big }], ['ai', '船長的字？'], ['think', '（「以前的人」一站一站往前走……走到這裡的，是我？）'], ['me', '月塵的融合紀錄……寫了好多頁。'], ['me', '這裡寫著：「沙沙今天也來了。」'], ['ai', '沙沙？']]);
     await note.flip('翻到最後一頁');
@@ -5342,15 +5314,15 @@ async function dArchTalk() {
   const M = moon(), s = spotsSeen(), seen = s.dArch; s.dArch = 1; save();
   if (!M.sasa) return ST.talk(seen ? [['think', '（拱門下的沙，被風吹出一圈一圈的紋路。）']] : [['me', '好大的岩石拱門。'], ['ai', '從這裡看過去，\n那顆大行星剛好框在中間耶。'], ['me', '……像一扇窗。']]);
   if (!M.arch) {   // 12-23 劇情檢查 F52：鏡頭慢慢捲到看得到拱門和大行星的地方、上面一排淡出；沙沙換背影抬頭、拱門裡一圈淡淡的行星光；停 1.5 秒才出字，說完再停 1 秒
-    const el = $('dSasa'), unlock = ST.lockAll(), glow = svgEl('ellipse', { cx: 676, cy: 318, rx: 36, ry: 54, class: 'd-archglow' });
+    const el = $('dSasa'), unlock = ST.lockAll(), glow = svgEl('ellipse', { cx: 669, cy: 290, rx: 46, ry: 38, class: 'd-archglow' });
     phone.classList.add('cine'); sasaBusy = true;
     try {
       await panPlanet(620, 1400);
-      el.innerHTML = '<image href="art/tmp-sasa-back.svg" x="-34" y="-58" width="68" height="80"/>'; el.parentNode.insertBefore(glow, el);
+      el.innerHTML = sasaPic('-back'); el.parentNode.insertBefore(glow, el);
       await ST.wait(1500); unlock();
       await ST.talk([['me', '沙沙坐在拱門下面……'], ['me', '一直在看那顆大行星。'], ['ai', '一動也不動耶。'], ['think', '（以前，也有人坐在這裡，陪牠一起看吧。）']]);
       await ST.wait(1000);
-    } finally { unlock(); phone.classList.remove('cine'); glow.remove(); el.innerHTML = SASA; sasaBusy = false; renderDune(); }
+    } finally { unlock(); phone.classList.remove('cine'); glow.remove(); el.innerHTML = sasaPic(); sasaBusy = false; renderDune(); }
     G.watchArch(state, now()); save(); await sasaPerk(); return;
   }
   if (G.regiftGene(state, 'moon', now())) { save(); sasaShake(); toast(gotMsg(geneLabel('moon'), 1)); await ST.talk([['ai', '沙沙又抖下一撮銀色的沙。'], ['me', '是月塵，謝謝你！']]); return; }
@@ -5495,7 +5467,7 @@ async function stWindow() {
   const lb = document.createElement('button'); lb.className = 'lb-item'; lb.style.left = '46%'; lb.style.top = '78%'; lb.innerHTML = LOG_IC.card.replace('<svg', '<svg width="40" height="40"');
   let picked = false; lb.onclick = () => { picked = true; lb.classList.add('got'); }; $('lbItems').append(lb);
   await ST.guide(lb, '點日誌卡', () => picked || $('lobby').hidden, 'above');
-  const diary = await flipCard('<img src="art/tmp-diary-front.svg" alt="">', '<img src="art/tmp-diary-photo.svg" alt="">');
+  const diary = await flipCard(DIARY, '<img src="art/card-diary-photo.webp" alt="">');
   await diary.flip('翻到背面');
   await ST.talk([['me', '照片裡的牠，看起來好開心。'], ['ai', '嗯。'], ['me', '溫溫……為什麼叫溫溫？'], ['ai', '不知道耶。牠看起來是水做的，摸起來應該冰冰的才對。']]);
   await diary.close(); lb.remove();
@@ -5512,7 +5484,7 @@ async function stWindow() {
     ...(tiel ? [['ai', '船上不是有一隻很會吹口哨的鳥嗎？'], ['me', '啊，用冠羽孵出的那隻小鳥？'], ['ai', '沒錯，玄鳳！我早就想聽牠唱了。']]
       : egg ? [['ai', '培育機裡那顆冠羽的蛋，資料上說，會孵出很會吹口哨的鳥。'], ['me', '可是還沒孵出來耶。'], ['ai', '我也等不及了，好想聽牠吹口哨。']]
       : [['ai', '還記得嗎？兩管冠羽，會孵出很會吹口哨的鳥。'], ['me', '那就來孵一隻吧。'], ['ai', '好耶，我早就想聽聽看了。']]),
-    ['ai', '對了，剛剛那張點心盤的設計圖，角落好像還畫了什麼。', null, { fx: () => { doodle.close = zoomCard('<img class="r43" src="art/tmp-plate-doodle.svg" alt="">'); } }], ['me', '……是牠耶。嘴巴旁邊還有鬆餅屑。'],   // F14：放大設計圖的角落
+    ['ai', '對了，剛剛那張點心盤的設計圖，角落好像還畫了什麼。', null, { fx: () => { doodle.close = zoomCard('<img class="r43" src="art/card-plate-doodle.webp" alt="">'); } }], ['me', '……是牠耶。嘴巴旁邊還有鬆餅屑。'],   // F14：放大設計圖的角落
     ['ai', `唱歌加點心，我想好作戰計畫了：\n・在空地放「暖暖點心盤」\n・帶${tiel ? '玄鳳' : '會吹口哨的鳥'}下來唱歌\n・等溫溫來吃的時候……`, null, { fx: () => doodle.close && doodle.close.then(c => c()) }], ['me', '的時候？'], ['ai', '抓住牠。'], ['me', '等等，牠都已經嚇跑一次了耶。'], ['ai', '那……用軟軟的籃子？我會小心的。'], ['me', '說好了喔，牠要是害怕，就馬上放開。'], ['ai', '嗯，說好了。']]);
   r9().window = 1; save();
   for (const k of ['diary', 'runner', 'plan']) await noteAdd(k);   // 12-16 手冊

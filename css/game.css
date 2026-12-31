@@ -512,9 +512,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .web { transition: opacity .6s; }
 .junk, .night, .gen { transition: opacity .7s; }
 .room-shut.done :where(.junk, .gen) { opacity: 0; }
-.gen .fill { stroke-dasharray: var(--fill, 0) 100; opacity: min(1, var(--fill, 0)); transition: stroke-dasharray .25s; }
-.lamps rect { fill: #6b689c; transition: fill .3s; }
-.lit .lamps rect { fill: var(--pink); }
+.gen-on { opacity: var(--fill, 0); transition: opacity .25s; }   /* 果實一顆一顆放進去，發電機慢慢亮 */
 .lit .night { opacity: 0; animation: lampOn .9s steps(1); }   /* 閃兩下才亮起來 */
 @keyframes lampOn { 0%, 34% { opacity: 1; } 18%, 52% { opacity: .15; } 60% { opacity: .7; } 78% { opacity: 0; } }
 .crack { opacity: calc(1 - var(--melt, 0) * .35); transition: opacity .7s; filter: drop-shadow(0 0 calc(var(--melt, 0) * 10px) var(--glow)); }
@@ -918,15 +916,15 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .mf-trace svg { display: block; transition: transform .6s ease-out; }
 .mf-trace svg.mine { transform: scale(1.08); }   /* 12-23 劇情檢查 F46：「這是……我的字。」筆記上的字跡放大一點 */
 .mf-trace img { display: block; width: 240px; height: 160px; }
-.mf-trace img.r43 { height: 180px; }   /* 12-23 劇情檢查暫時圖：4:3 的（設計圖角落、小木屋裡面） */
-/* 12-24 第二輪：小木屋裡面的卡，相框、杯子、舊機器自己點（圖 240×180，位置照 tmp-cabin-inside.svg）；沒點過的右上角閃一顆星 */
+.mf-trace img.r43 { height: 180px; }   /* 4:3 的（設計圖角落、小木屋裡面） */
+/* 12-24 第二輪：小木屋裡面的卡，相框、杯子、舊機器自己點（圖 240×180，位置照 card-cabin-inside.webp）；沒點過的右上角閃一顆星 */
 .cabin-in { position: relative; display: block; }
 .cb-hot { position: absolute; border: 0; padding: 0; background: none; border-radius: 8px; cursor: pointer; }
 .cb-hot::after { content: '✦'; position: absolute; right: -2px; top: -4px; font-size: 16px; line-height: 1; color: #fff6cf; text-shadow: 0 0 6px rgba(255,214,110,.95); animation: spotTw 2.4s ease-in-out infinite; }
 .cb-hot.seen::after { content: none; }
-.cb-frame { left: 70px; top: 16px; width: 66px; height: 56px; }
-.cb-cup { left: 158px; top: 60px; width: 70px; height: 28px; }
-.cb-machine { left: 148px; top: 90px; width: 50px; height: 24px; }
+.cb-frame { left: 74px; top: 30px; width: 58px; height: 48px; }
+.cb-cup { left: 154px; top: 46px; width: 62px; height: 42px; }
+.cb-machine { left: 170px; top: 90px; width: 54px; height: 40px; }
 .mf-wipe { position: relative; }   /* 12-19 雪晶星小木屋的窗：上面蓋一層雪，用手指擦掉 */
 .mf-wipe canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }   /* 12-19 燈塔的記號（GPT 畫的照片，3:2） */
 .mf-line { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.6; text-align: center; }
@@ -1680,11 +1678,11 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .d-motes { pointer-events: none; }
 .d-motes circle { fill: #eef4ff; transform-box: fill-box; animation: dMote 7s ease-in-out var(--d) infinite; }
 @keyframes dMote { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(14px, -120px); } }
-.d-sasa { visibility: hidden; pointer-events: none; transform: translate(530px, 390px) scale(1.1); }
+.d-sasa { visibility: hidden; pointer-events: none; transform: translate(448px, 330px) scale(1.1); }
 .d-sasa.on, .d-sasa.peek { visibility: visible; }
-.d-sasa .ss-ears { transform-box: fill-box; transform-origin: 50% 100%; }
-.d-sasa.perk .ss-ears { animation: ssPerk .5s ease-out 2; }
-@keyframes ssPerk { 50% { transform: scaleY(1.14) translateY(-2px); } }
+.d-sasa .ss-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.d-sasa.perk .ss-body { animation: ssPerk .5s ease-out 2; }
+@keyframes ssPerk { 50% { transform: scaleY(1.09); } }
 .d-sasa .ss-tip { animation: ssTip 2.4s ease-in-out infinite; }
 @keyframes ssTip { 50% { opacity: .55; } }
 .d-book { cursor: pointer; }   /* 12-23 劇情檢查 F46：圓頂桌上的筆記（點了才放大） */
@@ -1902,7 +1900,7 @@ body { display: grid; place-items: center; touch-action: manipulation; user-sele
 .lb-items > * { pointer-events: auto; }
 .lb-dark { pointer-events: none; }   /* 暗掉的那層只是畫面，不擋點擊 */
 .lb-item { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; padding: 0; border-radius: 50%; background: radial-gradient(rgba(255,246,214,.55), rgba(255,246,214,0) 70%); display: grid; place-items: center; animation: lbGlow 2.2s ease-in-out infinite; }
-.lb-item svg { filter: drop-shadow(0 2px 0 rgba(20,20,50,.5)); }
+.lb-item > * { filter: drop-shadow(0 2px 0 rgba(20,20,50,.5)); }
 .lb-item.got { animation: lbGot .5s forwards; pointer-events: none; }
 @keyframes lbGlow { 50% { transform: translateY(-4px); background-color: rgba(255,246,214,.12); } }
 @keyframes lbGot { to { transform: translateY(-40px) scale(.6); opacity: 0; } }

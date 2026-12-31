@@ -1,5 +1,5 @@
-import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261230a';
-import { REGION_ART } from './art-regions.js?v=20261230a';
+import { budgieGenes, colorKind, SPECIES } from './core.js?v=20261231a';
+import { REGION_ART } from './art-regions.js?v=20261231a';
 
 // 圖片處理：換色（花色）、線條統一（需求 N4）、眨眼圖。每種組合只做一次，結果放快取。
 // 做法來源：style-mockups/v5-花色小樣.html、v8-線條統一.html
@@ -61,6 +61,11 @@ export const BIRD_ART = {
   // 麥耶氏（12-19 GPT 一次定稿 ai-art/37-meyers-gpt.png，附白腹凱克畫）：眼睛跟塞內加爾一樣是虹膜圈（橘紅細圈）。r＝瞳孔，cover＝橘紅圈外緣，閉眼時整圈用頭上的灰蓋掉。
   // 腳＝兩腳中間、腳底往上 8；scale：真實 21 cm、跟塞內加爾（23 cm）同一屬 → 頭到腳畫面上是塞內加爾的 0.93 倍。還沒有花色、睡覺、飛行圖
   meyers:    { src: 'art/37-meyers.webp',    line: 18, eye: { x: 635, y: 276, r: 25, cover: 36 }, foot: { x: 710 / 1536, y: 922 / 1024 }, headTop: 98,  scale: 1.21, faceRegion: 'face', face: [147,128,125] },
+  // 12-30 中型鳥三種（ai-art/147～155，先用 tools-art/norm-bird.cjs 把三種姿勢的顏色調成一樣、眼珠縮小一點）：眼睛都有一圈（淡黃、橘、淡藍），閉眼時整圈蓋掉。
+  // scale：真實全長比塞內加爾（23 cm）多四成，頭到腳畫面上是它的 1.35 倍左右（戈芬 1.3 倍）
+  grey:      { src: 'art/95-grey.webp',      line: 15, eye: { x: 502, y: 258, r: 24, cover: 35 }, foot: { x: 640 / 1536, y: 920 / 1024 }, headTop: 60,  scale: 1.13, faceRegion: 'face', face: [246,242,241] },
+  amazon:    { src: 'art/96-amazon.webp',    line: 18, eye: { x: 461, y: 286, r: 24, cover: 37 }, foot: { x: 610 / 1536, y: 922 / 1024 }, headTop: 55,  scale: 1.14, faceRegion: 'face', face: [252,211,71] },
+  goffin:    { src: 'art/97-goffin.webp',    line: 15, eye: { x: 479, y: 339, r: 24, cover: 37 }, foot: { x: 618 / 1536, y: 908 / 1024 }, headTop: 93,  scale: 1.23, faceRegion: 'face', face: [248,240,234] },
 };
 // 特殊姿勢圖（12-11）：凱克頭貼地滑行。open＝平常（眼睛我改成張開）、happy＝偶爾瞇眼（GPT 原圖）。
 // foot＝兩腳中間、腳底的位置（原圖像素，量過），對齊站姿圖的腳，換圖時鳥才不會跳位置。兩張圖比例一樣（眼圈大小量過差不多）
@@ -92,6 +97,9 @@ export const SLEEP_ART = {
   monk:      { src: 'art/34-monk-sleep.webp',      foot: { x: 460, y: 795 }, line: 16 },
   lorikeet:  { src: 'art/35-lorikeet-sleep.webp',  foot: { x: 459, y: 802 }, line: 16 },
   senegal:   { src: 'art/36-senegal-sleep.webp',   foot: { x: 568, y: 944 }, line: 18 },
+  grey:      { src: 'art/95-grey-sleep.webp',      foot: { x: 560, y: 896 }, line: 19, scale: 1.05 },
+  amazon:    { src: 'art/96-amazon-sleep.webp',    foot: { x: 462, y: 786 }, line: 18, scale: 1.22 },
+  goffin:    { src: 'art/97-goffin-sleep.webp',    foot: { x: 522, y: 842 }, line: 17, scale: 1.04 },
 };
 // 飛行圖（12-11 ChatGPT 畫，一張兩格：左＝翅膀往上、右＝翅膀往下，臉朝左）。量過：
 // box＝以眼睛為原點的裁切範圍（兩格都用，眼睛對齊身體就不會跳）；eyes＝兩格眼睛在原圖的位置；
@@ -124,6 +132,10 @@ export const FLY_ART = {
   monk:      { src: 'art/fly-monk.webp',      line: 12, box: [-145, -293, 574, 454], eyes: [[283, 372], [1078, 372]], eyeScale: 1.6, eye: { x: 145, y: 293, r: 18 } },
   lorikeet:  { src: 'art/fly-lorikeet.webp',  line: 12, box: [-141, -313, 582, 462], eyes: [[262, 376], [1075, 375]], eyeScale: 1.59, eye: { x: 141, y: 313, r: 13 } },
   senegal:   { src: 'art/fly-senegal.webp',   line: 13, box: [-148, -301, 501, 486], eyes: [[278, 358], [1072, 358]], eyeScale: 1.69, eye: { x: 148, y: 301, r: 16 } },
+  // 12-30 中型鳥：box＝兩格不透明範圍外加 12；eyeScale＝眼睛、眼睛到頭頂、眼睛到嘴前緣三個比例的平均
+  grey:      { src: 'art/fly-grey.webp',      line: 12, box: [-161, -304, 678, 832], eyes: [[269, 342], [1100, 342]], eyeScale: 1.5, eye: { x: 161, y: 304, r: 16 } },
+  amazon:    { src: 'art/fly-amazon.webp',    line: 11, box: [-157, -298, 667, 813], eyes: [[270, 349], [1084, 349]], eyeScale: 1.59, eye: { x: 157, y: 298, r: 16 } },
+  goffin:    { src: 'art/fly-goffin.webp',    line: 12, box: [-138, -293, 621, 790], eyes: [[306, 366], [1087, 366]], eyeScale: 1.46, eye: { x: 138, y: 293, r: 17 } },
 };
 // 原圖區域顏色（v5 量過）
 const BASE = { body: [184,168,168], face: [248,232,152], wing: [248,232,232], cheek: [248,152,104] };
@@ -273,6 +285,17 @@ export const KIND_RGB = {
     cinnamon: { cap: [132,118,110], cheek: [210,194,186], beak: [166,148,140], green: [166,178,110], flight: [150,136,104], feet: [176,158,152] },   // 頭帶暖褐、飛羽褐，肚子不變。
       // 帽子的紅不能比綠多 18 以上：不然跟線條色太像，加粗線條時眼睛、帽子邊緣會被塗成線條色（一圈光暈）
   },
+  // 12-30 非洲灰：白臉、黑嘴、紅尾巴不變。紅斑＝灰羽毛上隨機幾塊紅（每隻不同）、紅＝灰的地方都變紅（翅膀深一點）
+  grey: {
+    redpied: { pied: { body: [230,112,100], belly: [240,164,154], wing: [212,88,80], flight: [184,74,72], scallop: [244,176,166] } },
+    red: { body: [226,106,95], belly: [242,176,166], wing: [204,82,76], flight: [168,66,66], scallop: [244,170,160] },
+  },
+  // 藍帽亞馬遜：黃翅亞種（xanthopteryx）肩膀是黃的；藍＝沒有黃色素（綠變藍、黃變白、紅變很淡）；肉桂＝黑色素變咖啡（綠變淡黃綠、飛羽和嘴變淡）
+  amazon: {
+    xantho: { shoulder: [252,211,71], green: [150,184,78] },
+    blue: { green: [106,166,216], stripe: [62,98,150], yellow: [250,248,240], belly: [180,214,236], tip: [204,228,240], fore: [116,186,226], shoulder: [240,218,216] },
+    cinnamon: { green: [184,190,106], stripe: [142,134,82], belly: [224,222,128], tip: [228,224,120], flight: [148,146,170], fore: [150,206,208], shoulder: [240,118,98], beak: [170,152,144], feet: [190,172,164] },
+  },
 };
 // 疊加：拿底色的表（B，原色＝{}）改。小鸚的閃：臉色蓋滿頭頂、後頸，腰變身體色（原色的身體偏灰綠）；
 // 金太陽派特（程度強的樣子）：次級、初級飛羽和尾巴變黃到白、腳淡；疊在紅太陽上頭臉身體照紅太陽
@@ -286,7 +309,7 @@ const PIED_DEFAULT = { gcc: PIED_GCC, parrotlet: PIED_PL, lorikeet: PIED_LORI };
 // 原色也要換的地方（null＝這個花色照原圖）。12-17 使用者：白腹凱克寵物常見的黃腿型腳是暗灰；原圖的粉紅腳是綠腿、黃尾亞種才有
 const BASE_RGB = { caique: { feet: [118,112,120] } };
 // 閉眼時蓋眼睛用哪一區的顏色（小鸚沒有眼圈，用臉；其他用眼圈，眼圈每種花色都不變）
-const COVER = { love: 'face', parrotlet: 'face', bourke: 'ring', monk: 'bib', lorikeet: 'face', senegal: 'cap' };   // 12-18 新鳥：眼睛在臉、眼周白、灰圍兜、灰帽子上
+const COVER = { grey: 'face', amazon: 'yellow', love: 'face', parrotlet: 'face', bourke: 'ring', monk: 'bib', lorikeet: 'face', senegal: 'cap' };   // 12-18 新鳥：眼睛在臉、眼周白、灰圍兜、灰帽子上
 const kindKey = g => (g.kind || '') + (g.mods && g.mods.length ? '+' + g.mods.join('+') : '');
 const kindMemo = new Map();
 // 這隻鳥的換色表：底色表＋疊加。原色、不是這 7 種＝null（用原圖）
@@ -757,11 +780,11 @@ export async function sleepFrames(species, w, g, x = 1) {
   if (cache.has(key)) return cache.get(key);
   const job = (async () => {
     const A = BIRD_ART[species], [img, st] = await Promise.all([loadArt(S.src, species, g), loadImage(A.src)]); await breathe();
-    const c = toCanvas(img), k = w / st.width, need = lineOf(species) / k;
+    const c = toCanvas(img), k0 = w / st.width, k = k0 * (S.scale || 1), fw = w * (S.scale || 1), need = lineOf(species) / k;   // scale：睡覺圖畫得比站姿小一點的，放大到一樣
     if (S.tailLine) lineToBrown(c, S.tail, S.tailLine);   // 睡覺圖尾巴的框是深灰藍（不是咖啡色），先改成線條色，換色時才不會跟著變淺、變成一點一點的
     if (species === 'budgie') { if (g) recolorBudgie(c, g, S); } else recolor(c, colorsOf(species, g), g, S);
     thicken(c, S.outer ? need - S.line : (need - S.line) / 2, null, S.outer);
-    return { img: shrink(c, w, DPR(x)), w, left: A.foot.x * st.width * k - S.foot.x * k, top: A.foot.y * st.height * k - S.foot.y * k };
+    return { img: shrink(c, fw, DPR(x)), w: fw, left: A.foot.x * st.width * k0 - S.foot.x * k, top: A.foot.y * st.height * k0 - S.foot.y * k };
   })();
   cache.set(key, job);
   job.then(o => tagged(o, 'sleepFrames', [species, w, g]), () => {});

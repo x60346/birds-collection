@@ -217,11 +217,11 @@ export const SPECIES = {
   // 12-19 麥耶氏（出圖單-新鳥6種.md 第 6 節；GPT 一次定稿 ai-art/37-meyers-gpt.png）：月塵＋冠羽，兩星；跟塞內加爾同一屬、小一點。
   // 頭頂黃斑每隻大小不同；野外常成對或小群、在樹洞做窩；寵物安靜、會自己玩。喜歡的家具給餅乾爬梯（愛爬、愛翻找）
   meyers: { name: '麥耶氏鸚鵡', region: '非洲', short: '麥耶氏', intro: '灰灰的頭上點了一塊黃，肩膀也有一條黃，肚子是藍綠色。安安靜靜的，很會自己找樂子。', wiki: { sci: 'Poicephalus meyeri', family: '鸚鵡科', home: '非洲中部到東南部（查德、蘇丹南部往南到安哥拉、波札那、辛巴威、莫三比克）的莽原和疏林', life: '20～30 年（寵物）', food: '種子、果實、堅果、花', habit: '常常成對或幾隻一起活動，在樹洞裡做窩。頭頂的黃色斑塊每隻大小都不一樣，有的幾乎沒有；肩膀和大腿也有黃色。當寵物時比較安靜、不太大叫，喜歡把玩具翻來翻去。公母長得一樣。' }, len: '21 cm', g: '100–135 g', size: 1.12, sizeClass: '中小型', weight: 4, favType: 'climb', foodTags: ['穀物', '堅硬'], hatch: HOUR },
-  // 12-19 使用者「照建議分」：潮汐星、雪晶星的中型鳥（星球家具的大鳥位子從這裡開始有用）。圖還沒畫（later＋PENDING_RECIPES：孵不出來、圖鑑不列），畫好再搬進 RECIPES
+  // 12-19 使用者「照建議分」：潮汐星、雪晶星的中型鳥（星球家具的大鳥位子從這裡開始有用）。12-30 圖畫好（ai-art/147～155），可以孵了
   // 資料：維基百科、SeaWorld、世界鸚鵡基金會（WPT）。size 照體重立方根（玄鳳 85 g＝1）
-  grey: { later: true, name: '非洲灰鸚鵡', region: '非洲', short: '非洲灰', intro: '一身灰色的羽毛，配一條鮮紅的尾巴。腦袋很好，學說話、認東西都難不倒牠。', wiki: { sci: 'Psittacus erithacus', family: '鸚鵡科', home: '非洲中西部的熱帶雨林', life: '40～60 年（寵物）', food: '種子、堅果、果實（特別愛油棕果）', habit: '野外常常一大群一起過夜，白天再分散到林子裡找吃的。很會模仿聲音，有的能學會上百個詞。眼睛周圍是一圈白白的皮。公母長得幾乎一樣。' }, len: '33 cm', g: '350–550 g', size: 1.68, sizeClass: '中型', weight: 3, favType: 'nest', foodTags: ['堅硬', '甜的'], hatch: 2 * HOUR },
-  amazon: { later: true, name: '藍帽亞馬遜鸚鵡', region: '南美', short: '藍帽亞馬遜', intro: '綠色的身體，額頭一抹藍、臉上一片黃，每隻的花紋都不一樣。愛唱歌，也愛跟人聊天。', wiki: { sci: 'Amazona aestiva', family: '鸚鵡科', name2: '藍額亞馬遜鸚鵡', home: '南美洲中部（巴西東部、玻利維亞、巴拉圭到阿根廷北部）的森林和疏林', life: '40～60 年（寵物）', food: '種子、果實、花、堅果', habit: '藍色和黃色長在哪裡，每隻都不一樣；翅膀彎起來的地方有一點紅。很會模仿聲音，早上和傍晚特別愛大聲叫。公母長得幾乎一樣。' }, len: '35–38 cm', g: '350–500 g', size: 1.66, sizeClass: '中型', weight: 3, favType: 'climb', foodTags: ['甜的', '蔬菜'], hatch: 2 * HOUR },
-  goffin: { later: true, name: '戈芬氏鳳頭鸚鵡', region: '亞洲', short: '戈芬', intro: '雪白的身體，眼睛前面淡淡的粉紅，頭上一小撮冠羽。手很巧，會自己做小工具。', wiki: { sci: 'Cacatua goffiniana', family: '鳳頭鸚鵡科', name2: '坦寧巴爾鳳頭鸚鵡', home: '印尼的坦寧巴爾群島的森林', life: '25～40 年（寵物）', food: '種子、果實、堅果', habit: '白色鳳頭鸚鵡裡個子最小的一種。很聰明：研究發現牠們會把樹枝咬成好幾種小工具，一起用來挖出果實裡的種子。眼睛周圍一圈淡藍色的皮。公母長得幾乎一樣，眼睛顏色可能有一點不同。' }, len: '32 cm', g: '250–300 g', size: 1.5, sizeClass: '中型', weight: 3, favType: 'toy', foodTags: ['穀物', '堅硬'], hatch: 2 * HOUR },
+  grey: { name: '非洲灰鸚鵡', region: '非洲', short: '非洲灰', intro: '一身灰色的羽毛，配一條鮮紅的尾巴。腦袋很好，學說話、認東西都難不倒牠。', wiki: { sci: 'Psittacus erithacus', family: '鸚鵡科', home: '非洲中西部的熱帶雨林', life: '40～60 年（寵物）', food: '種子、堅果、果實（特別愛油棕果）', habit: '野外常常一大群一起過夜，白天再分散到林子裡找吃的。很會模仿聲音，有的能學會上百個詞。眼睛周圍是一圈白白的皮。公母長得幾乎一樣。' }, len: '33 cm', g: '350–550 g', size: 1.68, sizeClass: '中型', weight: 3, favType: 'nest', foodTags: ['堅硬', '甜的'], hatch: 2 * HOUR },
+  amazon: { name: '藍帽亞馬遜鸚鵡', region: '南美', short: '藍帽亞馬遜', intro: '綠色的身體，額頭一抹藍、臉上一片黃，每隻的花紋都不一樣。愛唱歌，也愛跟人聊天。', wiki: { sci: 'Amazona aestiva', family: '鸚鵡科', name2: '藍額亞馬遜鸚鵡', home: '南美洲中部（巴西東部、玻利維亞、巴拉圭到阿根廷北部）的森林和疏林', life: '40～60 年（寵物）', food: '種子、果實、花、堅果', habit: '藍色和黃色長在哪裡，每隻都不一樣；翅膀彎起來的地方有一點紅。很會模仿聲音，早上和傍晚特別愛大聲叫。公母長得幾乎一樣。' }, len: '35–38 cm', g: '350–500 g', size: 1.66, sizeClass: '中型', weight: 3, favType: 'climb', foodTags: ['甜的', '蔬菜'], hatch: 2 * HOUR },
+  goffin: { name: '戈芬氏鳳頭鸚鵡', region: '亞洲', short: '戈芬', intro: '雪白的身體，眼睛前面淡淡的粉紅，頭上一小撮冠羽。手很巧，會自己做小工具。', wiki: { sci: 'Cacatua goffiniana', family: '鳳頭鸚鵡科', name2: '坦寧巴爾鳳頭鸚鵡', home: '印尼的坦寧巴爾群島的森林', life: '25～40 年（寵物）', food: '種子、果實、堅果', habit: '白色鳳頭鸚鵡裡個子最小的一種。很聰明：研究發現牠們會把樹枝咬成好幾種小工具，一起用來挖出果實裡的種子。眼睛周圍一圈淡藍色的皮。公母長得幾乎一樣，眼睛顏色可能有一點不同。' }, len: '32 cm', g: '250–300 g', size: 1.5, sizeClass: '中型', weight: 3, favType: 'toy', foodTags: ['穀物', '堅硬'], hatch: 2 * HOUR },
 };
 
 // ---------- 實驗室（需求 H1～H5） ----------
@@ -249,9 +249,10 @@ export const START_GENES = { green: -1, crest: -1, peach: -1 };
 // 12-18 使用者選的新組合：冠羽＋翠羽 → 太平洋（原本黃領）、蜜桃＋暖芽 → 彩虹吸蜜（原本黑頭凱克）；月塵＋翠羽 → 和尚、月塵＋蜜桃 → 秋草；月塵＋暖芽 → 塞內加爾（12-18 畫好搬進來）
 export const RECIPES = { 'green+green': 'budgie', 'crest+crest': 'tiel', 'green+peach': 'love', 'crest+peach': 'fischer', 'crest+green': 'parrotlet', 'green+warm': 'caique', 'peach+warm': 'lorikeet', 'warm+warm': 'sun', 'crest+warm': 'gcc',
   'green+moon': 'monk', 'moon+peach': 'bourke', 'moon+warm': 'senegal', 'crest+moon': 'meyers',
-  'frost+green': 'masked', 'frost+peach': 'bhcaique' };   // 12-19 雪晶星：黃領＝綠身體＋白眼圈、黑頭凱克＝白肚子＋橘色的腿和頸
-// 還沒畫好的鳥的配方（孵不出來、基因不扣），畫好再搬進 RECIPES。12-19：潮汐星的非洲灰（灰身體＋紅尾巴）、藍帽亞馬遜（綠身體＋藍額頭），雪晶星的戈芬（白＋冠羽）
-export const PENDING_RECIPES = { 'glow+peach': 'grey', 'glow+green': 'amazon', 'crest+frost': 'goffin' };
+  'frost+green': 'masked', 'frost+peach': 'bhcaique',
+  'glow+peach': 'grey', 'glow+green': 'amazon', 'crest+frost': 'goffin' };   // 12-19 雪晶星：黃領＝綠身體＋白眼圈、黑頭凱克＝白肚子＋橘色的腿和頸
+// 還沒畫好的鳥的配方（孵不出來、基因不扣），畫好再搬進 RECIPES。12-30 潮光的非洲灰（灰身體＋紅尾巴）、藍帽亞馬遜（綠身體＋藍額頭）、霜絨的戈芬（白＋冠羽）都畫好了，現在沒有
+export const PENDING_RECIPES = {};
 // 12-11 使用者定：品種不分稀有，稀有只看花色。品種照真實產地分類（region），另外標「配出難度」stars：
 // ★＝只用地球基因、★★＝要一顆星球的基因、★★★＝要兩顆星球的基因。★★ 以上：孵比較久、羽毛 ×2（12-17：分配制後不用喜歡的家具＋食物也會來）（原本「稀有品種」的規則）
 export const REGIONS = ['澳洲', '非洲', '南美', '亞洲'];
@@ -320,7 +321,7 @@ export const COLOR_KINDS = {
   // 12-18 塞內加爾（使用者「照建議，連亞種一起」，style-mockups/花色候選-塞內加爾.md）：真實花色很少、都很稀有、沒有紅眼系，眼睛都是黃的。
   // 橘紅腹不是花色，是亞種 versteri 的樣子（寵物鳥很常見），名字寫「亞種」；稀釋是暫譯
   senegal: { base: [K('versteri', '橘紅腹亞種', '常見'), K('blue', '藍', '稀有'), K('dilute', '稀釋', '稀有'), K('cinnamon', '肉桂', '稀有')], mods: [] },
-  // 12-19 中型鳥（圖還沒畫，花色先定，畫好再做色塊圖）。非洲灰：紅色是人工挑出來的（局部紅＝紅斑、全身紅很少）；亞馬遜：黃翅是亞種 xanthopteryx、藍和肉桂是人工飼養的突變；戈芬只有原色
+  // 12-19 中型鳥（12-30 圖和色塊圖畫好）。非洲灰：紅色是人工挑出來的（局部紅＝紅斑、全身紅很少）；亞馬遜：黃翅是亞種 xanthopteryx、藍和肉桂是人工飼養的突變；戈芬只有原色
   grey: { base: [K('redpied', '紅斑', '稀有'), K('red', '紅', '很稀有')], mods: [] },
   amazon: { base: [K('xantho', '黃翅亞種', '常見'), K('blue', '藍', '稀有'), K('cinnamon', '肉桂', '稀有')], mods: [] },
   goffin: { base: [], mods: [] },
@@ -754,10 +755,10 @@ export const seedName = (planet = STATION_HOME) => SEEDS[seedOf(planet)].name;  
 export const outdoorOk = (s, id) => !!FURNITURE[id] && FURNITURE[id].place === 'floor' && (id === 'teacup' || isOpen(s, 'outdoor'));   // 12-28 放地上的家具都能放外面
 // 誰能到這顆星球外面玩（12-28 使用者：每顆星球都有一點限制，條件要玩家看得懂：用什麼基因孵的、有沒有加果實）。都寫在這裡：
 // genes＝用這些基因孵的（有一個就行）、ok＝其他條件；need＝條件的說法、why＝為什麼、no＝選到不行的鳥時說的
-// 叢林星：泰拉星的基因或暖芽（現在 15 種都行，之後鳥變多才會有不行的）；潮汐星：暖芽（非洲灰、亞馬遜畫好後潮光也要放行）；雪晶星：孵蛋時加過叢林果；月塵星：月塵
+// 叢林星：泰拉星的基因或暖芽（現在 15 種都行，之後鳥變多才會有不行的）；潮汐星：暖芽或潮光（這裡的基因）；雪晶星：孵蛋時加過叢林果；月塵星：月塵
 const OUT_RULE = {
   jungle: { genes: [...Object.keys(GENES).filter(g => !GENES[g].from), 'warm'], need: '用泰拉星的基因或暖芽孵的鳥', why: '這裡的空氣不太一樣', no: '牠還不習慣這裡的空氣啦' },
-  tide: { genes: ['warm'], need: '用暖芽孵的鳥', why: '海風有點涼', no: '海風有點涼，牠會著涼啦' },
+  tide: { genes: ['warm', 'glow'], need: '用暖芽或潮光孵的鳥', why: '海風有點涼', no: '海風有點涼，牠會著涼啦' },
   snow: { ok: b => !!b.warm, need: '不怕冷的鳥', why: '這裡太冷了', no: '外面太冷了，牠受不了啦' },
   dune: { genes: ['moon'], need: '用月塵孵的鳥', why: '重力太小了', no: '重力太小了，牠飛不穩啦' },
 };
@@ -1563,7 +1564,7 @@ const PC_HABIT = {
   lorikeet: ['牠吃東西的時候嘰嘰喳喳講個不停，好像在說好好吃。', '我們給牠一朵花，牠用舌頭把花蜜舔得乾乾淨淨。'],
   senegal: ['牠一隻也玩得很開心，抓著小玩具翻來翻去。', '我們剝了一根小米穗，牠馬上跑過來，一顆一顆啄乾淨。'],
   meyers: ['我們把種子藏在紙盒裡，牠一顆一顆翻出來，玩了一整個下午。', '牠安安靜靜地站在肩膀上，偶爾小小聲地吹一下口哨。'],
-  // 12-19 中型鳥（圖還沒畫）
+  // 12-19 中型鳥
   grey: ['牠學會了廚房烤箱的「叮」，每次都叫得一模一樣。', '我們把核桃藏在紙盒裡，牠認真拆開，找到就得意地叫一聲。'],
   amazon: ['早上太陽一出來，牠就站在窗邊大聲唱歌。', '我們切了一盤水果，牠每一種都先咬一口，才決定要吃哪個。'],
   goffin: ['牠把小樹枝咬成短短一截，拿來挖果實裡的種子。', '我們把門上的扣環扣緊，牠歪頭看了一下，沒多久就打開了。'],
